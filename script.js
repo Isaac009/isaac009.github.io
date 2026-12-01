@@ -16,7 +16,7 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
-matchMedia('(min-width: 621px)').addEventListener('change', closeMenu);
+matchMedia('(max-width: 50rem)').addEventListener('change', closeMenu);
 
 const lenses = {
   plan: 'Turn complex goals into useful subgoals and executable actions.',
