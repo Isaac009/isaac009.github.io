@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Predict a real robot’s next move, draw demonstrations around an obstacle, score a final alignment, and compare two execution horizons in a reproducible Push-T experiment.">
+  <title>Hands-on activities · Diffusion Policy Field Guide</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./activities.css">
+  <script defer src="./prediction.js"></script><script defer src="./routes.js"></script><script defer src="./score.js"></script><script defer src="./horizons.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#predict">Skip to the prediction activity</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav aria-label="Main navigation"><a href="./index.html">Walkthrough</a><a href="./model.html">Inside the model</a><a href="./flow-matching.html">Flow Matching</a></nav>
+</div></header>
+<main>
+<div class="practice-nav"><div class="wrap"><span class="eyebrow">Hands-on activities</span><nav aria-label="Activities"><a href="#predict">Predict a move</a><a href="#draw">Draw routes</a><a href="#score">Score a push</a><a href="#horizons">Compare horizons</a></nav></div></div>
+<section class="wrap practice-chapter" id="predict" aria-labelledby="predict-title">
+  <p class="eyebrow chapter-label">01 <span></span> Watch a real push</p>
+  <h1 id="predict-title">Predict the next move<span>.</span></h1>
+  <p class="activity-intro">Watch the black fingertip and the red T. The robot has lined up the block and is leaving for its finish zone. Someone is about to move the block.</p>
+  <div class="film-lab">
+    <figure class="film-frame"><div class="film-bar"><strong>Push-T</strong><span>Physical robot · overhead camera</span></div>
+      <video id="push-film" src="./media/push-t-setup.mp4" poster="./media/push-t-start.webp" preload="metadata" controls playsinline muted aria-label="Silent excerpt of the Push-T finishing stage" aria-describedby="film-caption"></video>
+      <img id="decision-frame" src="./media/push-t-decision.webp" width="1080" height="462" alt="The red block sits left of the empty T-shaped outline. The robot fingertip is near the far edge of the table." hidden>
+      <figcaption id="film-caption">Original footage by Cheng Chi and colleagues. The opening excerpt runs from 0:36.8 to 0:40 in their video. <a class="text-link" href="https://diffusion-policy.cs.columbia.edu/#pusht">Full experiment</a></figcaption>
+    </figure>
+    <div class="prediction-panel">
+      <div id="scene-setup"><p class="eyebrow">Before you predict</p><h3>Watch what changes.</h3>
+        <p>The thin outline on the table marks the goal. The clip pauses after the red T slides away from it.</p>
+        <button class="primary" type="button" id="start-film">Play the setup</button>
+        <button class="plain-control" type="button" id="read-scene">Use the scene description</button></div>
+      <div id="decision" hidden><p class="eyebrow">Paused at 0:40</p><h3 tabindex="-1" id="decision-title">What will the robot do?</h3>
+        <p>The red T is now left of its outline. The fingertip is still near the far edge of the table.</p>
+        <div class="choice-stack" role="group" aria-labelledby="decision-title">
+          <button type="button" data-choice="finish">Keep heading to the finish zone</button>
+          <button type="button" data-choice="return">Go back to the block</button>
+          <button type="button" data-choice="stop">Stop and wait for help</button>
+        </div></div>
+      <div id="reveal" hidden><p class="eyebrow">What happened</p><h3 tabindex="-1" id="reveal-title">It goes back for the T.</h3>
+        <p id="result-reason"></p><p>Watch the fingertip circle to the block’s left side, push it back onto the outline, then leave again.</p>
+        <button id="play-recovery" type="button" class="primary">Play recovery</button>
+        <button id="restart-film" class="plain-control" type="button">Try the prediction again</button></div>
+      <p id="film-message" role="status"></p>
+    </div>
+  </div>
+  <noscript><p>After the shift at 0:40, the robot returns to the block and realigns it. <a class="text-link" href="./media/push-t-recovery.mp4">Watch the recovery excerpt</a></p></noscript>
+  <p class="lesson-link">Change how often a controller gets a fresh observation in the <a href="./index.html#experiment" class="text-link">replanning experiment</a>.</p>
+</section>
+<section class="drawing-section" id="draw" aria-labelledby="draw-title"><div class="wrap practice-chapter">
+  <p class="eyebrow chapter-label">02 <span></span> Make a demonstration</p><h2 id="draw-title">Teach it your own paths.</h2>
+  <p class="activity-intro">Guide a fingertip from Start to Goal without touching the obstacle. Draw one route above it and another below. Will the average of your two successful paths also get through?</p>
+  <div class="drawing-lab">
+    <div class="draw-bar"><strong>Demonstration workspace</strong><span id="path-count">0 paths</span></div>
+    <div class="drawing-layout"><div class="drawing-paper">
+      <svg id="route-board" viewBox="0 0 600 260" tabindex="0" aria-label="Draw a demonstration from Start to Goal" aria-describedby="draw-instructions keyboard-help" role="application">
+        <defs><pattern id="route-grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#c8cdc1"/></pattern><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V9" stroke="#bbc6b6" stroke-width="3"/></pattern></defs>
+        <rect width="600" height="260" fill="url(#route-grid)"/>
+        <circle cx="300" cy="130" r="44" fill="#e1e7da" stroke="#71816d" stroke-width="1.5"/><circle cx="300" cy="130" r="44" fill="url(#hatch)"/>
+        <g id="drawn-routes" class="drawn-routes"></g>
+        <polyline id="average-route" class="average-route"></polyline><polyline id="chosen-route" class="chosen-route"></polyline><polyline id="draft-route" class="draft-route"></polyline>
+        <g class="route-labels"><text x="52" y="167">Start</text><text x="548" y="167">Goal</text><text x="300" y="199">Obstacle</text></g>
+        <circle cx="52" cy="130" r="10" fill="#31443d" stroke="#f9faf5" stroke-width="3"/>
+        <path d="m548 119 11 11-11 11-11-11z" fill="#f9faf5" stroke="#31443d" stroke-width="2.5"/>
+        <circle id="route-cursor" cx="52" cy="130" r="6" fill="#ff8044" stroke="#623818" stroke-width="2" hidden/>
+      </svg>
+      <div class="draw-legend"><span><i></i>Demonstrations</span><span><i></i>Average</span><span><i></i>Sampled route</span></div></div>
+      <div class="route-panel"><h3>Try both sides.</h3>
+        <p id="draw-instructions">Drag from the start circle to the goal diamond. Lift your finger or mouse button at the goal to save a route.</p>
+        <button id="add-examples" class="light-control" type="button">Add two example paths</button>
+        <details class="key-help"><summary>Keyboard drawing</summary><p id="keyboard-help">Tab to the drawing area. Press Enter to start, then use the arrow keys to draw. Hold Shift for bigger steps. Press Enter near the diamond to save, or Escape to cancel.</p></details>
+      </div></div>
+    <div class="draw-tools"><button id="sample-path" type="button" class="primary" disabled>Sample one route</button><label class="mean-toggle"><input id="show-average" type="checkbox" checked> Show average</label><button id="undo-path" class="plain-control" type="button" disabled>Undo last path</button></div>
+  </div>
+  <p id="draw-status" class="draw-status" role="status">Add a demonstration to begin.</p>
+  <p id="draw-reading" class="draw-reading"></p>
+  <details class="draw-method"><summary>How the comparison works</summary><p>Each saved path contributes equally. The exercise lines up points that are the same fraction of the way along their routes, then averages their x and y coordinates. “Sample one route” picks a complete demonstration at random. A diffusion policy learns a distribution from demonstrations and can generate a new route. <a class="text-link" href="./index.html#demo">Explore the denoising sampler</a></p></details>
+  <noscript><p>This drawing exercise needs JavaScript. Two symmetric paths around opposite sides of the obstacle have a straight average through its center.</p></noscript>
+</div></section>
+<section class="wrap practice-chapter" id="score" aria-labelledby="score-title">
+  <p class="eyebrow chapter-label">03 <span></span> Evaluate a push</p>
+  <h2 id="score-title">Score a push.</h2>
+  <p class="activity-intro">Imagine this is the last frame of a robot trial. How closely does the orange T match its target? Estimate the fraction of the combined footprint that belongs to both shapes, then reveal the score.</p>
+  <div class="score-lab">
+    <div class="draw-bar"><strong>Final-frame alignment</strong><span>Top view</span></div>
+    <div class="score-layout">
+      <figure class="score-paper">
+        <svg id="score-board" viewBox="0 0 480 280" role="img" aria-labelledby="score-diagram-title score-diagram-description">
+          <title id="score-diagram-title">Movable T-shaped block and fixed target</title>
+          <desc id="score-diagram-description">The block is centered on its target and rotated clockwise by 8 degrees.</desc>
+          <defs>
+            <pattern id="score-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#c5cbbf"/></pattern>
+            <pattern id="score-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v7" stroke="#6c8577" stroke-width="1.6"/></pattern>
+            <path id="score-shape" d="M-60 -30 H60 V0 H15 V60 H-15 V0 H-60 Z"/>
+            <clipPath id="score-target-clip"><use href="#score-shape"/></clipPath>
+          </defs>
+          <rect width="480" height="280" fill="url(#score-grid)"/>
+          <g transform="translate(240 140)">
+            <use href="#score-shape" fill="#e3eadc"/><use href="#score-shape" fill="url(#score-hatch)"/>
+            <use id="score-block" href="#score-shape" transform="rotate(8)" fill="#fb995f" fill-opacity=".78" stroke="#a74820" stroke-width="1.6"/>
+            <g clip-path="url(#score-target-clip)" pointer-events="none"><use id="score-intersection" href="#score-shape" fill="#3f7060" hidden/></g>
+            <use href="#score-shape" fill="none" stroke="#3d584d" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>
+          </g>
+        </svg>
+        <figcaption class="score-legend"><span><i></i>Block</span><span><i></i>Target</span><span id="score-overlap-key" hidden><i></i>Shared area</span></figcaption>
+      </figure>
+      <div class="pose-panel"><h3>Adjust the final pose</h3>
+        <p>Drag the block or use the sliders. Offsets are in image pixels. Positive rotation turns it clockwise.</p>
+        <label for="pose-x">Horizontal offset <output id="pose-x-value" for="pose-x">0</output></label>
+        <input type="range" id="pose-x" min="-160" max="160" value="0" step="1">
+        <label for="pose-y">Vertical offset <output id="pose-y-value" for="pose-y">0</output></label>
+        <input type="range" id="pose-y" min="-70" max="70" value="0" step="1">
+        <label for="pose-angle">Rotation <output id="pose-angle-value" for="pose-angle">8°</output></label>
+        <input type="range" id="pose-angle" min="-180" max="180" value="8" step="1">
+        <button id="align-block" class="plain-control" type="button">Align exactly</button>
+      </div>
+    </div>
+    <div class="estimate-row" id="estimate-row"><div class="estimate-control">
+      <label for="overlap-guess">Your overlap estimate <output for="overlap-guess" id="overlap-guess-value">50%</output></label>
+      <input id="overlap-guess" type="range" min="0" max="100" value="50">
+    </div><button id="reveal-score" type="button" class="primary">Reveal score</button></div>
+    <div class="score-result" id="score-result" role="group" aria-label="Measured overlap" tabindex="-1" hidden>
+      <div class="score-breakdown" aria-label="Overlap calculation"><div><span>Shared pixels</span><strong id="intersection-count">—</strong></div><b aria-hidden="true">÷</b><div><span>Pixels in either shape</span><strong id="union-count">—</strong></div><b aria-hidden="true">=</b><div><span>Overlap score</span><strong id="iou-value">—</strong></div></div>
+      <p id="guess-result"></p>
+    </div>
+  </div>
+  <div class="score-after"><p id="score-status" role="status">Make an estimate before revealing the shared area.</p><button id="next-pose" class="light-control" type="button">Try another pose</button></div>
+  <details class="draw-method"><summary>Why divide by the area of both shapes?</summary><p>A bit of orange outside the outline and a bit of empty target both matter. Count shared pixels once in the numerator. In the denominator, count every pixel covered by either shape, including the shared ones just once. This is <strong>intersection over union</strong>, or IoU.</p>
+  <p>Try a worked example. Align the shapes, then set the horizontal offset to +12 and leave the other controls at zero. Four fifths of the block still sits inside the target. The shared area is 4,320 pixels, but the combined footprint is 6,480. That makes the IoU two thirds.</p></details>
+  <p class="score-source">The researchers scored the final overhead image and used the lowest overlap in their human demonstrations as the threshold for a successful trial. This exercise uses two idealized T-shaped silhouettes and reports their overlap directly. <a class="text-link" href="./index.html#findings">Compare the robot results</a> · <a class="text-link" href="https://arxiv.org/html/2303.04137v4#S6.SS1">Read the evaluation in the paper</a></p>
+  <noscript><p>With a perfectly aligned block, shared and combined areas are equal, giving an IoU of 1. Enable JavaScript to move the block and calculate other poses.</p></noscript>
+</section>
+<section class="drawing-section" id="horizons" aria-labelledby="horizons-title"><div class="wrap practice-chapter">
+  <p class="eyebrow chapter-label">04 <span></span> Run a reproducible experiment</p>
+  <h2 id="horizons-title">When should the robot look again?</h2>
+  <p class="activity-intro">Both fingertips start in the same spot. Both use the same saved policy to plan 16 moves. The one on the left takes four moves before looking again. The one on the right takes eight. Which do you think will leave the T closer to its target?</p>
+  <p class="lesson-link"><a class="text-link" href="./foundations.html#horizons">What do prediction and execution horizons mean?</a></p>
+  <section class="horizon-summary" id="horizon-summary" aria-labelledby="horizon-summary-title">
+    <h3 id="horizon-summary-title">Which horizon finished with more overlap?</h3>
+    <p>We kept the first three starting poses and added the next 27 (seeds 100000–100029 in total). Each pose counts once. The setting with the higher final overlap wins that pair.</p>
+    <dl class="horizon-tally">
+      <div class="tally-four"><dt>Four moves higher</dt><dd><strong>11 <span>of 30</span></strong><small>36.7% of poses</small></dd></div>
+      <div class="tally-eight"><dt>Eight moves higher</dt><dd><strong>16 <span>of 30</span></strong><small>53.3% of poses</small></dd></div>
+      <div class="tally-tie"><dt>Tied</dt><dd><strong>3 <span>of 30</span></strong><small>10% of poses</small></dd></div>
+    </dl>
+    <div class="horizon-proportions" aria-hidden="true"><span class="tally-four" style="flex-grow:11"></span><span class="tally-eight" style="flex-grow:16"></span><span class="tally-tie" style="flex-grow:3"></span></div>
+    <p class="tally-note">Wins use unrounded scores. All three ties ended with zero overlap. In 7 of the 30 pairs, the two final scores were less than one percentage point apart.</p>
+  </section>
+  <section class="horizon-summary horizon-margins" id="horizon-margins" aria-labelledby="horizon-margins-title">
+    <h3 id="horizon-margins-title">How big was the lead on each pose?</h3>
+    <dl class="mean-overlap">
+      <div class="tally-four"><dt>Four moves · average final overlap</dt><dd>43.2%</dd></div>
+      <div class="tally-eight"><dt>Eight moves · average final overlap</dt><dd>48.1%</dd></div>
+    </dl>
+    <p>Eight moves averaged <strong>4.9 percentage points</strong> more final overlap. Each average includes all 30 poses, with equal weight for every pose.</p>
+    <figure class="margin-figure">
+      <figcaption>Each row shows the four-move score minus the eight-move score, in percentage points. Bars to the left favor eight moves. Bars to the right favor four. An open circle marks a tie.</figcaption>
+      <div class="margin-plots">
+        <img src="./horizons/margins-100000-100014.svg" width="455" height="497" loading="lazy" alt="Overlap differences for seeds 100000 through 100014. Seed 100010 has the largest four-move lead in this group at 31.4 points.">
+        <img src="./horizons/margins-100015-100029.svg" width="455" height="497" loading="lazy" alt="Overlap differences for seeds 100015 through 100029. Eight moves leads by 65.9 points on seed 100025. Four moves leads by 38.3 points on seed 100023.">
+      </div>
+    </figure>
+    <p class="margin-table-link"><a class="text-link" href="#horizon-scores">Read every margin in the score table</a></p>
+  </section>
+  <div class="horizon-lab">
+    <div class="draw-bar"><strong>Paired Push-T runs</strong><span>Simulation · 10 moves per second</span></div>
+    <div class="horizon-comparison">
+      <figure class="horizon-film">
+        <video id="horizon-film" src="./horizons/seed-100001.mp4" poster="./horizons/seed-100001-start.webp" width="512" height="288" controls playsinline muted preload="metadata" aria-label="Synchronized simulations with four and eight moves per plan" aria-describedby="horizon-caption"></video>
+        <figcaption id="horizon-caption" aria-live="polite">Seed 100001. Final overlap is 71.1% with four moves and 93.9% with eight. The eight-move run reaches the target on move 80. The four-move run reaches the 96-move limit.</figcaption>
+      </figure>
+      <div class="horizon-results">
+        <h3 id="horizon-scores">Compare the final scores</h3>
+        <p>Select a seed to replay its pair. The table shows the fraction of the combined block and target area that they share in the final frame.</p>
+        <div class="horizon-score-list" tabindex="0" role="region" aria-label="Final overlap for all 30 poses">
+        <table><caption class="sr-only">Final overlap for each seed. The higher score is determined before rounding.</caption>
+          <thead><tr><th scope="col">Seed</th><th scope="col">4 moves</th><th scope="col">8 moves</th><th scope="col">Lead</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100000.mp4" aria-label="Watch seed 100000" data-caption="Seed 100000. Final overlap is 43.8% with four moves and 44.5% with eight. Both runs reach the 96-move limit.">100000</a></th><td>43.8%</td><td>44.5%</td><td>8 moves<small>0.7 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100001.mp4" aria-label="Watch seed 100001" data-caption="Seed 100001. Final overlap is 71.1% with four moves and 93.9% with eight. The eight-move run reaches the target on move 80. The four-move run reaches the 96-move limit." aria-current="true">100001</a></th><td>71.1%</td><td>93.9%</td><td>8 moves<small>22.8 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100002.mp4" aria-label="Watch seed 100002" data-caption="Seed 100002. Final overlap is 20.9% with four moves and 16.4% with eight. Both runs reach the 96-move limit.">100002</a></th><td>20.9%</td><td>16.4%</td><td>4 moves<small>4.5 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100003.mp4" aria-label="Watch seed 100003" data-caption="Seed 100003. Final overlap is 80.2% with four moves and 86.2% with eight. Both runs reach the 96-move limit.">100003</a></th><td>80.2%</td><td>86.2%</td><td>8 moves<small>6.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100004.mp4" aria-label="Watch seed 100004" data-caption="Seed 100004. Final overlap is 87.7% with four moves and 70.9% with eight. Both runs reach the 96-move limit.">100004</a></th><td>87.7%</td><td>70.9%</td><td>4 moves<small>16.8 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100005.mp4" aria-label="Watch seed 100005" data-caption="Seed 100005. Final overlap is 60.2% with four moves and 86.3% with eight. Both runs reach the 96-move limit.">100005</a></th><td>60.2%</td><td>86.3%</td><td>8 moves<small>26.1 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100006.mp4" aria-label="Watch seed 100006" data-caption="Seed 100006. Final overlap is 13.8% with four moves and 24.7% with eight. Both runs reach the 96-move limit.">100006</a></th><td>13.8%</td><td>24.7%</td><td>8 moves<small>10.9 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100007.mp4" aria-label="Watch seed 100007" data-caption="Seed 100007. Final overlap is 66.0% with four moves and 71.8% with eight. Both runs reach the 96-move limit.">100007</a></th><td>66.0%</td><td>71.8%</td><td>8 moves<small>5.7 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100008.mp4" aria-label="Watch seed 100008" data-caption="Seed 100008. Final overlap is 6.6% with four moves and 7.6% with eight. Both runs reach the 96-move limit.">100008</a></th><td>6.6%</td><td>7.6%</td><td>8 moves<small>1.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100009.mp4" aria-label="Watch seed 100009" data-caption="Seed 100009. Final overlap is 0.6% with four moves and 28.8% with eight. Both runs reach the 96-move limit.">100009</a></th><td>0.6%</td><td>28.8%</td><td>8 moves<small>28.2 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100010.mp4" aria-label="Watch seed 100010" data-caption="Seed 100010. Final overlap is 56.6% with four moves and 25.1% with eight. Both runs reach the 96-move limit.">100010</a></th><td>56.6%</td><td>25.1%</td><td>4 moves<small>31.4 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100011.mp4" aria-label="Watch seed 100011" data-caption="Seed 100011. Final overlap is 75.9% with four moves and 66.9% with eight. Both runs reach the 96-move limit.">100011</a></th><td>75.9%</td><td>66.9%</td><td>4 moves<small>9.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100012.mp4" aria-label="Watch seed 100012" data-caption="Seed 100012. Final overlap is 22.2% with four moves and 26.2% with eight. Both runs reach the 96-move limit.">100012</a></th><td>22.2%</td><td>26.2%</td><td>8 moves<small>4.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100013.mp4" aria-label="Watch seed 100013" data-caption="Seed 100013. Final overlap is 58.9% with four moves and 53.2% with eight. Both runs reach the 96-move limit.">100013</a></th><td>58.9%</td><td>53.2%</td><td>4 moves<small>5.7 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100014.mp4" aria-label="Watch seed 100014" data-caption="Seed 100014. Final overlap is 54.1% with four moves and 53.6% with eight. Both runs reach the 96-move limit.">100014</a></th><td>54.1%</td><td>53.6%</td><td>4 moves<small>0.6 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100015.mp4" aria-label="Watch seed 100015" data-caption="Seed 100015. Final overlap is 11.9% with four moves and 68.2% with eight. Both runs reach the 96-move limit.">100015</a></th><td>11.9%</td><td>68.2%</td><td>8 moves<small>56.3 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100016.mp4" aria-label="Watch seed 100016" data-caption="Seed 100016. Final overlap is 74.0% with four moves and 67.8% with eight. Both runs reach the 96-move limit.">100016</a></th><td>74.0%</td><td>67.8%</td><td>4 moves<small>6.2 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100017.mp4" aria-label="Watch seed 100017" data-caption="Seed 100017. Final overlap is 68.2% with four moves and 91.0% with eight. The eight-move run reaches the target on move 71. The four-move run reaches the 96-move limit.">100017</a></th><td>68.2%</td><td>91.0%</td><td>8 moves<small>22.8 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100018.mp4" aria-label="Watch seed 100018" data-caption="Seed 100018. Final overlap is 68.2% with four moves and 91.6% with eight. The eight-move run reaches the target on move 87. The four-move run reaches the 96-move limit.">100018</a></th><td>68.2%</td><td>91.6%</td><td>8 moves<small>23.4 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100019.mp4" aria-label="Watch seed 100019" data-caption="Seed 100019. Final overlap is 49.3% with four moves and 17.9% with eight. Both runs reach the 96-move limit.">100019</a></th><td>49.3%</td><td>17.9%</td><td>4 moves<small>31.4 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100020.mp4" aria-label="Watch seed 100020" data-caption="Seed 100020. Final overlap is 33.0% with four moves and 32.2% with eight. Both runs reach the 96-move limit.">100020</a></th><td>33.0%</td><td>32.2%</td><td>4 moves<small>0.9 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100021.mp4" aria-label="Watch seed 100021" data-caption="Seed 100021. Final overlap is 30.3% with four moves and 42.8% with eight. Both runs reach the 96-move limit.">100021</a></th><td>30.3%</td><td>42.8%</td><td>8 moves<small>12.4 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100022.mp4" aria-label="Watch seed 100022" data-caption="Seed 100022. Final overlap is 20.3% with four moves and 12.4% with eight. Both runs reach the 96-move limit.">100022</a></th><td>20.3%</td><td>12.4%</td><td>4 moves<small>7.9 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100023.mp4" aria-label="Watch seed 100023" data-caption="Seed 100023. Final overlap is 58.6% with four moves and 20.3% with eight. Both runs reach the 96-move limit.">100023</a></th><td>58.6%</td><td>20.3%</td><td>4 moves<small>38.3 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100024.mp4" aria-label="Watch seed 100024" data-caption="Seed 100024. Final overlap is 0.0% with four moves and 0.0% with eight. Both runs reach the 96-move limit.">100024</a></th><td>0.0%</td><td>0.0%</td><td>Tie<small>0.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100025.mp4" aria-label="Watch seed 100025" data-caption="Seed 100025. Final overlap is 10.2% with four moves and 76.1% with eight. Both runs reach the 96-move limit.">100025</a></th><td>10.2%</td><td>76.1%</td><td>8 moves<small>65.9 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100026.mp4" aria-label="Watch seed 100026" data-caption="Seed 100026. Final overlap is 0.0% with four moves and 0.0% with eight. Both runs reach the 96-move limit.">100026</a></th><td>0.0%</td><td>0.0%</td><td>Tie<small>0.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100027.mp4" aria-label="Watch seed 100027" data-caption="Seed 100027. Final overlap is 0.0% with four moves and 0.0% with eight. Both runs reach the 96-move limit.">100027</a></th><td>0.0%</td><td>0.0%</td><td>Tie<small>0.0 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100028.mp4" aria-label="Watch seed 100028" data-caption="Seed 100028. Final overlap is 81.8% with four moves and 89.0% with eight. Both runs reach the 96-move limit.">100028</a></th><td>81.8%</td><td>89.0%</td><td>8 moves<small>7.2 pts</small></td></tr>
+            <tr><th scope="row"><a class="seed-link" href="./horizons/seed-100029.mp4" aria-label="Watch seed 100029" data-caption="Seed 100029. Final overlap is 70.5% with four moves and 77.7% with eight. Both runs reach the 96-move limit.">100029</a></th><td>70.5%</td><td>77.7%</td><td>8 moves<small>7.2 pts</small></td></tr>
+          </tbody>
+        </table></div>
+        <a class="text-link" href="./horizons/results.csv" download>Download all 60 scores (CSV)</a>
+      </div>
+    </div>
+  </div>
+  <p class="horizon-reading">The lead changes between two neighboring seeds. Eight moves finishes ahead on seed 100009, while four moves finishes ahead on seed 100010. Watch the two replays to see where the paths diverge.</p>
+  <div class="repeat-lab"><div><h3>Reproduce the runs</h3>
+    <ol><li>Download the notebook. In <a class="text-link" href="https://colab.research.google.com/">Google Colab</a>, choose <strong>File → Upload notebook</strong> and select the downloaded file.</li>
+      <li>Use a CPU runtime and choose <strong>Runtime → Run all</strong>. The notebook downloads the saved policy and produces a video and two scores for each seed.</li>
+      <li>Compare your win counts and scores with the guide. To try a fresh set of poses, change the first seed before running again.</li></ol></div>
+    <a class="primary" href="./horizons/push-t-horizons.ipynb" download>Download the notebook</a>
+  </div>
+  <details class="draw-method"><summary>What stays fixed, and what counts as the final score?</summary>
+    <p>The policy reads the fingertip position and the T’s position and angle at two successive times. Each plan uses the authors’ saved state-based network and ten DDIM denoising steps. Both runs get identical starting noise whenever they plan on the same move. The notebook checks that their initial states and first four moves agree.</p>
+    <p>A run stops when the block covers more than 95% of the target or reaches 96 moves. The score uses the shared area divided by the combined area in that final frame, as in <a class="text-link" href="#score">Score a push</a>. The CSV includes both coverage and overlap, plus the move count, plan count and stopping reason.</p>
+    <p>This CPU exercise uses a shorter sampler than the authors’ 100-step DDPM teaching example. The results cover 60 simulated runs with this policy and stopping rule. <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ state-based notebook</a> · <a class="text-link" href="https://pypi.org/project/gym-pusht/0.1.5/">Push-T simulator</a></p>
+  </details>
+</div></section>
+</main><footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer></body></html>

@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0v64" fill="none" stroke="#394641" stroke-width="1.5"/></pattern>
+<g id="scene"><rect x="-61" y="-18" width="658" height="588" fill="#242b28"/><rect width="512" height="512" fill="#1d2421" stroke="#526158" stroke-width="2"/><rect width="512" height="512" fill="url(#grid)"/>
+<path d="M-60 0H60V30H15V120H-15V30H-60Z" transform="translate(369.12 339.52) rotate(137.775)" fill="#7c897e" stroke="#b6c0b4" stroke-width="2"/></g>
+<circle id="tip" cx="405.40" cy="326.71" r="8" stroke="#faf9f0" stroke-width="3" fill="#25302b"/>
+</defs>
+<g id="training-0"><use href="#scene"/>
+<polyline points="401.0,318.0 397.0,312.0 389.0,301.0 384.0,296.0 382.0,293.0 378.0,288.0 374.0,282.0 372.0,276.0 365.0,269.0 359.0,263.0 352.0,258.0 346.0,252.0 339.0,247.0 335.0,245.0 329.0,244.0 320.0,240.0" fill="none" stroke="#ffab78" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="401.0" cy="318.0" r="3.7" fill="#ffab78"/>
+<circle cx="397.0" cy="312.0" r="3.7" fill="#ffab78"/>
+<circle cx="389.0" cy="301.0" r="3.7" fill="#ffab78"/>
+<circle cx="384.0" cy="296.0" r="3.7" fill="#ffab78"/>
+<circle cx="382.0" cy="293.0" r="3.7" fill="#ffab78"/>
+<circle cx="378.0" cy="288.0" r="3.7" fill="#ffab78"/>
+<circle cx="374.0" cy="282.0" r="3.7" fill="#ffab78"/>
+<circle cx="372.0" cy="276.0" r="3.7" fill="#ffab78"/>
+<circle cx="365.0" cy="269.0" r="3.7" fill="#ffab78"/>
+<circle cx="359.0" cy="263.0" r="3.7" fill="#ffab78"/>
+<circle cx="352.0" cy="258.0" r="3.7" fill="#ffab78"/>
+<circle cx="346.0" cy="252.0" r="3.7" fill="#ffab78"/>
+<circle cx="339.0" cy="247.0" r="3.7" fill="#ffab78"/>
+<circle cx="335.0" cy="245.0" r="3.7" fill="#ffab78"/>
+<circle cx="329.0" cy="244.0" r="3.7" fill="#ffab78"/>
+<circle cx="320.0" cy="240.0" r="3.7" fill="#ffab78"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(365.0 269.0)" fill="#ffab78" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="training-1"><use href="#scene"/>
+<polyline points="419.3,313.5 434.3,336.0 367.8,265.5 406.3,255.1 342.7,266.4 381.4,280.5 383.8,316.6 341.6,240.5 374.2,309.0 370.3,262.9 386.8,241.9 340.9,216.9 291.7,248.7 315.7,259.6 373.7,245.7 366.1,220.0" fill="none" stroke="#ffab78" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="419.3" cy="313.5" r="3.7" fill="#ffab78"/>
+<circle cx="434.3" cy="336.0" r="3.7" fill="#ffab78"/>
+<circle cx="367.8" cy="265.5" r="3.7" fill="#ffab78"/>
+<circle cx="406.3" cy="255.1" r="3.7" fill="#ffab78"/>
+<circle cx="342.7" cy="266.4" r="3.7" fill="#ffab78"/>
+<circle cx="381.4" cy="280.5" r="3.7" fill="#ffab78"/>
+<circle cx="383.8" cy="316.6" r="3.7" fill="#ffab78"/>
+<circle cx="341.6" cy="240.5" r="3.7" fill="#ffab78"/>
+<circle cx="374.2" cy="309.0" r="3.7" fill="#ffab78"/>
+<circle cx="370.3" cy="262.9" r="3.7" fill="#ffab78"/>
+<circle cx="386.8" cy="241.9" r="3.7" fill="#ffab78"/>
+<circle cx="340.9" cy="216.9" r="3.7" fill="#ffab78"/>
+<circle cx="291.7" cy="248.7" r="3.7" fill="#ffab78"/>
+<circle cx="315.7" cy="259.6" r="3.7" fill="#ffab78"/>
+<circle cx="373.7" cy="245.7" r="3.7" fill="#ffab78"/>
+<circle cx="366.1" cy="220.0" r="3.7" fill="#ffab78"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(374.2 309.0)" fill="#ffab78" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="training-2"><use href="#scene"/>
+<polyline points="450.0,295.8 514.4,392.5 298.2,170.0 449.2,146.5 227.1,194.7 376.2,258.6 395.9,404.0 250.2,148.1 385.5,411.9 387.7,263.0 465.6,201.4 317.7,128.2 160.6,255.5 257.2,300.0 480.8,253.0 478.0,171.8" fill="none" stroke="#ffab78" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="450.0" cy="295.8" r="3.7" fill="#ffab78"/>
+<circle cx="514.4" cy="392.5" r="3.7" fill="#ffab78"/>
+<circle cx="298.2" cy="170.0" r="3.7" fill="#ffab78"/>
+<circle cx="449.2" cy="146.5" r="3.7" fill="#ffab78"/>
+<circle cx="227.1" cy="194.7" r="3.7" fill="#ffab78"/>
+<circle cx="376.2" cy="258.6" r="3.7" fill="#ffab78"/>
+<circle cx="395.9" cy="404.0" r="3.7" fill="#ffab78"/>
+<circle cx="250.2" cy="148.1" r="3.7" fill="#ffab78"/>
+<circle cx="385.5" cy="411.9" r="3.7" fill="#ffab78"/>
+<circle cx="387.7" cy="263.0" r="3.7" fill="#ffab78"/>
+<circle cx="465.6" cy="201.4" r="3.7" fill="#ffab78"/>
+<circle cx="317.7" cy="128.2" r="3.7" fill="#ffab78"/>
+<circle cx="160.6" cy="255.5" r="3.7" fill="#ffab78"/>
+<circle cx="257.2" cy="300.0" r="3.7" fill="#ffab78"/>
+<circle cx="480.8" cy="253.0" r="3.7" fill="#ffab78"/>
+<circle cx="478.0" cy="171.8" r="3.7" fill="#ffab78"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(385.5 411.9)" fill="#ffab78" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="training-3"><use href="#scene"/>
+<polyline points="401.5,244.9 525.8,431.8 139.9,38.7 425.2,2.8 19.5,96.1 299.7,221.1 341.8,497.5 76.7,35.6 336.1,531.3 349.1,266.3 502.7,160.4 239.6,34.4 -39.1,276.1 144.5,361.0 564.8,276.1 573.1,132.5" fill="none" stroke="#ffab78" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="401.5" cy="244.9" r="3.7" fill="#ffab78"/>
+<circle cx="525.8" cy="431.8" r="3.7" fill="#ffab78"/>
+<circle cx="139.9" cy="38.7" r="3.7" fill="#ffab78"/>
+<circle cx="425.2" cy="2.8" r="3.7" fill="#ffab78"/>
+<circle cx="19.5" cy="96.1" r="3.7" fill="#ffab78"/>
+<circle cx="299.7" cy="221.1" r="3.7" fill="#ffab78"/>
+<circle cx="341.8" cy="497.5" r="3.7" fill="#ffab78"/>
+<circle cx="76.7" cy="35.6" r="3.7" fill="#ffab78"/>
+<circle cx="336.1" cy="531.3" r="3.7" fill="#ffab78"/>
+<circle cx="349.1" cy="266.3" r="3.7" fill="#ffab78"/>
+<circle cx="502.7" cy="160.4" r="3.7" fill="#ffab78"/>
+<circle cx="239.6" cy="34.4" r="3.7" fill="#ffab78"/>
+<circle cx="-39.1" cy="276.1" r="3.7" fill="#ffab78"/>
+<circle cx="144.5" cy="361.0" r="3.7" fill="#ffab78"/>
+<circle cx="564.8" cy="276.1" r="3.7" fill="#ffab78"/>
+<circle cx="573.1" cy="132.5" r="3.7" fill="#ffab78"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(336.1 531.3)" fill="#ffab78" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="planning-0"><use href="#scene"/>
+<polyline points="400.9,316.3 238.1,438.3 410.9,59.2 468.3,143.7 175.2,173.8 410.4,536.0 307.9,317.1 331.4,448.0 218.6,377.0 262.7,455.4 110.8,275.6 238.5,227.3 377.4,343.2 430.8,494.3 81.6,367.7 45.5,21.6" fill="none" stroke="#99dfd0" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="400.9" cy="316.3" r="3.7" fill="#99dfd0"/>
+<circle cx="238.1" cy="438.3" r="3.7" fill="#99dfd0"/>
+<circle cx="410.9" cy="59.2" r="3.7" fill="#99dfd0"/>
+<circle cx="468.3" cy="143.7" r="3.7" fill="#99dfd0"/>
+<circle cx="175.2" cy="173.8" r="3.7" fill="#99dfd0"/>
+<circle cx="410.4" cy="536.0" r="3.7" fill="#99dfd0"/>
+<circle cx="307.9" cy="317.1" r="3.7" fill="#99dfd0"/>
+<circle cx="331.4" cy="448.0" r="3.7" fill="#99dfd0"/>
+<circle cx="218.6" cy="377.0" r="3.7" fill="#99dfd0"/>
+<circle cx="262.7" cy="455.4" r="3.7" fill="#99dfd0"/>
+<circle cx="110.8" cy="275.6" r="3.7" fill="#99dfd0"/>
+<circle cx="238.5" cy="227.3" r="3.7" fill="#99dfd0"/>
+<circle cx="377.4" cy="343.2" r="3.7" fill="#99dfd0"/>
+<circle cx="430.8" cy="494.3" r="3.7" fill="#99dfd0"/>
+<circle cx="81.6" cy="367.7" r="3.7" fill="#99dfd0"/>
+<circle cx="45.5" cy="21.6" r="3.7" fill="#99dfd0"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(218.6 377.0)" fill="#99dfd0" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="planning-1"><use href="#scene"/>
+<polyline points="463.8,357.8 251.1,465.7 471.0,126.5 452.9,199.8 261.3,226.9 467.4,547.1 302.5,350.3 322.8,465.7 216.1,331.0 325.6,468.0 114.7,304.0 231.3,259.3 418.9,292.3 398.2,429.5 152.3,318.3 121.3,11.6" fill="none" stroke="#99dfd0" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="463.8" cy="357.8" r="3.7" fill="#99dfd0"/>
+<circle cx="251.1" cy="465.7" r="3.7" fill="#99dfd0"/>
+<circle cx="471.0" cy="126.5" r="3.7" fill="#99dfd0"/>
+<circle cx="452.9" cy="199.8" r="3.7" fill="#99dfd0"/>
+<circle cx="261.3" cy="226.9" r="3.7" fill="#99dfd0"/>
+<circle cx="467.4" cy="547.1" r="3.7" fill="#99dfd0"/>
+<circle cx="302.5" cy="350.3" r="3.7" fill="#99dfd0"/>
+<circle cx="322.8" cy="465.7" r="3.7" fill="#99dfd0"/>
+<circle cx="216.1" cy="331.0" r="3.7" fill="#99dfd0"/>
+<circle cx="325.6" cy="468.0" r="3.7" fill="#99dfd0"/>
+<circle cx="114.7" cy="304.0" r="3.7" fill="#99dfd0"/>
+<circle cx="231.3" cy="259.3" r="3.7" fill="#99dfd0"/>
+<circle cx="418.9" cy="292.3" r="3.7" fill="#99dfd0"/>
+<circle cx="398.2" cy="429.5" r="3.7" fill="#99dfd0"/>
+<circle cx="152.3" cy="318.3" r="3.7" fill="#99dfd0"/>
+<circle cx="121.3" cy="11.6" r="3.7" fill="#99dfd0"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(216.1 331.0)" fill="#99dfd0" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="planning-2"><use href="#scene"/>
+<polyline points="454.0,345.6 343.7,397.7 452.5,218.5 440.9,252.4 340.3,264.1 444.1,425.0 352.9,319.7 362.3,373.6 300.0,299.5 354.6,366.5 238.5,279.5 296.2,252.7 388.3,266.8 374.8,335.9 243.9,276.2 225.3,116.8" fill="none" stroke="#99dfd0" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="454.0" cy="345.6" r="3.7" fill="#99dfd0"/>
+<circle cx="343.7" cy="397.7" r="3.7" fill="#99dfd0"/>
+<circle cx="452.5" cy="218.5" r="3.7" fill="#99dfd0"/>
+<circle cx="440.9" cy="252.4" r="3.7" fill="#99dfd0"/>
+<circle cx="340.3" cy="264.1" r="3.7" fill="#99dfd0"/>
+<circle cx="444.1" cy="425.0" r="3.7" fill="#99dfd0"/>
+<circle cx="352.9" cy="319.7" r="3.7" fill="#99dfd0"/>
+<circle cx="362.3" cy="373.6" r="3.7" fill="#99dfd0"/>
+<circle cx="300.0" cy="299.5" r="3.7" fill="#99dfd0"/>
+<circle cx="354.6" cy="366.5" r="3.7" fill="#99dfd0"/>
+<circle cx="238.5" cy="279.5" r="3.7" fill="#99dfd0"/>
+<circle cx="296.2" cy="252.7" r="3.7" fill="#99dfd0"/>
+<circle cx="388.3" cy="266.8" r="3.7" fill="#99dfd0"/>
+<circle cx="374.8" cy="335.9" r="3.7" fill="#99dfd0"/>
+<circle cx="243.9" cy="276.2" r="3.7" fill="#99dfd0"/>
+<circle cx="225.3" cy="116.8" r="3.7" fill="#99dfd0"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(300.0 299.5)" fill="#99dfd0" stroke="#26322c" stroke-width="2"/>
+</g>
+<g id="planning-3"><use href="#scene"/>
+<polyline points="400.3,316.9 399.2,310.8 393.9,305.5 390.5,299.8 386.7,295.0 380.9,286.5 375.2,281.0 369.5,273.8 362.6,266.9 356.2,259.5 350.2,255.2 342.0,250.4 332.4,245.6 326.5,241.7 320.1,238.9 313.0,237.3" fill="none" stroke="#99dfd0" stroke-width="2.8" stroke-linejoin="round"/>
+<circle cx="400.3" cy="316.9" r="3.7" fill="#99dfd0"/>
+<circle cx="399.2" cy="310.8" r="3.7" fill="#99dfd0"/>
+<circle cx="393.9" cy="305.5" r="3.7" fill="#99dfd0"/>
+<circle cx="390.5" cy="299.8" r="3.7" fill="#99dfd0"/>
+<circle cx="386.7" cy="295.0" r="3.7" fill="#99dfd0"/>
+<circle cx="380.9" cy="286.5" r="3.7" fill="#99dfd0"/>
+<circle cx="375.2" cy="281.0" r="3.7" fill="#99dfd0"/>
+<circle cx="369.5" cy="273.8" r="3.7" fill="#99dfd0"/>
+<circle cx="362.6" cy="266.9" r="3.7" fill="#99dfd0"/>
+<circle cx="356.2" cy="259.5" r="3.7" fill="#99dfd0"/>
+<circle cx="350.2" cy="255.2" r="3.7" fill="#99dfd0"/>
+<circle cx="342.0" cy="250.4" r="3.7" fill="#99dfd0"/>
+<circle cx="332.4" cy="245.6" r="3.7" fill="#99dfd0"/>
+<circle cx="326.5" cy="241.7" r="3.7" fill="#99dfd0"/>
+<circle cx="320.1" cy="238.9" r="3.7" fill="#99dfd0"/>
+<circle cx="313.0" cy="237.3" r="3.7" fill="#99dfd0"/>
+<use href="#tip"/>
+<path d="M0 -8 8 0 0 8 -8 0Z" transform="translate(362.6 266.9)" fill="#99dfd0" stroke="#26322c" stroke-width="2"/>
+</g>
+</svg>

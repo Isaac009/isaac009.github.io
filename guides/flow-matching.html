@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Learn flow matching by following one coordinate from noise to a robot push. Explore real Push-T demonstrations, model predictions and a synchronized controller replay.">
+  <title>Flow matching · Robotics Field Guide</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css">
+  <link rel="stylesheet" href="./foundations.css"><link rel="stylesheet" href="./execution-overlay.css">
+  <link rel="stylesheet" href="./flow/lesson.css">
+  <script defer src="./paired-replay.js"></script><script defer src="./flow/distribution.js"></script><script defer src="./flow/lesson.js"></script>
+  <script defer src="./flow/rl.js"></script>
+  <script defer src="./flow/planning-cost.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#basics">Skip to the walkthrough</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav aria-label="Main navigation">
+    <a class="guide-link" href="./index.html">Diffusion Policy</a>
+    <a href="./foundations.html">Foundations</a>
+  </nav>
+</div></header>
+<main>
+  <header class="tech-hero"><div class="wrap tech-hero-inner">
+    <div><p class="eyebrow hero-kicker"><span></span>Robot learning</p>
+      <h1>Flow<br>matching<span>.</span></h1>
+      <p class="hero-lead">A robot starts with 16 random destinations for its fingertip. How can those scattered dots become one coordinated push? Teach the model which way to move the dots.</p>
+      <div class="hero-actions"><a class="primary" href="#flow-lab">Explore the push</a></div>
+    </div>
+    <figure class="flow-hero-figure"><figcaption>One coordinate during training</figcaption>
+      <svg viewBox="0 0 420 160" role="img" aria-label="A coordinate moves from 20 in the noise sample, through 40 halfway, to 60 in the demonstration.">
+        <path d="M44 99H377 M59 90V107 M193 90V107 M327 90V107" fill="none" stroke="#728076" stroke-width="1.5"/>
+        <path d="M59 75H324 M314 67L325 75 314 83" fill="none" stroke="#ffa272" stroke-width="3"/>
+        <circle cx="59" cy="99" r="6.5" fill="#202422" stroke="#b5bfb4" stroke-width="2"/>
+        <circle cx="193" cy="99" r="6.5" fill="#ffab78"/><rect x="321" y="93" width="12" height="12" fill="#99dfd0"/>
+        <g fill="#f3f5ed" font-family="monospace" font-size="25" text-anchor="middle"><text x="59" y="55">20</text><text x="193" y="55">40</text><text x="327" y="55">60</text></g>
+        <g fill="#c8d4c9" font-family="sans-serif" font-size="16" text-anchor="middle"><text x="59" y="136">Noise</text><text x="193" y="136">Halfway</text><text x="327" y="136">Example</text></g>
+      </svg>
+      <p>The training arrow points toward increasing x. Its length is 40 units for one full unit of flow time.</p>
+    </figure>
+  </div></header>
+  <div class="wrap technical-layout">
+    <nav class="track-nav" aria-label="Flow matching sections"><p class="eyebrow">On this page</p>
+      <a href="#basics">Read one arrow</a><a href="#learning">Train on a push</a><a href="#training-progress">Replay training</a><a href="#flow-lab">Build a new plan</a>
+      <a href="#solver-steps">Compare solver steps</a><a href="#flow-execution">Send the commands</a><a href="#comparison">Compare the methods</a><a href="#notebook">Run the notebook</a><a href="#reinforcement-learning">Learn when to replan</a><a href="#planning-cost">Put a price on planning</a>
+    </nav>
+    <article class="track-article">
+      <section id="basics"><p class="eyebrow chapter-label">Prerequisites</p>
+        <h2>What does the arrow move?</h2>
+        <p>Look down at the table. A pair such as <strong>(80, 50)</strong> gives a fingertip destination, with x increasing to the right and y down the page. Write 16 destinations in order and you have an <strong>action chunk</strong>, a short plan the controller can follow.</p>
+        <p>Imagine editing dot 7 before the robot moves. An arrow of <strong>(+8, −4)</strong> means its planned destination changes eight units right and four up over one unit of <strong>flow time</strong>. Flow time, written <strong>τ</strong> (tau), counts progress from a random draft at 0 to a finished plan at 1. Throughout that calculation, the fingertip sits still.</p>
+        <details class="method-note"><summary>If you follow that arrow for a quarter step, where does (80, 50) go?</summary>
+          <p>One quarter of (+8, −4) is (+2, −1). The next draft puts dot 7 at <strong>(82, 49)</strong>. That small update is called an Euler step.</p></details>
+      </section>
+      <section id="learning"><p class="eyebrow chapter-label">Learning from demonstrations</p>
+        <h2>Where do the right arrows come from?</h2>
+        <ol class="teaching-steps">
+          <li><strong>Pick a demonstrated push.</strong> Take 16 fingertip commands recorded after an observation. Pair that chunk with 16 random coordinate pairs drawn from a bell-shaped distribution called Gaussian noise.</li>
+          <li><strong>Make one practice question.</strong> Choose a random flow time. For each dot, mix its noise coordinate with its demonstrated coordinate. At τ = ½, the mixed coordinate is exactly halfway between them.</li>
+          <li><strong>Score the predicted arrows.</strong> Give the network the mixed chunk, flow time and robot observations. For this straight-line exercise, the target arrow for each dot is its demonstration coordinate minus its noise coordinate. Square the difference between each predicted and target component, average those errors, and update the network’s weights.</li>
+        </ol>
+        <details class="method-note"><summary>Work out the training loss for one coordinate</summary>
+          <p>In the figure above, x starts at 20 and ends at 60. At τ = ½ the input is 40, and the target velocity is +40. If the network predicts +36, this component adds (36 − 40)² = <strong>16</strong> to the sum of squared errors. The target stays +40 along this training pair’s straight line.</p>
+          <p class="formula"><var>x</var>(τ) = (1 − τ) × noise + τ × demonstration<br>target velocity = demonstration − noise</p>
+        </details>
+        <figure id="training-distribution" aria-labelledby="distribution-heading">
+          <figcaption><h3 id="distribution-heading">How do thousands of training pairs move together?</h3>
+            <p>Take dot 8 from each 16-command training window. Measure its horizontal offset from the fingertip at the start of that window. Negative values are to the left and positive values are to the right. Each bar shows the share of windows in one 20-unit interval. Drag the slider from noise (0) to human commands (1). The diamond marks the selected pair. Choose <strong>Model prediction</strong> to compare that pair’s target arrow with the update the model predicts.</p>
+          </figcaption>
+          <div class="distribution-lab" hidden>
+            <div class="dist-view-switch" id="velocity-check">
+              <fieldset class="chunk-choice"><legend>Explore the training pair</legend>
+                <label><input type="radio" name="distribution-view" value="histogram" checked><span>Distribution</span></label>
+                <label><input type="radio" name="distribution-view" value="velocity"><span>Model prediction</span></label>
+              </fieldset>
+            </div>
+            <div class="flow-tools distribution-controls">
+              <div class="flow-step"><label for="distribution-time">Training flow time <output id="distribution-tau" for="distribution-time"></output></label>
+                <input id="distribution-time" type="range" min="0" max="20" step="1" value="10"></div>
+              <fieldset class="chunk-choice"><legend>Follow one pair</legend>
+                <label><input type="radio" name="distribution-pair" value="0" checked><span>Pair A</span></label>
+                <label><input type="radio" name="distribution-pair" value="1"><span>Pair B</span></label>
+              </fieldset>
+            </div>
+            <div class="distribution-histogram">
+              <div class="dist-key"><span><i></i>Current mix</span><span><i></i>Noise at 0</span><span><i></i>Human commands at 1</span></div>
+              <div class="dist-plot">
+                <div class="dist-axis-label">Share of training windows</div>
+                <svg role="img" aria-label="Distribution of horizontal offsets">
+                  <g class="dist-axes"></g><path class="dist-bars"/><path class="dist-human"/><path class="dist-noise"/>
+                  <g class="dist-marker"><line/><path d="M0 -4.5 4.5 0 0 4.5 -4.5 0Z"/></g>
+                </svg>
+                <div class="dist-axis-label">Horizontal offset from fingertip (tabletop units)</div>
+              </div>
+            </div>
+            <div class="dist-example" aria-live="polite" aria-atomic="true">
+              <h4 id="distribution-pair-title"></h4>
+              <dl><div><dt>Noise offset</dt><dd id="distribution-start"></dd></div>
+                <div><dt>Mixed offset <span aria-hidden="true">◆</span></dt><dd id="distribution-current"></dd></div>
+                <div><dt>Human offset</dt><dd id="distribution-end"></dd></div></dl>
+              <p id="distribution-target"></p>
+            </div>
+            <p class="dist-bin" id="distribution-bin"></p>
+            <div class="velocity-check" hidden role="group" aria-labelledby="velocity-heading">
+              <h4 id="velocity-heading">Which way does the model point?</h4>
+              <p>Both arrows describe how dot 8’s horizontal command should change per unit of flow time. The target comes from the noise and demonstration. The prediction comes from the model reading all 16 mixed dots, the time, and two robot observations.</p>
+              <div class="checkpoint-lab" id="training-progress">
+                <div class="checkpoint-header"><h4>Watch the model learn</h4><button type="button" id="checkpoint-play">Play training</button></div>
+                <p>Choose a bar to load a checkpoint, a saved version of the model. Each update adjusts its weights using 192 practice chunks. Watch the arrow below for your fixed example. Shorter bars mean smaller errors on a separate push that the model never trained on.</p>
+                <fieldset class="checkpoint-chart">
+                  <legend>Mean squared velocity error on a held-out demonstration</legend>
+                  <div id="checkpoint-bars"></div>
+                </fieldset>
+                <p class="checkpoint-axis">Training updates</p>
+                <template id="checkpoint-column"><label><input type="radio" name="training-checkpoint">
+                  <span class="checkpoint-column"><span class="checkpoint-area"><span class="checkpoint-bar"><span class="checkpoint-score"></span></span></span><span class="checkpoint-updates"></span></span>
+                </label></template>
+              </div>
+              <div class="velocity-context" id="velocity-context"></div>
+              <div class="velocity-rows">
+                <span>Target</span><div class="velocity-track" aria-hidden="true"><i id="velocity-target-arrow"></i></div><strong id="velocity-target-value"></strong>
+                <span>Model</span><div class="velocity-track" aria-hidden="true"><i id="velocity-model-arrow"></i></div><strong id="velocity-model-value"></strong>
+                <div class="velocity-axis" aria-hidden="true"><span id="velocity-min"></span><span>0</span><span id="velocity-max"></span></div>
+              </div>
+              <p class="velocity-result" id="velocity-result" aria-live="polite"></p>
+              <details class="method-note velocity-loss"><summary>How does this difference become a loss?</summary>
+                <p>The model divides each offset by 70 before training. Divide the velocity gap by the same factor, then square it to get the error for dot 8’s x coordinate.</p>
+                <p class="velocity-equation" id="velocity-equation"></p>
+                <p id="velocity-chunk-loss"></p>
+              </details>
+              <details class="method-note velocity-loss"><summary>What do the bars measure?</summary>
+                <p id="checkpoint-method"></p>
+                <p>The chart averages squared velocity errors over all 32 scaled coordinates in every test chunk. Shorter bars mean closer predictions. The arrows above let you inspect one horizontal coordinate from a training pair.</p>
+              </details>
+              <details class="method-note velocity-loss"><summary>At halfway in Pair A, when does the arrow first point right?</summary>
+                <p>At zero updates the model points left (−15.4). The first saved checkpoint pointing right is 100 updates (+33.0). At 4,000 updates it reaches +56.5. The target stays at +109.5 throughout. The model has learned the direction on this example and still underestimates the size of the change.</p>
+              </details>
+            </div>
+          </div>
+          <noscript><p>At halfway, 16.6% of training windows fall between 0 and 20 units to the right. That interval holds 11.2% at the noise end and 12.3% at the human end. Pair A’s target is +109.5. Its predicted velocity changes from −15.4 before training to +33.0 after 100 updates and +56.5 after 4,000. Average squared velocity error on episode 15 drops from 2.671 to 0.385. Enable JavaScript to explore each checkpoint.</p></noscript>
+        </figure>
+        <p>At halfway, opposing offsets partly cancel and more windows collect near zero. Switch between Pair A and Pair B at τ = ½. Both land in the same bar, with one target pointing right and the other left. The model has the rest of the chunk and the robot observations to help it predict an update.</p>
+        <details class="method-note"><summary>Which demonstrations are in the distribution?</summary>
+          <p>The histogram pools all 22,263 eligible windows across the guide’s 205 training episodes. Windows from the same episode can overlap. Each window keeps its own demonstrated offset and one fixed Gaussian noise draw as you move the slider. The noise has mean zero and standard deviation 70 in tabletop units. The two example pairs were chosen for their nearby midpoints and opposite target directions. For each pair we filled the other 31 coordinates with fixed Gaussian draws, then evaluated every checkpoint at all 21 slider positions. The flow-time slider changes the draft while keeping the chosen weights fixed.</p>
+        </details>
+        <p>Different demonstration and noise pairs can call for different arrows near the same draft. Across examples the network learns which update to expect given the draft, time and scene. That rule is called a <strong>velocity field</strong>. <a class="text-link" href="https://arxiv.org/html/2210.02747v2#S3">Flow Matching for Generative Modeling</a></p>
+        <p>Does a model with smaller arrow errors also place the block more accurately? <a class="text-link" href="#notebook">Test two of these checkpoints yourself.</a></p>
+      </section>
+      <section id="flow-lab"><p class="eyebrow chapter-label">Interactive walkthrough</p>
+        <h2>Watch a draft become a push.</h2>
+        <p>On the left, we know how the human push ends, so we can draw a training target. On the right, a small model trained for this guide gets fresh noise and two observations. It predicts an arrow for every dot, follows each arrow for one eighth of a unit of flow time, then predicts again from the updated plan.</p>
+        <div class="flow-workbench" hidden>
+          <div class="flow-tools">
+            <div class="flow-step"><label for="flow-step">Flow time <output id="flow-time" for="flow-step"></output></label>
+              <input id="flow-step" type="range" min="0" max="8" step="1" value="4"></div>
+            <button id="flow-play" type="button">Play</button>
+            <label class="flow-select">Track dot <select id="flow-dot"></select></label>
+          </div>
+          <div class="flow-panels" aria-label="Training and generation at the same flow time"></div>
+          <template id="flow-panel"><figure class="flow-panel">
+            <figcaption><h3></h3><span class="flow-phase"></span></figcaption>
+            <svg role="img"><path class="flow-grid"/><path class="flow-block" d="M-60 0H60V30H15V120H-15V30H-60Z"/>
+              <polyline class="flow-reference"/><polyline class="flow-chunk"/><g class="flow-dots"></g>
+              <path class="flow-arrow"/><circle class="flow-ring" r="6.8"/><g class="flow-hits"></g></svg>
+            <dl><div><dt>Selected position (x, y)</dt><dd class="flow-xy"></dd></div>
+              <div><dt>Next change (Δx, Δy)</dt><dd class="flow-delta"></dd></div></dl>
+          </figure></template>
+          <div class="flow-key"><span><i class="key-path"></i>Draft plan</span><span><i class="key-human"></i>Human example on left</span><span><i class="key-arrow"></i>Selected dot’s next update</span></div>
+          <p id="flow-caption" class="flow-caption"></p>
+        </div>
+        <p class="flow-load" role="status">The diagrams use recorded model outputs from a held-out Push-T episode.</p>
+        <noscript><p>Enable JavaScript to scrub the two views. After eight updates the model’s first command is (405.13, 313.31). The human’s first command was (397, 312).</p></noscript>
+        <p>Click a dot in either view to track its place in the chunk. Move the slider back one step and add the displayed change to its position. You can predict where the ring will land on the next step.</p>
+      </section>
+      <section id="solver-steps" aria-labelledby="solver-heading"><p class="eyebrow chapter-label">Push-T experiment</p>
+        <h2 id="solver-heading">What changes if the solver takes smaller steps?</h2>
+        <p>Give the model one update and it follows its first arrow all the way to flow time 1. Give it four updates and it travels one quarter of the way in flow time, asks for a fresh arrow, and repeats. Try both on the same push. The model, robot observations and starting noise stay fixed.</p>
+        <div class="solver-lab" hidden>
+          <div class="solver-controls">
+            <fieldset class="chunk-choice"><legend>Updates per plan</legend>
+              <label><input type="radio" name="solver-count" value="1" checked><span>1</span></label>
+              <label><input type="radio" name="solver-count" value="2"><span>2</span></label>
+              <label><input type="radio" name="solver-count" value="4"><span>4</span></label>
+              <label><input type="radio" name="solver-count" value="8"><span>8</span></label>
+              <label><input type="radio" name="solver-count" value="16"><span>16</span></label>
+            </fieldset>
+            <fieldset class="chunk-choice"><legend>Show on the tabletop</legend>
+              <label><input type="radio" name="solver-view" value="plan" checked><span>Commands</span></label>
+              <label><input type="radio" name="solver-view" value="fingertip"><span>Fingertip</span></label>
+            </fieldset>
+          </div>
+          <div class="solver-body">
+            <figure class="solver-chart"><figcaption><span id="solver-key"></span><span>64-update reference</span></figcaption>
+              <svg role="img" aria-label="Paths from two solver settings">
+                <defs><pattern id="solver-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#35453b" stroke-width=".4"/></pattern></defs>
+                <rect width="512" height="512" fill="url(#solver-grid)"/>
+                <path class="solver-block" d="M-60 0H60V30H15V120H-15V30H-60Z"/>
+                <polyline class="solver-trial"/><polyline class="solver-reference"/>
+                <g class="solver-selected-marks"></g><g class="solver-reference-marks"></g>
+              </svg>
+            </figure>
+            <dl class="solver-readings" aria-live="polite">
+              <div><dt>Flow time per update</dt><dd id="solver-size"></dd></div>
+              <div><dt>Average command gap</dt><dd id="solver-command-gap"></dd></div>
+              <div><dt>Fingertip gap after move 8</dt><dd id="solver-tip-gap"></dd></div>
+            </dl>
+          </div>
+          <p class="flow-caption" id="solver-caption"></p>
+        </div>
+        <p>We use 64 small updates as a numerical reference. The command gap averages the straight-line distance between corresponding destinations across all 16 dots. The fingertip gap compares where the two simulated fingers actually ended after sending the first eight commands. Both gaps are measured in tabletop units.</p>
+        <details class="method-note"><summary>Compare all five settings</summary>
+          <table><caption>Distance from the 64-update run on this starting pose</caption>
+            <thead><tr><th scope="col">Updates</th><th scope="col">Average command gap</th><th scope="col">Fingertip gap at move 8</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td>25.49</td><td>26.29</td></tr>
+              <tr><th scope="row">2</th><td>13.59</td><td>14.09</td></tr>
+              <tr><th scope="row">4</th><td>5.95</td><td>5.78</td></tr>
+              <tr><th scope="row">8</th><td>2.57</td><td>2.55</td></tr>
+              <tr><th scope="row">16</th><td>1.08</td><td>1.07</td></tr>
+            </tbody>
+          </table>
+          <p>Going from 8 to 16 updates doubles the number of model calls and brings the average command gap down from 2.57 to 1.08 units here. These numbers measure agreement with a finer solver on one push. To judge task success, you would also measure final block overlap across starting poses.</p>
+        </details>
+      </section>
+      <section id="flow-execution"><p class="eyebrow chapter-label">Controller replay</p>
+        <h2>What reaches the fingertip?</h2>
+        <p>For this replay, both robots start with the same eight-update plan from the walkthrough. Here all 16 dots are future commands, so dot 1 goes first. One robot observes again after four moves and the other after eight. Scrub to move 5 to see the first command from a fresh plan alongside the command it replaced.</p>
+        <div class="pair-replay" hidden>
+          <div class="pair-controls">
+            <div class="pair-clock"><label for="pair-step">Completed moves <output for="pair-step" id="pair-count"></output></label>
+              <input id="pair-step" type="range" min="0" max="16" value="5" step="1"></div>
+            <div class="pair-actions"><button type="button" id="pair-play">Play</button>
+              <button type="button" id="pair-jump">First different command</button></div>
+          </div>
+          <div class="pair-legend"><span><i class="command-key"></i>Command</span><span><i class="measured-key"></i>Fingertip</span>
+            <label><input type="checkbox" id="pair-other"><i class="other-tip-key"></i>Overlay the other fingertip</label></div>
+          <div class="pair-lanes" aria-label="Synchronized tabletop views"></div>
+          <template id="pair-lane">
+            <figure class="pair-lane">
+              <figcaption><h3></h3><span class="pair-source"></span></figcaption>
+              <svg class="pair-map" viewBox="342 273 83 65" role="img">
+                <path class="pair-grid" d="M350 273V338 M360 273V338 M370 273V338 M380 273V338 M390 273V338 M400 273V338 M410 273V338 M420 273V338 M342 280H425 M342 290H425 M342 300H425 M342 310H425 M342 320H425 M342 330H425"/>
+                <path class="execution-block" d="M-60 0H60V30H15V120H-15V30H-60Z"/>
+                <polyline class="peer-trail" fill="none"/>
+                <polyline class="command-path" fill="none"/><polyline class="measured-path" fill="none"/>
+                <g class="past-targets"></g><g class="past-tips"></g>
+                <circle class="latest-command" r="2.4"/><rect class="latest-tip" width="3.8" height="3.8"/>
+              </svg>
+              <dl class="pair-positions"><div><dt>Command (x, y)</dt><dd class="pair-target"></dd></div>
+                <div><dt>Fingertip (x, y)</dt><dd class="pair-tip"></dd></div></dl>
+            </figure>
+          </template>
+          <div class="pair-comparison">
+            <dl class="pair-gaps"><div><dt>Commands apart</dt><dd id="pair-command-gap"></dd></div>
+              <div><dt>Fingertips apart</dt><dd id="pair-tip-gap"></dd></div></dl>
+            <p id="pair-explanation"></p>
+          </div>
+        </div>
+        <noscript><p>The first four moves match. At the end of move 5, the simulated fingertips are 3.88 tabletop units apart. Enable JavaScript to compare them move by move.</p></noscript>
+        <details class="method-note"><summary>How can eight solver steps produce four controller moves?</summary>
+          <p>A solver step changes the whole draft while the robot plans. A controller move sends one finished destination to the simulated fingertip for 0.1 seconds. Either robot uses eight solver steps per plan. The four-move robot then sends dots 1–4 before asking for a fresh plan.</p></details>
+      </section>
+      <section id="comparison"><p class="eyebrow chapter-label">Connect the methods</p>
+        <h2>How does this compare with Diffusion Policy?</h2>
+        <table><caption>Two ways to generate a chunk from the same kind of observation</caption>
+          <thead><tr><th scope="col">Question</th><th scope="col">Diffusion example in this guide</th><th scope="col">Flow matching example here</th></tr></thead>
+          <tbody><tr><th scope="row">What is the training target?</th><td>The noise added at a sampled noise level.</td><td>The velocity along a noise-to-demonstration line.</td></tr>
+          <tr><th scope="row">How is the plan generated?</th><td>A scheduler uses successive noise estimates to revise the chunk.</td><td>An Euler solver repeatedly adds predicted velocity × step size to the chunk.</td></tr>
+          <tr><th scope="row">When does the robot move?</th><td colspan="2">After planning, the controller sends a prefix of the chunk. A new observation can change the next plan.</td></tr></tbody>
+        </table>
+        <p>Flow matching can also be trained with diffusion-style paths. The straight line here is one choice. For a robotics application, π₀ uses images, an instruction and robot state to condition a flow model that generates action chunks. <a class="text-link" href="https://arxiv.org/abs/2210.02747">Flow matching paper</a> · <a class="text-link" href="https://arxiv.org/html/2410.24164v1#S4">π₀ model and training objective</a></p>
+        <details class="method-note"><summary>Reproduce this push</summary>
+          <p>This guide’s CPU model has two hidden layers of 192 units. We trained it for 4,000 updates on 205 Push-T demonstration episodes, leaving out episode 15. The left plot uses human commands beginning at frame 43 of that held-out episode. Both robot runs replay the first 43 human commands to restore the starting pose and velocity.</p>
+          <p>The model sees two fingertip and block observations. It predicts changes to 16 destinations expressed relative to the fingertip. The first plan uses noise seed 859. Each replan uses 859 plus the number of completed controller moves. Both runs use the same noise when they replan together.</p>
+          <p>Download the replay ZIP from the authors’ notebook and run the script with its path and an output filename. The script lists the recorded package versions and checks the source archive. The trace includes all nine snapshots of the eight-update plan and fingertip positions sampled every 0.01 seconds. Its solver comparison repeats the same first plan with 1, 2, 4, 8, 16 and 64 Euler updates. Every setting sends the first eight commands from the same restored simulator state.</p>
+          <pre><code>python record_flow.py pusht_cchi_v7_replay.zarr.zip trace.json</code></pre>
+          <p><a class="text-link" href="./flow/record_flow.py" download>Download the training and replay script</a> · <a class="text-link" href="./flow/trace.json" download>Download the recorded trace</a> · <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ Push-T teaching notebook</a></p>
+        </details>
+        <p><a class="text-link" href="./foundations.html#noise-walkthrough">Follow the diffusion model through the same tabletop scene.</a></p>
+      </section>
+      <section id="notebook"><p class="eyebrow chapter-label">Hands-on notebook</p>
+        <h2>Does a better arrow make a better push?</h2>
+        <p>Write the training target and the loop that turns noise into a plan. Then put two versions of your policy in charge of the fingertip. Both get the same 12 starting poses. Which one leaves the block closer to its goal?</p>
+        <div class="notebook-downloads"><a class="primary" href="./flow/push-t-flow-lab.ipynb" download>Download the notebook</a>
+          <a class="text-link" href="https://drive.google.com/file/d/1KY1InLurpMvJDRb14L9NlXT_fEsCvVUq/view">Get the demonstration ZIP (30 MB)</a></div>
+        <p>Open the notebook in Jupyter or upload it through <strong>File → Upload notebook</strong> in Colab. Put the zipped demonstrations in the notebook’s working folder. You’ll need basic Python functions and loops. The notebook includes CPU setup and a worked solution. <a class="text-link" href="https://colab.research.google.com/">Open Colab</a></p>
+        <ol class="teaching-steps">
+          <li><strong>Build and check.</strong> Write the velocity target and Euler loop. Small examples check the direction, the step size and whether the second step uses the updated draft.</li>
+          <li><strong>Predict, then test.</strong> Compare arrow errors after 100 and 4,000 training updates. Write down your prediction before running the simulator. Score each checkpoint by final block overlap and goals reached.</li>
+          <li><strong>Explain one failure.</strong> Replay a trial that missed the goal. Compare the orange command trail with the blue measured fingertip trail. Inspect a move and use its coordinates, block contact and overlap to explain what happened.</li>
+        </ol>
+        <details class="method-note"><summary>Compare with the reference run after making your prediction</summary>
+          <table><caption>12 paired starting poses, up to 96 controller moves per pose</caption>
+            <thead><tr><th scope="col">Training updates</th><th scope="col">Held-out velocity error¹</th><th scope="col">Mean final overlap²</th><th scope="col">Goals reached</th></tr></thead>
+            <tbody><tr><th scope="row">100</th><td>0.737</td><td>2.2%</td><td>0 / 12</td></tr>
+              <tr><th scope="row">4,000</th><td>0.385</td><td>3.9%</td><td>0 / 12</td></tr></tbody>
+          </table>
+          <p>¹ Mean squared velocity error across 91 windows from episode 15. ² Intersection over union of the block and goal at the last move. The simulator counts a success when the block covers more than 95% of the goal.</p>
+          <p>The later model improved mean overlap in this run. Pose 200007 went the other way. The earlier model finished at 6.3% overlap and the later one at 0%.</p>
+          <figure class="notebook-frame"><img src="./flow/failed-push-move-34.png" width="384" height="436" loading="lazy" alt="The gray T sits below and right of the green goal. The blue fingertip trail ends to the left of the latest orange command.">
+            <figcaption>Pose 200000, move 34 with the later model. The fingertip touched the block but ended 34.1 tabletop units from its command. The block had 0% overlap here and at the end of the trial.</figcaption>
+          </figure>
+        </details>
+      </section>
+      <section id="reinforcement-learning"><p class="eyebrow chapter-label">Reinforcement learning</p>
+        <h2>Can the robot learn when to look again?</h2>
+        <p>The flow model learned from human pushes. Keep that model fixed and give a second learner one decision. Should the robot send <strong>four or eight moves</strong> from the current plan before observing the table again?</p>
+        <ol class="teaching-steps">
+          <li><strong>Read the state.</strong> Did the last move touch the block? Does the block overlap the goal? Are at most 48 moves left? Those three yes-or-no answers select a row in a small table.</li>
+          <li><strong>Try an action and get a reward.</strong> Send four or eight commands and measure the change in block overlap. A rise from 10% to 16% earns +6 points. A drop costs points. Overlap is the area shared by the block and goal divided by the area covered by either.</li>
+          <li><strong>Learn from the next state.</strong> Each row has two estimates, Q(4) and Q(8). Each estimates how much more overlap the robot can gain over the rest of the trial after that choice. During training the robot explores both options. On a test pose it chooses the higher estimate.</li>
+        </ol>
+        <details class="method-note"><summary>Work through one real Q-learning update</summary>
+          <p>On training pose 310006, the fingertip had touched the block, the block overlapped the goal, and 32 moves remained. The robot sent eight commands. Overlap rose by 12.04 points. The highest estimate in the next state was another 0.68 points.</p>
+          <p>The target for this update was 12.04 + 0.68 = <strong>12.72</strong>. The old Q(8) was −0.02. Moving 10% of the way toward the target raised Q(8) to about <strong>1.26</strong>. At the end of a trial, the update uses only the reward from the last group of commands. <a class="text-link" href="https://www.gatsby.ucl.ac.uk/~dayan/papers/wd92.html">Watkins and Dayan’s Q-learning paper</a></p>
+        </details>
+        <h3>Follow a decision on a test pose</h3>
+        <p>The three robots start together. Each line shows what happened when one controller ran the whole trial. Move the decision slider to see why the learned controller picked its horizon and what happened during those moves.</p>
+        <div id="rl-workbench" class="rl-workbench" hidden>
+          <div class="flow-tools">
+            <label class="flow-select">Test pose <select id="rl-pose"></select></label>
+            <div class="flow-step"><label for="rl-step">Learned decision <output id="rl-count" for="rl-step"></output></label>
+              <input type="range" id="rl-step" min="1" value="1" step="1"></div>
+          </div>
+          <figure class="rl-chart"><figcaption>Block overlap over the trial</figcaption>
+            <ul class="rl-key"><li class="rl-four">Always four</li><li class="rl-eight">Always eight</li><li class="rl-learned">Learned</li></ul>
+            <div class="rl-plot"><div class="rl-ylabels" aria-hidden="true"><span id="rl-top"></span><span id="rl-half"></span><span>0%</span></div>
+              <svg role="img" id="rl-svg" viewBox="0 0 96 100" preserveAspectRatio="none" aria-label="Block overlap over completed moves">
+                <path d="M0 0H96M0 50H96M0 100H96" class="rl-grid"/><rect id="rl-band" y="0" height="100" />
+                <polyline class="rl-line rl-four"/><polyline class="rl-line rl-eight"/><polyline class="rl-line rl-learned"/>
+              </svg>
+              <div class="rl-xlabels" aria-hidden="true"><span>0</span><span>24</span><span>48</span><span>72</span><span>96</span></div>
+            </div>
+            <p class="rl-axis">Completed controller moves</p>
+          </figure>
+          <div class="rl-readout" aria-live="polite" aria-atomic="true">
+            <h4 id="rl-choice"></h4><p id="rl-state"></p><p id="rl-values"></p><p id="rl-reward"></p>
+          </div>
+          <p class="rl-finals" id="rl-finals"></p>
+        </div>
+        <p id="rl-unavailable" hidden>The decision chart could not load. The notebook below includes every test pose and decision.</p>
+        <h3>Did learning the horizon help?</h3>
+        <table><caption>Same 24 unseen starting poses, up to 96 moves each</caption>
+          <thead><tr><th scope="col">Controller</th><th scope="col">Mean final overlap</th><th scope="col">Goals reached</th><th scope="col">Plans per pose</th></tr></thead>
+          <tbody><tr><th scope="row">Always four</th><td>5.2%</td><td>0 / 24</td><td>24.0</td></tr>
+            <tr><th scope="row">Always eight</th><td>5.7%</td><td>0 / 24</td><td>12.0</td></tr>
+            <tr><th scope="row">Learned</th><td>6.1%</td><td>0 / 24</td><td>14.6</td></tr></tbody>
+        </table>
+        <p>The learned rule gained about 0.4 percentage points over always sending eight moves and used 2.6 more plans per pose. On pose 320003 it finished at 18.0% overlap while both fixed rules finished at zero. On pose 320001, always sending four reached 36.2% overlap while the learned rule finished at zero. All three missed the simulator’s success threshold of more than 95% goal coverage on every test pose.</p>
+        <details class="method-note"><summary>Reproduce the experiment and try a different reward</summary>
+          <p>Section 8 of the notebook uses the frozen 4,000-update model. The learner trains on 128 simulator seeds, 310000–310127, with a 30% chance of exploring at each decision. For test seeds 320000–320023 we freeze the table, turn off exploration and choose four on a tie. All three controllers use eight Euler steps per plan and the same noise whenever they replan on the same move of the same pose.</p>
+          <p>Try setting <code>PLAN_COST</code> to 1 to charge one point per new plan. Predict the tradeoff, then <a class="text-link" href="#planning-cost">check four training charges on the same fresh poses</a>.</p>
+        </details>
+        <div class="notebook-downloads"><a class="primary" href="./flow/push-t-flow-lab.ipynb" download>Download the notebook with RL</a>
+          <a class="text-link" href="#notebook">Setup and demonstrations</a></div>
+      </section>
+      <section id="planning-cost"><p class="eyebrow chapter-label">Reward design</p>
+        <h2>What if asking for a new plan costs a point?</h2>
+        <p>Each new plan takes eight calls to the flow model. Suppose the block’s overlap with the goal rises from 10% to 16% during one plan. That earns six points. Charge one point for requesting the plan and the reward drops to five.</p>
+        <p>We trained four controllers with different charges. Each learned when to send four or eight moves. Then we froze them and ran each one on the same 32 fresh poses, alongside the two fixed rules. The bars show how the block finished and how many plans the robot used.</p>
+        <div class="rl-workbench cost-lab" id="cost-lab" hidden>
+          <div class="flow-tools">
+            <label class="flow-select">Results for <select id="cost-pose"><option value="all">All 32 poses</option></select></label>
+            <div class="flow-step"><label for="cost-price">Comparison price <output id="cost-price-value" for="cost-price">0 points/plan</output></label>
+              <input id="cost-price" type="range" min="0" max="2" step="0.25" value="0" aria-describedby="cost-price-help"></div>
+          </div>
+          <p class="cost-help" id="cost-price-help">Move the slider to score every recorded run at the same price. Only the net points change.</p>
+          <table class="cost-chart">
+            <caption id="cost-caption">Mean per pose</caption>
+            <thead><tr><th scope="col">Controller</th><th scope="col">Final overlap <small id="cost-overlap-scale"></small></th><th scope="col">Plans used <small>0–24</small></th><th scope="col">Net points</th></tr></thead>
+            <tbody id="cost-rows"></tbody>
+          </table>
+          <p id="cost-verdict" class="cost-verdict" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <p id="cost-error" hidden>The chart could not load. Section 9 of the notebook includes the paired runs and the scoring formula.</p>
+        <p><strong>Try a price of one point per plan.</strong> Net points equal the gain in overlap, in percentage points, minus the number of plans times your comparison price. At a price of zero, the no-charge learner led on average. At one point, always sending eight moves earned the highest average net score.</p>
+        <details class="method-note"><summary>Did higher training charges consistently save plans?</summary>
+          <p>The one-point learner averaged 13.16 plans and 5.99% final overlap. The no-charge learner averaged 13.94 plans and 7.50% overlap. The one-point charge saved 0.78 plans per pose and gave up 1.51 percentage points of overlap on average.</p>
+          <p>The quarter-point learner requested 17.81 plans per pose, more than the no-charge learner. Try poses 330005 and 330007. The one-point learner saved plans on both, but overlap fell on the first and rose on the second. None of the six controllers reached the simulator’s success threshold on these 32 poses.</p>
+        </details>
+        <details class="method-note"><summary>Reproduce the comparison</summary>
+          <p>Section 9 starts each Q table from zero, trains on the same 128 poses with the same exploration seed, and charges 0, 0.25, 1 or 2 reward points for every plan, including the first. Test seeds 330000–330031 are separate from training and the earlier RL test. Every controller gets the same starting state, a 96-move budget and matching noise at shared planning times. The charge represents a preference for fewer network calls. Elapsed planning time was not measured.</p>
+          <p>Use worked mode and run the notebook from the top. Change <code>COMPARISON_PRICE</code> in the scoring cell to evaluate a different price using the results already in memory.</p>
+        </details>
+        <div class="notebook-downloads"><a class="primary" href="./flow/push-t-flow-lab.ipynb" download>Download the experiment notebook</a>
+          <a class="text-link" href="#notebook">Setup and demonstrations</a></div>
+      </section>
+    </article>
+  </div>
+</main>
+<footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body></html>

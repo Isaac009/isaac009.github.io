@@ -1,0 +1,117 @@
+.execution-viewer {
+  border: 1px solid #bfc7bd;
+  border-radius: .4rem;
+  overflow: hidden;
+  margin-top: 1.2rem;
+  background: #f7f8f3;
+}
+.execution-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.75rem; padding: 1rem; }
+.chunk-choice { display: flex; gap: .3rem; border: 0; margin: 0; padding: 0; }
+.chunk-choice legend, .execution-clock label { font-size: .9rem; font-weight: 600; }
+.chunk-choice legend { padding: 0 0 .35rem; }
+.chunk-choice label { position: relative; cursor: pointer; }
+.chunk-choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.chunk-choice span, .execution-clock button {
+  display: inline-block; padding: .48rem .8rem; border: 1px solid #a8b4a9; border-radius: .25rem;
+  background: #fff; color: var(--ink); font: 600 .92rem var(--sans);
+}
+.chunk-choice input:checked + span { background: #2b3931; color: #fff; border-color: #2b3931; }
+.chunk-choice input:focus-visible + span { outline: 3px solid #007a9e; outline-offset: 2px; }
+.execution-clock { flex: 1 1 16rem; display: flex; align-items: end; gap: .8rem; }
+.execution-clock button { min-width: 4.5rem; background: #ff965e; border-color: #c87243; cursor: pointer; }
+.execution-clock > div { flex: 1; }
+.execution-clock label { display: flex; justify-content: space-between; gap: .5rem; }
+.execution-clock output { font: .88rem var(--mono); white-space: nowrap; }
+.execution-clock input { width: 100%; display: block; accent-color: #aa461f; margin: .35rem 0 0; height: 1.65rem; }
+.execution-body { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(11.5rem,1fr); }
+.execution-map { margin: 0; background: #1d2722; display: flex; flex-direction: column; justify-content: center; }
+.execution-map svg { width: 100%; display: block; }
+.execution-block { fill: #46564c; stroke: #829484; stroke-width: .65; }
+.plan-tail { stroke: #8f9b92; stroke-width: .8; stroke-dasharray: 1 1.6; }
+.command-path { stroke: #ffab78; stroke-width: 1.6; }
+.measured-path { stroke: #99dfd0; stroke-width: 1.15; stroke-dasharray: 2.5 1; }
+.execution-map [data-targets] circle { fill: #27332c; stroke: #b0baaf; stroke-width: .8; cursor: pointer; }
+.execution-map [data-targets] [data-state=sent] { fill: #ffab78; stroke: #362a20; stroke-width: .55; }
+.execution-map [data-targets] [data-state=queued] { stroke: #ffab78; }
+.execution-map .initial-tip, .execution-map [data-measurements] rect { fill: #99dfd0; stroke: #283730; stroke-width: .5; cursor: pointer; }
+.command-ring, .measurement-ring, .tracking-gap { pointer-events: none; stroke: #fff6dc; stroke-width: .9; }
+.tracking-gap { stroke-dasharray: .9 1.3; }
+.execution-map figcaption { display: flex; gap: .4rem .95rem; flex-wrap: wrap; align-items: center; border-top: 1px solid #455348; padding: .6rem .85rem; color: #f8f7ec; font: .86rem var(--sans); }
+.execution-map figcaption span { display: inline-flex; align-items: center; gap: .4rem; }
+.execution-map i { width: .62rem; height: .62rem; }
+.command-key { background: #ffab78; border-radius: 50%; }
+.measured-key { background: #99dfd0; }
+.other-key { border: 1.5px solid #b0baaf; border-radius: 50%; }
+.execution-inspect { padding: 1rem; background: #edf1e9; border-block: 1px solid #c5cdbf; }
+.track-article .execution-inspect h3 { font-size: 1.4rem; margin: 0; }
+.track-article .execution-inspect p, .track-article .execution-strip p { font-size: .95rem; margin-top: .55rem; }
+.execution-inspect dl { margin: 1rem 0 0; }
+.execution-inspect dl div { padding: .5rem 0; border-top: 1px solid #c6cec2; }
+.execution-inspect dt { font-size: .86rem; color: #49574d; }
+.execution-inspect dd { margin: .12rem 0 0; font: 550 .92rem var(--mono); color: #202e25; }
+.execution-strip { padding: 1rem; }
+.track-article .execution-strip h3 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.execution-slots { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: .35rem; }
+.execution-slots button {
+  min-height: 2.25rem; font: .88rem var(--mono); cursor: pointer; background: #fafbf7;
+  color: #505b51; border: 1px solid #aab4a8; border-radius: .2rem;
+}
+.execution-slots [data-state=history] { background: #e2e5dd; border-style: dashed; }
+.execution-slots [data-state=sent] { background: #ffc29b; border-color: #ad6236; color: #3b2419; }
+.execution-slots [data-state=queued] { border: 1px dashed #a55a30; color: #814223; }
+.execution-slots [aria-pressed=true] { box-shadow: inset 0 0 0 2px #283c30; font-weight: 700; }
+@media(min-width:1150px) { .execution-slots { grid-template-columns: repeat(16,minmax(0,1fr)); gap: .2rem; } }
+@media(max-width:600px) {
+  .execution-body { grid-template-columns: 1fr; }
+  .execution-tools, .execution-strip { padding: .8rem; }
+  .execution-inspect dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(8.75rem,1fr)); gap: .15rem .8rem; }
+  .execution-inspect { padding: .8rem; }
+}
+
+.pair-replay { margin-block: 1.25rem; border: 1px solid #bfc7bd; border-radius: .4rem; overflow: hidden; background: #f7f8f3; }
+.pair-controls { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; align-items: center; padding: .85rem 1rem; }
+.pair-clock { flex: 1 1 13rem; min-width: 0; }
+.pair-clock label { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: .92rem; font-weight: 620; }
+.pair-clock output { font: .9rem var(--mono); }
+.pair-clock input { width: 100%; margin: .25rem 0 0; height: 1.6rem; display: block; accent-color: #aa461f; }
+.pair-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
+.pair-actions button { font: 600 .9rem/1.3 var(--sans); color: var(--ink); border: 1px solid #a3ada1; border-radius: .25rem; padding: .55rem .72rem; background: #fff; }
+#pair-play { background: #ff965e; border-color: #c87243; min-width: 4.25rem; }
+.pair-actions button:hover { filter: brightness(.96); }
+.pair-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; padding: .6rem 1rem; background: #25312a; color: #fafbf6; font-size: .9rem; }
+.pair-legend span, .pair-legend label { display: inline-flex; align-items: center; gap: .4rem; }
+.pair-legend i { width: .67rem; height: .67rem; }
+.pair-legend label { margin-left: auto; cursor: pointer; }
+.pair-legend input { accent-color: #e2c1f4; width: 1rem; height: 1rem; margin: 0; }
+.pair-legend .other-tip-key { width: 1.1rem; height: 0; border-top: 2px dashed #dfc0f0; }
+.pair-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pair-lane { min-width: 0; background: #f6f8f2; }
+.pair-lane + .pair-lane { border-left: 1px solid #869587; }
+.pair-lane figcaption { padding: .6rem .9rem; border-block: 1px solid #415349; background: #1d2722; color: #f4f5ec; }
+.track-article .pair-lane h3 { margin: 0; color: #f4f5ec; font-size: clamp(1rem,1.7vw,1.35rem); letter-spacing: -.025em; }
+.pair-source { color: #c9d5c8; font: .87rem var(--mono); }
+.pair-map { width: 100%; display: block; background: #1d2722; }
+.pair-grid { stroke: #35463c; stroke-width: .45; fill: none; }
+.pair-map .command-path { stroke-width: 1.05; }
+.pair-map .measured-path { stroke-width: 1.2; stroke-dasharray: none; }
+.peer-trail { stroke: #dfc0f0; stroke-width: 1.15; stroke-dasharray: 2.3 1.5; }
+.past-targets, .latest-command { fill: #ffab78; }
+.past-tips, .latest-tip { fill: #99dfd0; }
+.latest-tip, .latest-command { stroke: #233028; stroke-width: .55; }
+.pair-positions, .pair-gaps { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; padding: .7rem .9rem; margin: 0; }
+.pair-positions dt, .pair-gaps dt { font-size: .87rem; color: #48564c; }
+.pair-positions dd, .pair-gaps dd { margin: .1rem 0 0; font: .88rem/1.35 var(--mono); color: #222d26; }
+.pair-comparison { border-top: 1px solid #bfc9bc; background: #eaf0e7; padding: .85rem 1rem; }
+.pair-gaps { gap: .45rem 2rem; padding: 0; }
+.pair-gaps dd { font-size: 1.12rem; font-weight: 650; }
+.track-article .pair-comparison p { margin: .55rem 0 0; color: #344338; font-size: .96rem; }
+#first-plan-dots .execution-viewer { margin-block: .7rem 1rem; }
+@media (max-width: 600px) {
+  .pair-controls, .pair-comparison { padding: .75rem; }
+  .pair-clock { flex-basis: 100%; }
+  .pair-legend { padding: .55rem .7rem; gap: .4rem .75rem; }
+  .pair-legend label { margin-left: 0; }
+  .pair-lane figcaption, .pair-positions { padding: .55rem .6rem; }
+  .pair-source { display: block; }
+  .pair-positions { flex-direction: column; gap: .45rem; }
+}

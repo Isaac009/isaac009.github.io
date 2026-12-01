@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Learn the prerequisites for Diffusion Policy by following one robot fingertip from its measured position to its next push.">
+  <title>Technical foundations · Diffusion Policy Field Guide</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./labs.css">
+  <link rel="stylesheet" href="./foundations.css">
+  <script defer src="./noise-walkthrough.js"></script>
+  <script defer src="./execution-overlay.js"></script>
+  <script defer src="./paired-replay.js"></script>
+  <link rel="stylesheet" href="./execution-overlay.css">
+</head>
+<body id="top">
+<a class="skip" href="#coordinates">Skip to the prerequisites</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav aria-label="Main navigation"><a href="./index.html">Walkthrough</a><a href="./model.html">Inside the model</a><a href="./flow-matching.html">Flow Matching</a><a class="activity-nav" href="./activities.html">Activities</a></nav>
+</div></header>
+<main>
+  <header class="tech-hero"><div class="wrap tech-hero-inner">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> Technical foundations</p>
+      <h1>How a robot<br>plans a push<span>.</span></h1>
+      <p class="hero-lead">How does a robot choose where to put its fingertip to push a T-shaped block onto an outline? Diffusion Policy learns from watching people push. Follow one fingertip from a dot on a grid to a plan the robot can use.</p>
+    </div>
+    <figure class="coordinate-card">
+      <div class="signal-caption"><span class="eyebrow">One fingertip move</span><span>Top view</span></div>
+      <svg viewBox="0 0 420 192" role="img" aria-labelledby="move-title move-desc">
+        <title id="move-title">From a measured position to a commanded position</title>
+        <desc id="move-desc">A filled dot at (78, 52) points two grid squares right and one up to a ring at (80, 51). The x values increase to the right and the y values increase downward.</desc>
+        <g fill="none" stroke="#48524d" stroke-width="1">
+          <path d="M52 26H398 M52 68H398 M52 110H398 M52 152H398"/>
+          <path d="M76 16V158 M118 16V158 M160 16V158 M202 16V158 M244 16V158 M286 16V158 M328 16V158 M370 16V158"/>
+        </g>
+        <g fill="#bdc9bd" font-family="monospace" font-size="13">
+          <text x="18" y="30">50</text><text x="18" y="72">51</text><text x="18" y="114">52</text><text x="18" y="156">53</text>
+          <text x="118" y="181" text-anchor="middle">78</text><text x="160" y="181" text-anchor="middle">79</text><text x="202" y="181" text-anchor="middle">80</text>
+        </g>
+        <path d="M118 110H202V68" stroke="#b0c2af" stroke-dasharray="3 5" fill="none"/>
+        <path d="M127 105.5L189 74 M179 74.5L189 74L183 82" fill="none" stroke="#ffa270" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="118" cy="110" r="7" fill="#f5f5e9"/>
+        <circle cx="202" cy="68" r="8" fill="#202422" stroke="#ffa270" stroke-width="3"/>
+        <g font-family="sans-serif" font-weight="600" font-size="16" paint-order="stroke" stroke="#202422" stroke-width="5" stroke-linejoin="round">
+          <text x="54" y="137" fill="#f5f5e9">Measured</text><text x="219" y="62" fill="#ffa270">Commanded</text>
+        </g>
+      </svg>
+      <figcaption>From (78, 52) to (80, 51). The ring marks where the fingertip is asked to go.</figcaption>
+    </figure>
+  </div></header>
+  <div class="wrap technical-layout">
+    <nav class="track-nav" aria-label="Foundations sections">
+      <p class="eyebrow">On this page</p>
+      <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a><a class="return-guide" href="./flow-matching.html">Flow matching walkthrough</a>
+    </nav>
+    <article class="track-article">
+      <section id="coordinates">
+        <p class="eyebrow chapter-label">Prerequisites</p>
+        <h2>Read a position.</h2>
+        <p>Imagine laying graph paper over a photo of the table. The pair <strong>(78, 52)</strong> gives the fingertip’s horizontal position, <strong>x</strong>, then its vertical position, <strong>y</strong>. In this picture, x increases to the right and y increases down the page. These are example coordinates.</p>
+        <p>That ordered pair is a <strong>vector</strong>. Write one pair per row, in time order, and you have a plan. Its <strong>shape</strong> tells you the size of the table. A shape of <strong>16 × 2</strong> means 16 positions with two numbers each. In the code, an array of numbers like this is called a <strong>tensor</strong>.</p>
+        <details class="method-note"><summary>Try it. From (78, 52), where is (80, 51)?</summary>
+          <p>Two squares to the right and one up. The differences are +2 and −1. The command stores the destination (80, 51). You calculated the movement needed to reach it.</p>
+        </details>
+      </section>
+      <section id="policy">
+        <p class="eyebrow chapter-label">Prerequisites</p>
+        <h2>Read a demonstration.</h2>
+        <p>Imagine someone steering the fingertip. The robot records a camera frame and the fingertip’s measured position. Together they form an <strong>observation</strong>. The destination the person commands next is an <strong>action</strong>. A recording that pairs observations with the person’s actions is a <strong>demonstration</strong>.</p>
+        <p>A <strong>policy</strong> uses observations to choose actions. This one learns from demonstrations, a process called <strong>imitation learning</strong>. Suppose people sometimes approach the T from the left and sometimes from the right. Both can work. Sending the fingertip halfway between those routes could take it straight into the block.</p>
+        <p>A <strong>distribution</strong> describes the possible plans and how likely each is. <strong>Sampling</strong> means drawing one plan from those possibilities. <strong>Conditioning</strong> means those possibilities depend on what the robot sees. A fingertip already on the left might make a left approach more likely.</p>
+      </section>
+      <section id="training">
+        <p class="eyebrow chapter-label">Training</p>
+        <h2>Give the model a mistake it can measure.</h2>
+        <p>How do you teach a computer to turn randomness into a plausible push? During practice, you already have a good path from a demonstration. That lets you make a noisy version and keep track of exactly how you made it.</p>
+        <ol class="teaching-steps">
+          <li><strong>Mix in noise.</strong> Take the recorded action coordinates, put them on a common scale, and blend them with random numbers. Choose the noise level at random too. Some examples will still look like paths. Others will look like scattered dots.</li>
+          <li><strong>Ask for an estimate.</strong> Give the model the noisy plan, the noise level, and the recent observations. A <strong>neural network</strong> is a calculation with many adjustable numbers, called weights. Here it uses those inputs to estimate the noise added to each coordinate.</li>
+          <li><strong>Learn from the difference.</strong> The training program knows the actual noise it drew. It compares the estimate with that answer, then adjusts the weights to reduce errors across many examples. The score it tries to reduce is called the <strong>loss</strong>.</li>
+        </ol>
+        <p><a class="text-link" href="#noise-walkthrough">Watch noise build up across a recorded push.</a></p>
+        <details class="method-note"><summary>Work out the loss for one number</summary>
+          <p>Suppose the actual noise was −1.20 and the estimate was −0.80. They differ by 0.40. Squaring that gives 0.40 × 0.40 = <strong>0.16</strong>. Squaring makes misses in either direction count. The training loss averages squared errors across many numbers. <a class="text-link" href="./model.html#loss">Change the estimate in the loss calculator.</a></p>
+        </details>
+      </section>
+      <section id="acting">
+        <p class="eyebrow chapter-label">Using the trained model</p>
+        <h2>Turn scattered dots into a push.</h2>
+        <p>Now the robot is at a new table position. It has its recent observations and the weights it learned. With no demonstrated answer for this moment, it starts by filling the action table with random numbers.</p>
+        <p>An <strong>encoder</strong> turns the camera view into numbers the network can use. On each <strong>denoising step</strong>, the network looks at the whole table and estimates its noise using the scene and the current noise level. A calculation called the <strong>scheduler</strong> uses that estimate to revise the table for the next, lower noise level. After a series of revisions, the rows describe an ordered path that fits the scene. The first usable destination might be the (80, 51) in the diagram. Starting from a different random table can produce another route around the same block.</p>
+        <p>All those revisions happen on the computer. Physical motion begins when the controller receives a fingertip destination. After following a short stretch, the robot looks again and plans from the block’s actual position. <a class="text-link" href="./index.html#demo">Try the interactive sampler.</a></p>
+      </section>
+      <section id="noise-walkthrough" aria-labelledby="noise-walkthrough-title">
+        <p class="eyebrow chapter-label">Visual walkthrough</p>
+        <h2 id="noise-walkthrough-title">One push, two directions.</h2>
+        <p id="noise-help">Watch a recorded push scatter as noise is added. Alongside it, watch a trained policy start from its own noise and work toward a new push. Press Play to watch both paths change. Pause or drag the slider to inspect a step. Click or tap any of the 16 dots in either view. Both diamonds follow that destination, and its (x, y) coordinates appear below each plot.</p>
+        <div class="noise-viewer">
+          <div class="snapshot-controls" hidden>
+            <div class="playback-toolbar">
+              <button type="button" data-play>Play</button>
+              <div class="step-buttons" role="group" aria-label="Step through the comparison">
+                <button type="button" data-previous>Previous</button>
+                <button type="button" data-next>Next</button>
+              </div>
+              <div class="step-count"><label for="noise-step">Comparison step</label><output for="noise-step" aria-live="off">0 of 10</output></div>
+            </div>
+            <input id="noise-step" type="range" min="0" max="10" step="1" value="0" aria-describedby="noise-help">
+            <div class="step-landmarks" role="group" aria-label="Jump to a comparison step">
+              <button type="button" data-jump="0" aria-label="Jump to start, step 0">Start</button>
+              <button type="button" data-jump="3" aria-label="Jump to early, step 3">Early</button>
+              <button type="button" data-jump="7" aria-label="Jump to midway, step 7">Midway</button>
+              <button type="button" data-jump="10" aria-label="Jump to finish, step 10">Finish</button>
+            </div>
+          </div>
+          <div class="snapshot-legend"><span><i class="block-key"></i>Block</span><span><i class="tip-key"></i>Observed fingertip</span><label class="dot-picker" hidden><i class="move-key" aria-hidden="true"></i>Track dot <span class="dot-field"><select id="tracked-dot" aria-controls="tracked-paths"></select></span></label><noscript><span><i class="move-key"></i>Dot 9</span></noscript></div>
+          <div class="snapshot" id="tracked-paths" data-player-panels role="group" aria-label="Training and planning comparison">
+            <figure class="snapshot-panel training">
+              <div class="snapshot-heading"><span>Training</span><h3>The recorded push</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="Orange destinations form a short arc along the T-shaped block."><use href="./media/push-noise-steps.svg#training-0"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>365</span></span><span>y <span data-y>269</span></span></b></div>
+              <figcaption>These 16 dots are destinations from a human demonstration. Read them in order and they trace a push up and to the left.</figcaption>
+            </figure>
+            <figure class="snapshot-panel planning">
+              <div class="snapshot-heading"><span>Planning</span><h3>A fresh noise draw</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="Mint destinations crisscross the tabletop."><use href="./media/push-noise-steps.svg#planning-0"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>219</span></span><span>y <span data-y>377</span></span></b></div>
+              <figcaption>The 16 destinations start as independent random coordinates. The policy gets the recent fingertip and block positions. It has to work out the commands itself.</figcaption>
+            </figure>
+          </div>
+          <noscript>
+          <div class="snapshot" data-frame="1" role="group" aria-label="Step 2 of 4, Early">
+            <figure class="snapshot-panel training">
+              <div class="snapshot-heading"><span>Training</span><h3>A little noise</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="The orange path zigzags around the recorded arc."><use href="./media/push-noise-steps.svg#training-1"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>374</span></span><span>y <span data-y>309</span></span></b></div>
+              <figcaption>Blend each recorded coordinate with a random number. Even a little noise makes neighboring destinations jump apart.</figcaption>
+            </figure>
+            <figure class="snapshot-panel planning">
+              <div class="snapshot-heading"><span>Planning</span><h3>After 3 updates</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="The mint path still spans much of the tabletop."><use href="./media/push-noise-steps.svg#planning-1"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>216</span></span><span>y <span data-y>331</span></span></b></div>
+              <figcaption>The policy estimates noise across all 16 destinations. The first three updates rearrange the points, but the route still crosses itself.</figcaption>
+            </figure>
+          </div>
+          <div class="snapshot" data-frame="2" role="group" aria-label="Step 3 of 4, Midway">
+            <figure class="snapshot-panel training">
+              <div class="snapshot-heading"><span>Training</span><h3>More noise</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="The orange points cover much more of the tabletop."><use href="./media/push-noise-steps.svg#training-2"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>385</span></span><span>y <span data-y>412</span></span></b></div>
+              <figcaption>Give the same random numbers more weight. Follow the diamond to see how far one command has shifted from its recorded position.</figcaption>
+            </figure>
+            <figure class="snapshot-panel planning">
+              <div class="snapshot-heading"><span>Planning</span><h3>After 7 updates</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="The mint points cluster closer to the block."><use href="./media/push-noise-steps.svg#planning-2"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>300</span></span><span>y <span data-y>300</span></span></b></div>
+              <figcaption>Using the same two observations, the policy has pulled the scattered commands toward the block. Some destinations still double back.</figcaption>
+            </figure>
+          </div>
+          <div class="snapshot" data-frame="3" role="group" aria-label="Step 4 of 4, Finish">
+            <figure class="snapshot-panel training">
+              <div class="snapshot-heading"><span>Training</span><h3>Mostly noise</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="Orange dots scatter across the table and past its edge."><use href="./media/push-noise-steps.svg#training-3"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>336</span></span><span>y <span data-y>531</span></span></b></div>
+              <figcaption>The original push is hard to recognize. For the diamond’s x coordinate, the added noise was +0.274 and the model estimated +0.269. Training measures errors like this before adjusting the weights.</figcaption>
+            </figure>
+            <figure class="snapshot-panel planning">
+              <div class="snapshot-heading"><span>Planning</span><h3>After 10 updates</h3></div>
+              <svg viewBox="-61 -18 658 588" role="img" aria-label="Mint destinations form a short arc alongside the block."><use href="./media/push-noise-steps.svg#planning-3"/></svg>
+              <div class="snapshot-reading"><i aria-hidden="true"></i> <span>Dot 9</span> <b class="readout-values"><span>x <span data-x>363</span></span><span>y <span data-y>267</span></span></b></div>
+              <figcaption>The commands now trace a push up and to the left. The diamond ends near its demonstrated location. The controller can execute a short stretch before observing the block again.</figcaption>
+            </figure>
+          </div>
+          </noscript>
+          <script id="noise-trace" type="application/json">[
+            {"level":null,"training":[[401.0,318.0],[397.0,312.0],[389.0,301.0],[384.0,296.0],[382.0,293.0],[378.0,288.0],[374.0,282.0],[372.0,276.0],[365.0,269.0],[359.0,263.0],[352.0,258.0],[346.0,252.0],[339.0,247.0],[335.0,245.0],[329.0,244.0],[320.0,240.0]],"planning":[[400.9,316.26],[238.07,438.27],[410.92,59.25],[468.31,143.72],[175.2,173.8],[410.43,535.96],[307.94,317.09],[331.37,447.99],[218.6,376.96],[262.74,455.43],[110.75,275.59],[238.54,227.27],[377.38,343.16],[430.76,494.26],[81.63,367.71],[45.46,21.64]]},
+            {"level":2,"training":[[408.38,316.4],[411.6,321.26],[381.28,287.53],[392.84,280.48],[367.33,282.9],[379.6,285.18],[378.06,295.23],[360.7,262.49],[368.78,284.26],[363.57,262.93],[365.51,251.81],[344.28,238.54],[321.16,247.58],[327.83,250.51],[346.23,244.59],[337.75,232.29]],"planning":[[437.19,347.48],[201.61,469.37],[447.22,95.24],[428.6,179.31],[214.5,212.13],[446.68,565.95],[269.09,352.82],[292.57,481.92],[180.53,338.14],[301.01,490.24],[74.6,312.92],[202.29,264.36],[411.83,304.79],[391.26,454.4],[120.01,330.57],[81.4,-11.54]]},
+            {"level":5,"training":[[414.05,314.97],[423.18,328.71],[374.66,276.47],[399.74,267.76],[355.07,274.61],[380.61,282.82],[381.09,305.98],[351.22,251.44],[371.6,296.7],[367.05,262.88],[376.29,246.79],[342.68,227.61],[306.43,248.11],[321.8,255.06],[360.1,245.14],[352.09,226.08]],"planning":[[453.23,355.19],[226.45,470.93],[462.79,110.07],[443.83,189.85],[238.78,219.45],[460.07,561.38],[286.15,352.64],[308.41,477.3],[197.05,335.44],[313.89,481.98],[91.7,308.78],[216.53,261.62],[417.46,298.81],[396.42,443.97],[134.84,325.85],[100.83,-2.22]]},
+            {"level":8,"training":[[419.33,313.45],[434.3,335.96],[367.84,265.47],[406.29,255.13],[342.7,266.36],[381.35,280.45],[383.84,316.57],[341.61,240.53],[374.16,308.98],[370.26,262.85],[386.75,241.86],[340.9,216.85],[291.7,248.68],[315.68,259.61],[373.66,245.73],[366.11,220.0]],"planning":[[463.83,357.8],[251.09,465.66],[470.96,126.48],[452.93,199.76],[261.29,226.91],[467.41,547.12],[302.46,350.27],[322.78,465.7],[216.05,330.98],[325.59,468.01],[114.73,304.05],[231.31,259.28],[418.91,292.34],[398.21,429.49],[152.29,318.31],[121.31,11.61]]},
+            {"level":14,"training":[[428.83,310.11],[455.33,349.96],[353.56,243.57],[418.37,230.06],[317.52,249.94],[382.04,275.65],[388.5,337.34],[321.93,218.95],[378.51,333.18],[375.96,262.82],[406.74,232.2],[336.84,195.76],[262.17,249.93],[303.14,268.72],[399.92,247.05],[393.35,208.22]],"planning":[[469.19,357.91],[275.43,455.33],[474.56,145.28],[457.67,211.35],[282.86,235.35],[469.63,526.41],[317.89,345.6],[336.2,449.63],[236.39,325.04],[336.02,449.61],[141.21,298.56],[247.23,257.39],[416.96,286.27],[397.13,411.27],[172.4,309.29],[144.07,30.33]]},
+            {"level":21,"training":[[438.03,305.77],[477.67,365.36],[335.91,218.34],[430.71,201.28],[287.57,231.02],[381.51,269.98],[392.52,360.77],[298.34,194.37],[382.29,360.64],[381.33,262.83],[428.43,221.35],[331.27,171.98],[227.77,251.6],[288.07,279.33],[428.98,248.82],[423.63,195.15]],"planning":[[469.19,355.99],[299.29,440.43],[472.22,167.52],[457.0,224.35],[303.17,244.52],[466.24,498.23],[331.0,338.76],[347.37,428.02],[257.53,317.7],[344.36,425.83],[171.14,292.76],[263.5,255.52],[411.16,280.0],[392.89,389.07],[194.68,299.21],[169.31,54.57]]},
+            {"level":28,"training":[[445.14,300.97],[497.43,379.59],[317.38,193.71],[441.03,173.31],[257.32,212.55],[379.55,264.28],[394.98,383.08],[274.33,170.67],[384.62,386.99],[385.27,262.91],[448.11,211.06],[324.88,149.36],[193.78,253.46],[272.69,289.79],[456.03,250.83],[451.96,182.96]],"planning":[[463.93,351.72],[322.2,420.92],[464.71,192.1],[451.14,238.15],[322.46,254.14],[457.52,464.11],[342.9,330.11],[355.97,402.58],[278.74,309.1],[350.35,397.9],[203.73,286.31],[279.82,254.05],[401.41,273.54],[385.16,363.85],[218.73,288.14],[196.57,83.77]]},
+            {"level":35,"training":[[450.05,295.78],[514.38,392.5],[298.19,169.97],[449.22,146.46],[227.13,194.74],[376.19,258.63],[395.85,404.02],[250.17,148.14],[385.49,411.91],[387.74,263.05],[465.58,201.45],[317.73,128.16],[160.61,255.49],[257.18,300.0],[480.76,253.03],[478.02,171.78]],"planning":[[454.02,345.59],[343.74,397.73],[452.49,218.52],[440.91,252.45],[340.32,264.09],[444.07,425.01],[352.9,319.74],[362.29,373.62],[299.98,299.54],[354.62,366.47],[238.54,279.45],[296.16,252.68],[388.34,266.75],[374.79,335.94],[243.94,276.17],[225.34,116.82]]},
+            {"level":55,"training":[[451.65,279.37],[545.7,420.75],[241.76,109.47],[460.07,78.76],[144.33,149.33],[359.27,243.33],[389.59,454.16],[182.85,92.46],[379.89,472.77],[386.49,263.77],[501.51,178.7],[293.95,77.52],[73.73,262.02],[213.78,326.65],[536.17,260.21],[537.35,146.55]],"planning":[[439.84,337.69],[363.67,371.39],[436.15,246.2],[426.94,267.38],[356.82,274.31],[426.51,382.12],[361.26,307.89],[366.36,342.13],[320.8,288.92],[356.77,332.24],[274.46,271.53],[311.84,251.0],[372.25,259.29],[361.6,305.45],[269.72,263.12],[254.95,152.59]]},
+            {"level":75,"training":[[434.93,261.86],[549.62,434.29],[187.24,64.26],[451.79,29.3],[72.82,115.37],[332.93,230.4],[370.98,486.35],[123.12,53.7],[362.89,513.89],[373.2,264.89],[514.31,164.55],[267.05,45.25],[4.96,269.13],[174.99,347.66],[565.11,268.14],[570.1,133.02]],"planning":[[422.05,328.26],[381.74,342.52],[416.66,274.5],[410.11,282.62],[371.85,284.38],[405.5,336.42],[368.2,294.93],[368.53,309.04],[341.1,277.92],[357.41,296.49],[311.22,263.04],[327.14,249.65],[353.9,251.56],[346.3,273.71],[295.25,249.82],[284.55,191.06]]},
+            {"level":95,"training":[[401.49,244.95],[525.78,431.79],[139.87,38.68],[425.17,2.85],[19.5,96.12],[299.71,221.1],[341.82,497.5],[76.73,35.6],[336.11,531.31],[349.14,266.32],[502.74,160.38],[239.61,34.44],[-39.1,276.13],[144.53,360.99],[564.79,276.06],[573.1,132.5]],"planning":[[400.33,316.94],[399.18,310.75],[393.9,305.47],[390.46,299.75],[386.67,294.97],[380.92,286.52],[375.23,280.97],[369.55,273.83],[362.62,266.88],[356.23,259.54],[350.16,255.19],[342.0,250.38],[332.42,245.64],[326.45,241.67],[320.08,238.85],[313.03,237.34]],"xNoise":[[0.527,0.529],[1.027,1.032],[-0.52,-0.533],[0.627,0.623],[-1.002,-1.01],[0.124,0.117],[0.294,0.288],[-0.77,-0.768],[0.274,0.269],[0.328,0.322],[0.946,0.938],[-0.109,-0.118],[-1.227,-1.224],[-0.488,-0.484],[1.201,1.203],[1.237,1.245]]}
+          ]</script>
+        </div>
+        <details class="method-note"><summary>Where did these pictures come from?</summary>
+          <p>The training panels use 16 commands from the authors’ Push-T dataset (episode 15, frames 42–57, counting frames from zero). We mixed the normalized commands with one fixed draw of Gaussian noise at ten strengths so you can follow the same dot. During training, a single example gets a randomly chosen noise level. The slider starts at the clean demonstration, then shows noise levels 2, 5, 8, 14, 21, 28, 35, 55, 75, and 95 on a 100-step schedule (random seed 560). At the last step, the training caption compares the added noise with the model’s estimate for the selected dot’s x coordinate. Both noise values use normalized units.</p>
+          <p>The planning panels replay the state-based policy from the guide’s experiment. It received the fingertip positions, block positions, and block angles from frames 42 and 43. Starting with random seed 859, we captured the initial plan and each of ten denoising updates. The two views share a playback clock so you can compare how their shapes change. Motion between slider stops connects the captured positions. The dots are numbered 1–16 in plan order. Dot 1 aligns with the older observation. Dot 2 is the first command the controller can send, so the initial selection, dot 9, is its eighth move. The scene stays still while the policy plans. <a class="text-link" href="./activities.html#horizons">Explore the experiment</a> · <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ dataset and teaching notebook</a></p>
+        </details>
+        <p><a class="text-link" href="#first-plan-dots">Follow your selected dot into the controller.</a></p>
+      </section>
+      <section id="execution-overlay" aria-labelledby="execution-title">
+        <p class="eyebrow chapter-label">Execution replay</p>
+        <h2 id="execution-title">Where did the fingertip go?</h2>
+        <p>Start two simulated fingertips at the same spot with the same 16-dot plan. One robot looks again after four moves. The other keeps its first plan for eight. Drag the slider to see when they ask for different destinations and how quickly their fingertips follow.</p>
+        <div class="pair-replay" hidden>
+          <div class="pair-controls">
+            <div class="pair-clock"><label for="pair-step">Completed moves <output for="pair-step" id="pair-count"></output></label>
+              <input id="pair-step" type="range" min="0" max="16" value="5" step="1"></div>
+            <div class="pair-actions"><button type="button" id="pair-play">Play</button>
+              <button type="button" id="pair-jump">First different command</button></div>
+          </div>
+          <div class="pair-legend"><span><i class="command-key"></i>Command</span><span><i class="measured-key"></i>Fingertip</span>
+            <label><input type="checkbox" id="pair-other"><i class="other-tip-key"></i>Overlay the other fingertip</label></div>
+          <div class="pair-lanes" aria-label="Synchronized tabletop views"></div>
+          <template id="pair-lane">
+            <figure class="pair-lane">
+              <figcaption><h3></h3><span class="pair-source"></span></figcaption>
+              <svg class="pair-map" viewBox="280 222 148 116" role="img">
+                <path class="pair-grid" d="M300 222V338 M320 222V338 M340 222V338 M360 222V338 M380 222V338 M400 222V338 M420 222V338 M280 240H428 M280 260H428 M280 280H428 M280 300H428 M280 320H428"/>
+                <path class="execution-block" d="M-60 0H60V30H15V120H-15V30H-60Z"/>
+                <polyline class="peer-trail" fill="none"/>
+                <polyline class="command-path" fill="none"/><polyline class="measured-path" fill="none"/>
+                <g class="past-targets"></g><g class="past-tips"></g>
+                <circle class="latest-command" r="2.4"/><rect class="latest-tip" width="3.8" height="3.8"/>
+              </svg>
+              <dl class="pair-positions"><div><dt>Command (x, y)</dt><dd class="pair-target"></dd></div>
+                <div><dt>Fingertip (x, y)</dt><dd class="pair-tip"></dd></div></dl>
+            </figure>
+          </template>
+          <div class="pair-comparison">
+            <dl class="pair-gaps"><div><dt>Commands apart</dt><dd id="pair-command-gap"></dd></div>
+              <div><dt>Fingertips apart</dt><dd id="pair-tip-gap"></dd></div></dl>
+            <p id="pair-explanation"></p>
+          </div>
+        </div>
+        <noscript><p>The first four moves coincide. On move 5, the four-move robot sends dot 2 of its second plan, while the eight-move robot sends dot 6 of its first. Their commands are 3.10 tabletop units apart and their fingertips finish that move 0.92 units apart. Both robots use fresh plans on move 9.</p></noscript>
+        <details class="method-note" id="first-plan-dots"><summary>Inspect which of the original 16 dots reached the controller</summary>
+          <p>This close-up follows the dot selected in the noise walkthrough. Switch between four and eight moves to inspect its destination and measurement during the first plan.</p>
+        <div class="execution-viewer" hidden>
+          <div class="execution-tools">
+            <fieldset class="chunk-choice"><legend>Moves before replanning</legend>
+              <label><input type="radio" name="execution-horizon" value="4"><span>4 moves</span></label>
+              <label><input type="radio" name="execution-horizon" value="8" checked><span>8 moves</span></label>
+            </fieldset>
+            <div class="execution-clock">
+              <button type="button" data-replay>Replay</button>
+              <div><label for="execution-step">Completed moves <output for="execution-step" aria-live="off">8 of 8</output></label>
+                <input id="execution-step" type="range" min="0" max="8" value="8" step="1">
+              </div>
+            </div>
+          </div>
+          <div class="execution-body">
+            <figure class="execution-map">
+              <svg id="execution-plot" viewBox="300 222 124 119" role="img" aria-label="Commanded and measured fingertip paths on the tabletop">
+                <defs><pattern id="execution-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M20 0H0V20" fill="none" stroke="#34433c" stroke-width=".45"/>
+                </pattern></defs>
+                <rect x="300" y="222" width="124" height="119" fill="url(#execution-grid)"/>
+                <path class="execution-block" d="M-60 0H60V30H15V120H-15V30H-60Z"/>
+                <polyline class="plan-tail" fill="none"/>
+                <polyline class="command-path" fill="none"/>
+                <polyline class="measured-path" fill="none"/>
+                <g data-targets></g><g data-measurements></g>
+                <rect class="initial-tip" width="2.4" height="2.4"/>
+                <line class="tracking-gap"/>
+                <circle class="command-ring" r="3.6" fill="none"/>
+                <rect class="measurement-ring" width="6" height="6" fill="none"/>
+              </svg>
+              <figcaption><span><i class="command-key"></i>Commanded</span><span><i class="measured-key"></i>Measured</span><span><i class="other-key"></i>Unsent dot</span></figcaption>
+            </figure>
+            <div class="execution-inspect" aria-live="polite" aria-atomic="true">
+              <h3 data-selected-heading>Dot 9</h3>
+              <p data-dispatch></p>
+              <dl><div><dt>Plan target (x, y)</dt><dd data-target-value></dd></div>
+                <div><dt>Measured (x, y)</dt><dd data-measured-value></dd></div>
+                <div><dt>Distance to target</dt><dd data-distance></dd></div></dl>
+            </div>
+          </div>
+          <div class="execution-strip"><h3>Inspect a plan dot</h3>
+            <div class="execution-slots" role="group" aria-label="Choose a dot in the execution overlay"></div>
+            <p data-chunk-status></p>
+          </div>
+        </div>
+        <noscript><p>With four moves, dots 2–5 reach the controller. With eight, dots 2–9 do. At the end of the eighth move, dot 9 commanded (362.62, 266.88) and the simulated fingertip reached (371.62, 276.81). Enable JavaScript to replay the paths and inspect each dot.</p></noscript>
+        </details>
+        <details class="method-note"><summary>How were the two runs recorded?</summary>
+          <p>We replayed the human push through frame 43 in Push-T so both runs began with the same block pose, fingertip position and velocity. Both controllers received the same first plan shown above. Each command lasted 0.1 seconds. We sampled the fingertip every 0.01 seconds to draw its path. The square marks its position at the end of the selected move. Both views use the same scale. The two gap readings measure straight-line distances between the runs in tabletop units.</p>
+          <p>After each group of four or eight commands, the policy used that run’s two latest observations to generate 16 fresh dots. Dot 1 aligns with the older observation, so each new plan begins sending at dot 2. We used ten denoising updates, rounded command coordinates to two decimals, and supplied the same starting noise whenever both runs replanned together. The first plan used seed 859. Later plans used 859000 plus the number of completed moves. The replay covers 16 moves, or 1.6 simulated seconds. <a class="text-link" href="./activities.html#horizons">Compare final overlap across starting poses.</a></p>
+        </details>
+        <script id="execution-samples" type="application/json">{"startTip":[405.40258,326.71317],"startBlock":[369.122896,339.519816,2.404622],"runs":{"4":[{"command":[399.18,310.75],"tip":[[405.13519,326.1141],[404.86173,325.4812],[404.58615,324.82757],[404.31162,324.16389],[404.04068,323.49881],[403.77532,322.83926],[403.51708,322.19072],[403.26711,321.55748],[403.02627,320.94282],[402.79514,320.34916]],"block":[367.716757,334.568618,2.351361]},{"command":[393.9,305.47],"tip":[[402.52128,319.72544],[402.21598,319.08391],[401.88857,318.43455],[401.54677,317.78541],[401.19686,317.14295],[400.84396,316.51225],[400.4922,315.89727],[400.14487,315.30101],[399.80456,314.72569],[399.47326,314.17288]],"block":[365.929291,329.505765,2.296729]},{"command":[390.46,299.75],"tip":[[399.11809,313.58641],[398.74738,312.97886],[398.36793,312.36054],[397.9853,311.73977],[397.60393,311.12326],[397.2274,310.51632],[396.85851,309.9231],[396.4994,309.3468],[396.15173,308.78979],[395.81667,308.25378]],"block":[363.779849,324.520743,2.242937]},{"command":[386.67,294.97],"tip":[[395.45716,307.69214],[395.08167,307.1156],[394.69717,306.53292],[394.3093,305.95114],[393.92261,305.37591],[393.54073,304.81166],[393.16652,304.26185],[392.80218,303.72908],[392.44939,303.21528],[392.10937,302.72178]],"block":[361.411741,319.868713,2.192407]},{"command":[383.5,288.24],"tip":[[391.75125,302.18216],[391.38225,301.61105],[391.00822,301.02045],[390.63392,300.42016],[390.26314,299.81813],[389.89888,299.22072],[389.54349,298.63299],[389.19874,298.05888],[388.86595,297.5014],[388.54606,296.9628]],"block":[358.826256,315.434505,2.143473]},{"command":[379.34,281.24],"tip":[[388.19809,296.37469],[387.83113,295.75286],[387.45265,295.11026],[387.06875,294.45748],[386.68433,293.80309],[386.30336,293.15394],[385.92894,292.51548],[385.56352,291.89196],[385.20895,291.28662],[384.8666,290.70189]],"block":[355.945664,311.000941,2.092931]},{"command":[373.0,274.89],"tip":[[384.47406,290.07598],[384.04528,289.42339],[383.59181,288.75599],[383.12311,288.08341],[382.64693,287.41341],[382.16951,286.75218],[381.69588,286.10457],[381.23001,285.47433],[380.77502,284.8643],[380.33328,284.27654]],"block":[352.561438,306.309756,2.037152]},{"command":[368.59,268.83],"tip":[[379.86245,283.65186],[379.37306,283.0039],[378.87372,282.34379],[378.37142,281.68056],[377.87175,281.02148],[377.37921,280.3723],[376.89728,279.73753],[376.42866,279.12064],[375.97538,278.52422],[375.5389,277.95014]],"block":[348.895887,301.769954,1.98068]},{"command":[347.22,266.31],"tip":[[374.90653,277.37448],[374.12377,276.8033],[373.22852,276.24143],[372.25224,275.69262],[371.22089,275.15974],[370.1558,274.64494],[369.07438,274.14975],[367.99069,273.6752],[366.91603,273.22191],[365.85935,272.79016]],"block":[342.776961,295.381345,1.897804]},{"command":[340.71,260.07],"tip":[[364.76251,272.31756],[363.64451,271.817],[362.52076,271.29908],[361.40366,270.77246],[360.30304,270.24414],[359.22662,269.71974],[358.18031,269.20372],[357.16856,268.69957],[356.19458,268.20995],[355.26054,267.73686]],"block":[334.745142,288.970648,1.811756]},{"command":[333.8,258.38],"tip":[[354.29871,267.26482],[353.32426,266.79833],[352.34945,266.34096],[351.38412,265.89546],[350.436,265.4639],[349.51116,265.04781],[348.61416,264.64827],[347.74843,264.26595],[346.91636,263.90123],[346.11954,263.55425]],"block":[327.247543,284.234166,1.743497]},{"command":[330.51,252.35],"tip":[[345.32598,263.16462],[344.54298,262.74477],[343.77625,262.30494],[343.0302,261.85353],[342.30816,261.39736],[341.61255,260.94196],[340.94503,260.49171],[340.30667,260.0501],[339.69801,259.61981],[339.11921,259.20288]],"block":[321.576007,281.180362,1.695409]},{"command":[322.95,247.4],"tip":[[338.49447,258.75131],[337.83924,258.27653],[337.16616,257.78795],[336.48553,257.29321],[335.80567,256.79848],[335.13323,256.30871],[334.47345,255.82781],[333.83039,255.35881],[333.20713,254.90402],[332.60596,254.46515]],"block":[315.928029,278.416074,1.647222]},{"command":[317.06,241.97],"tip":[[331.96956,253.9891],[331.31134,253.48807],[330.64226,252.97207],[329.97117,252.44925],[329.30518,251.9262],[328.64994,251.40819],[328.00985,250.89941],[327.38828,250.40309],[326.78774,249.9217],[326.21003,249.45707]],"block":[310.540665,275.971609,1.599592]},{"command":[309.43,238.72],"tip":[[325.58006,248.978],[324.91459,248.49216],[324.22736,248.00577],[323.52961,247.5238],[322.83041,247.05018],[322.13705,246.58799],[321.45528,246.13955],[320.78962,245.70661],[320.1435,245.29039],[319.51946,244.89171]],"block":[305.204959,273.711523,1.550169]},{"command":[303.03,235.55],"tip":[[318.85534,244.47935],[318.16579,244.06016],[317.46279,243.63971],[316.75606,243.22246],[316.05342,242.81193],[315.36107,242.41089],[314.68388,242.02145],[314.02559,241.64518],[313.389,241.28321],[312.77614,240.9363]],"block":[299.964972,271.68851,1.500254]}],"8":[{"command":[399.18,310.75],"tip":[[405.13519,326.1141],[404.86173,325.4812],[404.58615,324.82757],[404.31162,324.16389],[404.04068,323.49881],[403.77532,322.83926],[403.51708,322.19072],[403.26711,321.55748],[403.02627,320.94282],[402.79514,320.34916]],"block":[367.716757,334.568618,2.351361]},{"command":[393.9,305.47],"tip":[[402.52128,319.72544],[402.21598,319.08391],[401.88857,318.43455],[401.54677,317.78541],[401.19686,317.14295],[400.84396,316.51225],[400.4922,315.89727],[400.14487,315.30101],[399.80456,314.72569],[399.47326,314.17288]],"block":[365.929291,329.505765,2.296729]},{"command":[390.46,299.75],"tip":[[399.11809,313.58641],[398.74738,312.97886],[398.36793,312.36054],[397.9853,311.73977],[397.60393,311.12326],[397.2274,310.51632],[396.85851,309.9231],[396.4994,309.3468],[396.15173,308.78979],[395.81667,308.25378]],"block":[363.779849,324.520743,2.242937]},{"command":[386.67,294.97],"tip":[[395.45716,307.69214],[395.08167,307.1156],[394.69717,306.53292],[394.3093,305.95114],[393.92261,305.37591],[393.54073,304.81166],[393.16652,304.26185],[392.80218,303.72908],[392.44939,303.21528],[392.10937,302.72178]],"block":[361.411741,319.868713,2.192407]},{"command":[380.92,286.52],"tip":[[391.72545,302.16496],[391.31027,301.56306],[390.87422,300.93111],[390.42583,300.28143],[389.97207,299.62408],[389.51854,298.96716],[389.06973,298.31715],[388.62918,297.67917],[388.19965,297.05719],[387.78323,296.45424]],"block":[358.452026,314.846523,2.137031]},{"command":[375.23,280.97],"tip":[[387.32456,295.81704],[386.83668,295.1588],[386.33031,294.49033],[385.81421,293.82035],[385.29549,293.15586],[384.77986,292.5024],[384.27185,291.86432],[383.77503,291.24491],[383.29212,290.64663],[382.82517,290.07124]],"block":[354.906976,309.624351,2.077932]},{"command":[369.55,273.83],"tip":[[382.31887,289.44852],[381.78613,288.79416],[381.23758,288.12102],[380.68186,287.43961],[380.12597,286.75838],[379.5755,286.08411],[379.03486,285.42216],[378.50751,284.77667],[377.99605,284.15082],[377.50242,283.54692]],"block":[350.91373,304.49933,2.017892]},{"command":[362.62,266.88],"tip":[[376.95869,282.89714],[376.38033,282.21714],[375.78003,281.51977],[375.16819,280.81548],[374.55324,280.11269],[373.94194,279.41813],[373.33969,278.7371],[372.75069,278.07371],[372.17818,277.43106],[371.62459,276.81143]],"block":[346.403734,299.403688,1.9552]},{"command":[341.59,263.93],"tip":[[370.88138,276.18691],[369.99389,275.56472],[368.99986,274.95063],[367.93054,274.34914],[366.81168,273.76377],[365.66437,273.19713],[364.50578,272.65114],[363.34975,272.12715],[362.20733,271.62598],[361.08722,271.14808]],"block":[339.221238,292.651048,1.867795]},{"command":[335.08,257.45],"tip":[[359.93106,270.62878],[358.75762,270.08156],[357.5821,269.51746],[356.41665,268.94551],[355.27093,268.37299],[354.15245,267.80575],[353.06693,267.2484],[352.01865,266.70453],[351.01064,266.1769],[350.04493,265.66752]],"block":[330.402613,286.311409,1.781409]},{"command":[328.18,255.56],"tip":[[349.05371,265.15894],[348.05199,264.65609],[347.0519,264.16284],[346.06311,263.68222],[345.09325,263.2165],[344.14822,262.76736],[343.23252,262.33597],[342.34943,261.9231],[341.50127,261.52918],[340.68953,261.15435]],"block":[323.199395,282.139128,1.719323]},{"command":[324.78,249.63],"tip":[[339.88104,260.73924],[339.08323,260.29606],[338.30196,259.83485],[337.54172,259.36384],[336.80591,258.88969],[336.09701,258.41777],[335.41671,257.95236],[334.76611,257.49681],[334.14577,257.0537],[333.55583,256.62498]],"block":[316.662965,278.888969,1.665684]},{"command":[319.03,244.33],"tip":[[332.93863,256.15905],[332.30578,255.66802],[331.66674,255.16181],[331.02914,254.64852],[330.39907,254.13471],[329.78133,253.62561],[329.17962,253.12538],[328.59675,252.63724],[328.03479,252.16365],[327.49518,251.70645]],"block":[311.364617,276.476625,1.621055]},{"command":[315.18,241.75],"tip":[[326.94034,251.24112],[326.37886,250.77395],[325.81769,250.30997],[325.26237,249.85319],[324.7173,249.40673],[324.18586,248.973],[323.67066,248.55378],[323.17359,248.15037],[322.696,247.76363],[322.23876,247.39411]],"block":[306.961403,274.567032,1.581853]},{"command":[307.13,237.08],"tip":[[321.72189,246.99535],[321.16247,246.57719],[320.57461,246.14769],[319.96988,245.71341],[319.35769,245.27966],[318.74566,244.85066],[318.13989,244.42975],[317.54517,244.01953],[316.96524,243.62195],[316.40294,243.23847]],"block":[302.417263,272.69161,1.539384]},{"command":[300.13,235.73],"tip":[[315.79038,242.8566],[315.14372,242.47984],[314.47626,242.11094],[313.79883,241.752],[313.12019,241.40464],[312.44738,241.06999],[311.78596,240.74888],[311.14027,240.4418],[310.51361,240.14902],[309.90844,239.87061]],"block":[297.419863,270.793554,1.491388]}]}}</script>
+      </section>
+      <section id="horizons">
+        <p class="eyebrow chapter-label">Connect it to the experiment</p>
+        <h2>What changes with four or eight moves?</h2>
+        <p>The <strong>prediction horizon</strong> is the length of the plan the model produces. The <strong>execution horizon</strong> is how many commands the robot follows before it looks and plans again. In the guide’s experiment, both settings predict 16 positions. One executes four moves at a time, the other eight.</p>
+        <details class="method-note"><summary>The block slips on move two. Which setting can use a fresh view sooner?</summary>
+          <p>The four-move setting. It can account for the slip after move four. The eight-move setting continues using the current plan through move eight. Looking sooner offers an earlier correction. Following a longer stretch can also help the robot finish a push it has already started.</p>
+        </details>
+        <p>See how that trade-off played out from the same 30 starting poses. The chart scores each run by how closely the block covered its target at the end. <a class="text-link" href="./activities.html#horizon-margins">Compare four and eight moves on each pose.</a></p>
+        <p class="next-model"><a class="primary" href="./model.html#window">Follow one example inside the model <span aria-hidden="true">→</span></a></p>
+        <p>How would a policy learn to change the whole plan by predicting arrows? <a class="text-link" href="./flow-matching.html">Try the flow matching walkthrough.</a></p>
+        <p class="source-line">Further reading from the researchers. <a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy project</a> · <a href="https://arxiv.org/html/2303.04137v4#S3">Method in the paper</a> · <a href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/diffusion_policy/policy/diffusion_unet_image_policy.py">Image policy implementation</a></p>
+      </section>
+    </article>
+  </div>
+</main>
+<footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body></html>

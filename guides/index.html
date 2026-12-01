@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131517">
+  <meta name="description" content="Learn how Diffusion Policy turns observations into robot movements. Follow a tabletop pushing task and try an interactive denoising diagram.">
+  <title>Diffusion Policy · Robotics Field Guide</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./labs.css">
+  <script defer src="./sampler.js"></script>
+  <script defer src="./guide.js"></script>
+  <script defer src="./replan.js"></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M3 5c3.5-.7 6.2-.1 9 1.7C14.8 4.9 17.5 4.3 21 5v14c-3.8-.6-6.3 0-9 1.6-2.7-1.6-5.2-2.2-9-1.6zM12 7v13"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="repeat" viewBox="0 0 24 24"><path d="M4.2 9a8 8 0 1 1 .5 7M4 4v5.3h5.2"/></symbol>
+    <symbol id="layers" viewBox="0 0 32 32"><path d="M3 10 16 3l13 7-13 7zM3 16l13 7 13-7M3 22l13 7 13-7"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7.5 6-6 6 6 6M16.5 6l6 6-6 6M14 3l-4 18"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8.5 12h7M8.5 16h7"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#idea">Skip to walkthrough</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="#top"><svg class="brandmark" aria-hidden="true"><use href="#layers"/></svg>Robotics Field Guide</a>
+  <nav aria-label="Main navigation"><a href="#idea">Walkthrough</a><a href="#demo">Interactive demo</a><a href="./model.html">Inside the model</a><a href="./flow-matching.html">Flow Matching</a><a class="activity-nav" href="./activities.html">Activities</a><a href="#sources">Sources</a></nav>
+</div></header>
+<main>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-wrap">
+    <figure class="hero-figure"><img src="./push-t.webp" width="1536" height="1024" alt="Illustration of a robot arm with a narrow pushing tool next to an orange T-shaped block."><figcaption><span class="viewfinder" aria-hidden="true"></span>Push-T <span class="slash">/</span> Task illustration</figcaption></figure>
+    <div class="hero-copy">
+      <p class="eyebrow hero-kicker"><span></span> Robot learning, explained</p>
+      <h1 id="hero-title">Diffusion<br>Policy<span>.</span></h1>
+      <p class="hero-lead">How does a robot turn noise into motion? Follow one tabletop task from a human demonstration to a robot’s next push. Then test the sampler and change when the robot gets to look again.</p>
+      <div class="hero-actions"><a class="primary" href="#idea"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Start walkthrough</a><a class="secondary" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Try the demo</a></div>
+    </div>
+  </div>
+</section>
+<nav class="chapters" aria-label="Walkthrough chapters"><ol class="wrap">
+  <li><a href="#idea"><span>01</span>The big idea</a></li>
+  <li><a href="#training"><span>02</span>Learning from examples</a></li>
+  <li><a href="#demo"><span>03</span>Denoising a plan</a></li>
+  <li><a href="#acting"><span>04</span>Acting and replanning</a></li>
+</ol></nav>
+
+<section class="chapter wrap idea" id="idea" aria-labelledby="idea-title">
+  <div class="text-col">
+    <p class="eyebrow chapter-label">01 <span></span> The big idea</p>
+    <h2 id="idea-title">What is a policy?</h2>
+    <p>Imagine guiding a robot’s fingertip to push a T-shaped block onto a matching outline. You can see where the block is, but which side should you push first?</p>
+    <p>A <strong>policy</strong> is the rule a robot uses to choose its next actions from what it observes. Here, an observation can include a camera image and the fingertip’s position. An action can be the next position to move that fingertip to.</p>
+    <p>There may be two good ways around the block. Averaging a left approach and a right approach could send the fingertip straight into it. Diffusion Policy can learn both approaches and generate one coherent path. <a class="text-link" href="./activities.html#draw">Try drawing both approaches</a></p>
+    <p>New to coordinates, probability, or neural networks? <a class="text-link" href="./foundations.html">Learn the prerequisites with one push.</a></p>
+    <p>Explore another way to plan a push. <a class="text-link" href="./flow-matching.html">Learn flow matching with a fingertip replay.</a></p>
+  </div>
+  <figure class="task-figure">
+    <div class="plot-heading"><span class="eyebrow">Push-T workspace</span><span class="plot-view">Top view</span></div>
+    <svg class="task-svg" viewBox="0 0 480 240" role="img" aria-label="Top-down view of a fingertip approaching an orange T-shaped block. A dashed T-shaped outline marks its destination.">
+      <defs><pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#cdcec8"/></pattern></defs>
+      <rect width="480" height="240" fill="url(#dots)"/>
+      <g transform="translate(328 103) rotate(15)"><path d="M-48-24h96V1H14v61h-28V1h-34z" fill="#879b8f" fill-opacity=".11" stroke="#6a8072" stroke-width="2" stroke-dasharray="6 5"/></g>
+      <path d="M74 167C115 165 112 110 166 124" fill="none" stroke="#6b706d" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+      <g transform="translate(216 121) rotate(-22)"><path d="M-48-24h96V1H14v61h-28V1h-34z" fill="#ff7338" stroke="#b6471e" stroke-width="2"/></g>
+      <circle cx="74" cy="167" r="12" fill="#364848" stroke="#fff" stroke-width="3"/><circle cx="74" cy="167" r="4" fill="#9baaa4"/>
+      <g class="diagram-label"><text x="42" y="201">Fingertip</text><text x="182" y="62">Block</text><text x="323" y="196">Target</text></g>
+    </svg>
+    <figcaption>In the real task, the robot aligns the block, then moves its fingertip to a separate finish zone.</figcaption>
+  </figure>
+</section>
+
+<section class="training-band"><div class="chapter wrap" id="training">
+  <p class="eyebrow chapter-label">02 <span></span> Learning from examples</p>
+  <h2>Teach it to undo noise.</h2>
+  <p class="section-intro">A person guides the robot through successful pushes. The recording pairs what the robot saw with the sequence of movements the person made next. Each pair becomes a practice problem.</p>
+  <ol class="training-grid">
+    <li><div class="mini-plot"><svg viewBox="0 0 220 70" aria-hidden="true"><path class="clean-line" d="M17 54C58 56 58 13 100 18s48 35 100-8"/><g class="clean-pts"><circle cx="17" cy="54" r="4"/><circle cx="60" cy="34" r="4"/><circle cx="100" cy="18" r="4"/><circle cx="150" cy="31" r="4"/><circle cx="200" cy="10" r="4"/></g></svg></div><h3>Record a movement</h3><p>Take a short sequence of fingertip positions from a demonstration. Keep the observations from just before those movements.</p></li>
+    <li><div class="mini-plot"><svg viewBox="0 0 220 70" aria-hidden="true"><path class="ghost-path" d="M17 54C58 56 58 13 100 18s48 35 100-8"/><path class="noise-line" d="m17 46 13 7 12-27 8 34 13-40 5 23 12-33 13 31 12-19 9 6 10-18 11 35 9-17 10 24 8-40 12 18 13-10 13 9"/></svg></div><h3>Add random noise</h3><p>Mix those positions with random numbers. Vary the amount so the model practices on both slightly shaky paths and nearly unrecognizable ones.</p></li>
+    <li><div class="mini-plot"><svg viewBox="0 0 220 70" aria-hidden="true"><path class="ghost-path" d="m17 46 13 7 12-27 8 34 13-40 5 23 12-33 13 31 12-19 9 6 10-18 11 35 9-17 10 24 8-40 12 18 13-10 13 9"/><path class="noise-line" d="m17 48 13 6 12-24 8 28 13-35 5 17 12-28 13 27 12-16 9 3 10-15 11 29 9-14 10 21 8-34 12 15 13-8 13 7"/></svg></div><h3>Predict the noise</h3><p>Show the model the noisy actions, the scene and the noise level. Compare its guess with the noise you added, then adjust the model to reduce the error.</p></li>
+  </ol>
+</div></section>
+
+<section class="chapter wrap" id="demo" aria-labelledby="demo-title">
+  <div class="demo-heading"><div><p class="eyebrow chapter-label">03 <span></span> Denoising a plan</p><h2 id="demo-title">From noise to a push.</h2></div><span class="demo-tag"><i aria-hidden="true"></i> Interactive sampler</span></div>
+  <p class="section-intro">At run time, the robot has a fresh observation and needs a plan. It starts with random action values. The trained model repeatedly estimates the noise, and each update refines the whole sequence. The robot stays still while the plan takes shape.</p>
+  <div class="lab">
+    <div class="lab-top"><span class="eyebrow">Action sequence</span><output id="step-output" for="step">Step 0 / 12</output></div>
+    <div class="lab-content">
+      <div class="lab-plot"><svg id="trajectory" viewBox="0 0 480 222" role="img" aria-labelledby="plot-title plot-description">
+        <title id="plot-title">Proposed fingertip positions</title><desc id="plot-description">Use the slider to reveal a path approaching the T-shaped block.</desc>
+        <defs><pattern id="lab-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0v22" fill="none" stroke="#3a3c3c" stroke-width="1"/></pattern></defs>
+        <rect width="480" height="222" fill="url(#lab-grid)"/>
+        <path d="M353 86h73v22h-25v49h-23v-49h-25z" fill="#b8bcb5" stroke="#e2e5dc" stroke-width="1.5"/>
+        <polyline id="plan-line" fill="none" stroke="#ff884a" stroke-width="2.1" stroke-linejoin="round"/>
+        <g id="waypoints" fill="#ffb182"></g>
+        <circle cx="63" cy="136" r="7" fill="#202427" stroke="#f1f1e9" stroke-width="3"/>
+      </svg>
+      <div class="legend"><span><i class="swatch fingertip"></i>Current fingertip</span><span><i class="swatch path"></i>Proposed path</span></div></div>
+      <div class="lab-explain"><span class="eyebrow">What to notice</span><h3 id="phase">Random actions</h3><p id="phase-copy">Each dot is a proposed fingertip position. At the start, their order would send the robot back and forth across the table.</p><div class="route-share"><span>Route weights at this step</span><strong id="route-weight">Two possible approaches</strong><div class="route-meter" aria-hidden="true"><i id="upper-bar"></i></div></div></div>
+    </div>
+    <div class="lab-controls"><div class="control-buttons"><button id="play-button" class="primary" type="button"><svg class="icon" aria-hidden="true"><use id="play-icon" href="#play"/></svg><span id="play-label">Play steps</span></button><button id="new-button" class="quiet" type="button"><svg class="icon" aria-hidden="true"><use href="#repeat"/></svg>New sample</button></div>
+      <div class="scrubber"><label for="step">Denoising step</label><input id="step" type="range" min="0" max="12" value="0" step="1"></div>
+    </div>
+    <div class="prior-controls"><label for="prior">Share of upper-route demonstrations <output id="prior-value" for="prior">50% upper</output></label><input type="range" id="prior" min="0" max="100" step="5" value="50"></div>
+    <span class="sr-only" role="status" id="demo-status"></span>
+  </div>
+  <p class="figure-note">Try the same starting noise with 0% and 100% upper routes at the last step. Then return to 50% and choose “New sample” a few times. A balanced set of demonstrations can still produce a decisive route on a single run.</p>
+  <details class="method-note"><summary>Where do the route weights come from?</summary><p>This browser sampler has ten example paths in a fixed scene, five per approach. At each noise level it calculates how well each example explains the current sequence and combines that evidence with the demonstration mix you chose. The weights show the resulting share of probability for each route. A deterministic DDIM update uses the weighted clean estimate to take the next step. The paper learns a noise predictor with a neural network across many scenes. <a class="text-link" href="./model.html#sampling">Trace the sampling calculation</a></p></details>
+  <noscript><p>Enable JavaScript to use the diagram. As denoising progresses, scattered fingertip positions settle into an ordered approach to the block.</p></noscript>
+</section>
+
+<section class="act-band"><div class="chapter wrap" id="acting">
+  <div class="act-grid"><div><p class="eyebrow chapter-label">04 <span></span> Acting and replanning</p>
+    <h2>Move a little.<br>Look again.</h2>
+    <p>The robot carries out the first few actions, takes a fresh look and generates another sequence. If the block slips during a push, its new position can guide the next plan.</p>
+    <p>Engineers call this <strong>receding-horizon control</strong>. Looking several moves ahead helps the actions fit together. Pausing to observe gives the robot a chance to correct its course.</p></div>
+    <figure class="horizon"><div class="plot-heading"><span class="eyebrow">One example plan</span></div><div class="timeline" aria-label="Eight planned actions. The first three are carried out."><b>1</b><b>2</b><b>3</b><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div class="timeline-key"><span><i></i>Execute now</span><span><i></i>Planned ahead</span></div><figcaption>Here the robot plans eight moves and takes three. It then observes again and replaces the five unused moves with a fresh plan.</figcaption></figure>
+  </div>
+  <section class="replan-section" id="experiment" aria-labelledby="experiment-title">
+    <p class="eyebrow chapter-label">Control experiment</p>
+    <h3 id="experiment-title">Move the block mid-approach.</h3>
+    <p class="section-intro">Two fingertips approach the same contact point in 12 moves. Just after move 3, the T shifts sideways. The diamond marks where the fingertip should touch it. One fingertip keeps its original plan. The other can see the new position whenever its next action chunk begins.</p>
+    <div class="experiment">
+      <div class="experiment-inputs">
+        <div><label for="nudge">Sideways shift after move 3</label><output for="nudge" id="nudge-value">3 cm up</output>
+          <input id="nudge" type="range" min="-5" max="5" value="3" step="1"></div>
+        <div><label for="chunk">Moves between observations</label>
+          <select id="chunk"><option value="1">1 move</option><option value="4" selected>4 moves</option><option value="8">8 moves</option><option value="12">12 moves</option></select></div>
+      </div>
+      <div class="compare-panels">
+        <figure><div class="plot-heading"><strong>Keep the first plan</strong></div><svg id="fixed-plot" class="control-plot" viewBox="0 0 340 165" role="img" aria-label="Fingertip path with a fixed plan"></svg><figcaption id="fixed-result"></figcaption></figure>
+        <figure><div class="plot-heading"><strong>Observe and replan</strong></div><svg id="feedback-plot" class="control-plot" viewBox="0 0 340 165" role="img" aria-label="Fingertip path with feedback"></svg><figcaption id="feedback-result"></figcaption></figure>
+      </div>
+      <div class="experiment-controls"><button id="replan-play" type="button" class="primary">Replay approach</button><div class="time-control"><label for="move">Move <output id="move-value" for="move">12 / 12</output></label><input id="move" type="range" min="0" max="12" value="12" step="1"></div></div>
+    </div>
+    <p class="experiment-reading" id="experiment-reading" aria-live="polite"></p>
+    <details class="method-note"><summary>How this experiment works</summary><p>Each move advances the fingertip 1 cm along the table and allows up to 1 cm of sideways correction toward the last observed contact point. The diamond marks that contact point and the circle marks the fingertip. The plots stretch the horizontal axis for readability. This scripted approach isolates the cost of stale observations and stops at contact, before pushing or rotation.</p></details>
+  </section>
+  <p class="lesson-link"><a class="text-link" href="./activities.html#predict">Predict the next move in the real Push-T video</a> · <a class="text-link" href="./activities.html#horizons">Compare four versus eight moves across 30 starting poses</a></p>
+  <div class="check"><div><p class="eyebrow">Check your intuition</p><h3>Someone nudges the block. When can the robot adapt?</h3></div><div class="answer-area"><div class="answers"><button type="button" data-answer="training" aria-pressed="false">During its next training session</button><button type="button" data-answer="observation" aria-pressed="false">After its next observation</button></div><p id="feedback" role="status"></p><noscript><p>After its next observation, the robot can generate a plan that accounts for the nudge.</p></noscript></div></div>
+</div></section>
+
+<aside class="deep-invite"><div class="wrap"><div><p class="eyebrow">Technical walkthrough</p><h2>Inside the model.</h2><p>Trace two camera frames through the network, calculate a training error and find the eight actions the controller actually sends.</p></div><a class="primary" href="./model.html"><svg class="icon" aria-hidden="true"><use href="#code"/></svg>Open the technical track</a></div></aside>
+<section class="chapter wrap evidence" id="findings"><div><p class="eyebrow chapter-label">Research findings</p><h2>How did it perform?</h2></div>
+  <div class="evidence-body"><p>The authors report a <strong>46.9% average relative improvement</strong> across their benchmark comparisons covering 12 tasks from four benchmarks. They compared their best variant with the strongest baseline in each comparison, then averaged the relative gains. <a href="https://arxiv.org/html/2303.04137v4#A2.SS2" class="text-link">Calculation in the paper</a></p>
+  <p>On physical robots, the team also tested mug flipping, sauce pouring and sauce spreading. Two limits matter in practice. Poor demonstrations make a poor teacher, and repeated denoising takes time when a robot needs to react quickly. <a class="text-link" href="https://diffusion-policy.cs.columbia.edu/">Watch the experiments</a></p></div>
+  <div class="results-detail"><h3>What counted as a successful push?</h3><p>The experiment ended with a top-down image. The team divided the area shared by the block and target by the total area covered by either. Perfect alignment scores 1. A run counted as successful when its final overlap exceeded the lowest overlap in the human demonstrations. <a class="text-link" href="./activities.html#score">Score a push yourself</a></p>
+    <table><caption>Physical Push-T · 20 trials per robot policy, matched starting poses</caption><thead><tr><th scope="col">Policy in Table V</th><th scope="col">Successful trials</th><th scope="col">Mean overlap</th></tr></thead><tbody>
+    <tr><th scope="row">Diffusion Policy, end-to-end CNN</th><td>19 / 20</td><td>0.80</td></tr>
+    <tr><th scope="row">Diffusion Policy, end-to-end transformer</th><td>13 / 20</td><td>0.53</td></tr>
+    <tr><th scope="row">LSTM-GMM, position control</th><td>4 / 20</td><td>0.24</td></tr>
+    </tbody></table>
+    <p>A robot could briefly align the T, bump it on the way out and lose the trial. That is why the final image matters. The 19 successes are a count from this physical experiment. The 46.9% figure above averages relative gains across benchmark comparisons. <a class="text-link" href="https://arxiv.org/html/2303.04137v4#S6.SS1">Real-world Push-T results and failure cases</a></p>
+  </div>
+</section>
+<section class="sources" id="sources"><div class="wrap"><p class="eyebrow">Go further</p><h2>Explore the original work.</h2>
+  <div class="resource-grid">
+    <a href="https://diffusion-policy.cs.columbia.edu/"><svg class="icon" aria-hidden="true"><use href="#play"/></svg><strong>Project &amp; videos</strong><span>See the physical robots perform each task.</span></a>
+    <a href="https://arxiv.org/html/2303.04137v4"><svg class="icon" aria-hidden="true"><use href="#file"/></svg><strong>Read the paper</strong><span>Start with Figure 3 for the full method.</span></a>
+    <a href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B?usp=sharing"><svg class="icon" aria-hidden="true"><use href="#code"/></svg><strong>Try the notebook</strong><span>Explore the authors’ state-based example in Colab.</span></a>
+  </div>
+  <p class="credit">Based on <cite>Diffusion Policy</cite> by Cheng Chi and colleagues, Robotics: Science and Systems 2023.</p>
+</div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#top"><svg class="brandmark" aria-hidden="true"><use href="#layers"/></svg>Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>
