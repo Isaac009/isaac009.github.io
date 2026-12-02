@@ -122,3 +122,20 @@ pre { white-space: pre; overflow-x: auto; padding: 1.25rem; background: #222623;
   .code-map dt:not(:first-child) { margin-top: .45rem; }
 }
 .lesson-link { margin-top: 1rem; }
+
+.bc-path, .bc-lab { margin: 1.5rem 0; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); }
+.bc-path { background: #202422; color: #f4f5ee; }
+.bc-path figcaption { font-weight: 650; }
+.bc-path ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 1.2rem 0 0; padding: 0; list-style: none; counter-reset: bc-step; }
+.bc-path li { border-top: 1px solid #59665f; padding-top: .65rem; counter-increment: bc-step; }
+.bc-path li::before { content: counter(bc-step) ". "; color: #ffa270; font-family: var(--mono); }
+.bc-path li strong { color: #ffa270; }
+.bc-path li span { display: block; margin-top: .25rem; font-size: .98rem; }
+.bc-lab { background: #eef0e9; }
+.bc-lab label { display: block; margin: 1rem 0 .3rem; font-weight: 600; }
+.bc-lab input { width: min(68%, 24rem); vertical-align: middle; accent-color: var(--rust); }
+.bc-lab output { margin-inline-start: .5rem; font-family: var(--mono); }
+.bc-readout { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 8rem),1fr)); gap: .8rem; margin: 1.25rem 0; }
+.bc-readout dt { font-size: .87rem; }
+.bc-readout dd { margin: .2rem 0 0; font: 600 1.15rem var(--mono); }
+@media (max-width: 36rem) { .bc-path ol { grid-template-columns: 1fr; } }

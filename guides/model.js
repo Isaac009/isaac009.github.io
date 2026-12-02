@@ -52,4 +52,23 @@
   guess.addEventListener("input", calculateLoss);
   inspectSlot();
   calculateLoss();
+
+  const updates = document.getElementById("bc-step");
+  function showCloningUpdate() {
+    const feature = 0.5;
+    const expert = 0.3;
+    let weight = 0.2;
+    for (let i = 0; i < updates.valueAsNumber; i++) {
+      const gradient = 2 * feature * (feature * weight - expert);
+      weight -= gradient;
+    }
+    const action = feature * weight;
+    document.getElementById("bc-step-value").value = updates.value + " of " + updates.max;
+    document.getElementById("bc-weight").textContent = weight.toFixed(4);
+    document.getElementById("bc-action").textContent = "+" + action.toFixed(4);
+    document.getElementById("bc-error").textContent = ((action - expert) ** 2).toFixed(6);
+    updates.setAttribute("aria-valuetext", updates.value + " updates, predicted steering " + action.toFixed(4));
+  }
+  updates.addEventListener("input", showCloningUpdate);
+  showCloningUpdate();
 })();
