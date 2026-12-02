@@ -61,7 +61,7 @@
     document.getElementById("clean-value").textContent = signed(recovered);
     document.getElementById("loss-reading").textContent = difference === 0
       ? "The noise estimate matches the training target. This coordinate contributes zero error, and the clean estimate recovers +0.60."
-      : "The estimate is " + Math.abs(difference).toFixed(2) + (difference > 0 ? " above" : " below") + " the sampled noise. Its squared error is the training signal for this coordinate.";
+      : "The predicted noise is " + Math.abs(difference).toFixed(2) + (difference > 0 ? " above" : " below") + " the sampled noise. Its squared error is the training signal for this coordinate.";
   }
   slot.addEventListener("input", inspectSlot);
   signal.addEventListener("input", calculateLoss);

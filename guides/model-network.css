@@ -1,0 +1,23 @@
+.unet-figure { container-type: inline-size; margin: 1.6rem 0 .4rem; }
+.unet-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .4rem; background: #fff; padding: .6rem; }
+.unet { display: block; width: 100%; height: auto; }
+@container (max-width: 35rem) {
+  .unet { min-width: 39rem; }
+}
+.unet text { font: 600 13px var(--sans); fill: var(--ink); text-anchor: middle; }
+.unet text.sub { font: 400 12px var(--mono); fill: #4e574d; }
+.unet text.op { font: 500 20px var(--mono); fill: #525856; }
+.unet text.note { font: 400 12px var(--mono); fill: #525856; text-anchor: start; }
+.unet text.note.end { text-anchor: end; }
+.unet .cond rect { fill: #f1f3eb; stroke: #a9b0a2; }
+.unet .cond rect.hot { fill: #fff1e8; stroke: #c97c52; }
+.unet .block rect { fill: #fafbf7; stroke: #8d9687; }
+.unet .block rect.io { fill: #ecf0e7; stroke: #8ba28c; }
+.unet .film, .unet circle.film { fill: #ff803f; stroke: #ab4217; }
+.unet .bus { fill: none; stroke: #c97c52; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.unet .flow path { fill: none; stroke: #39483d; stroke-width: 1.5; marker-end: url(#unet-arrow); }
+.unet marker path { fill: #39483d; }
+.unet .unet-shortcuts path { fill: none; stroke: #8ba28c; stroke-width: 1.5; stroke-dasharray: 5 3; marker-end: url(#unet-arrow); }
+.unet .unet-shortcuts text { font: 400 12px var(--mono); fill: #4e574d; }
+.unet-figure figcaption { margin-top: .6rem; font-size: .9rem; color: var(--muted); }
+.unet-scroll:focus-visible { outline: 3px solid #007a9e; outline-offset: 2px; }

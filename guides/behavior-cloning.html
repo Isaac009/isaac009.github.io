@@ -3,6 +3,19 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#191c1b"><meta name="description" content="Follow an expert command through one behavior-cloning update, then compare how a driving policy and Newton π₀ learn from demonstrations.">
+  <link rel="canonical" href="https://isaac009.github.io/guides/behavior-cloning.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Behavior cloning · Robotics Field Guide">
+  <meta property="og:description" content="Follow an expert command through one behavior-cloning update, then compare how a driving policy and Newton π₀ learn from demonstrations.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/behavior-cloning.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/og-behavior-cloning.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Behavior cloning compares training targets. The driving policy learns the expert command. Newton π₀ learns the sampled noise minus the expert command.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image:alt" content="Behavior cloning compares training targets. The driving policy learns the expert command. Newton π₀ learns the sampled noise minus the expert command.">
   <title>Behavior cloning · Robotics Field Guide</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css?v=policy-steps-1"><script defer src="./behavior-cloning.js"></script>
   <script defer src="./navigation.js"></script>
@@ -152,7 +165,7 @@
                 <dl class="trace-values"><div><dt>Predicted flow</dt><dd>+0.80</dd></div><div><dt>Target flow</dt><dd>+1.00</dd></div></dl>
                 <p class="trace-math">Squared error = (0.80 − 1.00)² = <b>0.04</b></p>
               </div>
-              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the LoRA adapters</h4><p>The flow error adjusts small sets of added weights called adapters. Their pretrained base weights stay fixed.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the LoRA adapters</h4><p>The flow error adjusts small sets of added weights called adapters. π₀’s pretrained base weights stay fixed.</p></div>
               <div class="trace-node" data-mode="rollout" data-stage="generate"><h4>Generate a command sequence</h4><p>Starting from noise, π₀ repeatedly uses its predicted flow to revise a draft into arm and gripper commands for this grasp.</p></div>
               <div class="trace-node" data-mode="rollout" data-stage="execute"><h4>Grasp and observe again</h4><p>The controller follows the commands. New camera images and gripper readings show how the grasp actually went.</p></div>
             </div>

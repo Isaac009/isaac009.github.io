@@ -1,0 +1,217 @@
+.scene-lab {
+  container: conditioning / inline-size;
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.45rem);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: #fafbf7;
+}
+
+.scene-layout {
+  display: grid;
+  grid-template-columns: minmax(11.5rem, .72fr) minmax(0, 1.28fr);
+  gap: clamp(1rem, 3vw, 1.4rem);
+  align-items: start;
+  margin-top: 1.2rem;
+}
+
+.scene-layout[hidden] { display: none; }
+
+.scene-probe { margin: .8rem 0 0; }
+.scene-probe dt { font-size: .88rem; }
+.scene-probe dd { margin: .15rem 0 0; color: #254355; font: 600 1.05rem var(--mono); }
+
+.scene-switch {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.scene-switch legend, .scene-step-control label {
+  padding: 0;
+  font-size: .94rem;
+  font-weight: 600;
+}
+
+.scene-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .35rem;
+}
+
+.scene-choices label {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.6rem;
+  padding: .35rem .55rem;
+  border: 1px solid #a9b0a2;
+  border-radius: .25rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.scene-choices label:has(:checked) {
+  border-color: #59634e;
+  background: #e9eee2;
+  font-weight: 600;
+}
+
+.scene-choices label:focus-within { outline: 2px solid #007a9e; outline-offset: 2px; }
+.scene-choices input { margin: 0; accent-color: var(--rust); }
+
+.scene-step-control { margin-top: 1.05rem; }
+
+.scene-step-control label, .scene-scale {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem .5rem;
+}
+
+.scene-step-control label span {
+  color: var(--rust);
+  font: 500 .9rem var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-step-control input {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  margin: 0;
+  accent-color: var(--rust);
+}
+
+.scene-scale {
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+.track-article p.scene-reading {
+  padding: .65rem .75rem;
+  border-left: 2px solid #8ba28c;
+  background: #eff2eb;
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.scene-figure { min-width: 0; margin: 0; }
+
+.scene-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d6dad0;
+  border-radius: .3rem;
+  background: #f4f5f0;
+}
+
+.scene-table {
+  fill: #fbfcf8;
+  stroke: #9ca595;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-block {
+  fill: #cbdcd0;
+  stroke: #497056;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-fingertip path { fill: none; stroke: #515951; stroke-width: 1.15; }
+.scene-fingertip circle { fill: #28332d; }
+.scene-fingertip text { fill: #28332d; font: 500 15px var(--sans); }
+
+.scene-full-path, .scene-execution-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-full-path { stroke: #647268; stroke-dasharray: 3 3; stroke-width: 1.1; }
+.scene-execution-path { stroke: #b24c26; stroke-width: 1.45; }
+.scene-plot .scene-start-mark { fill: #5c6670; }
+.scene-plot .scene-past-mark { fill: #eef3f5; stroke: #334f63; stroke-width: 1.55; }
+.scene-plot .scene-execute-mark { fill: #da7248; stroke: #843716; stroke-width: 1.3; }
+.scene-plot .scene-tail-mark { fill: #f8faf7; stroke: #4f6755; stroke-width: 1.25; }
+
+.scene-figure figcaption {
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.4;
+}
+
+.scene-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.9rem), 1fr));
+  gap: .45rem .75rem;
+  padding: 0;
+  margin: .75rem 0 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: .85rem;
+  line-height: 1.35;
+}
+
+.scene-key li {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+}
+
+.scene-key i {
+  display: inline-block;
+  flex: 0 0 .59rem;
+  height: .59rem;
+  border: 1px solid transparent;
+}
+
+.scene-key .scene-start-mark { border-radius: 50%; background: #5c6670; }
+.scene-key .scene-past-mark { transform: rotate(45deg); border-color: #334f63; background: #eef3f5; }
+.scene-key .scene-execute-mark { border-color: #843716; border-radius: 50%; background: #da7248; }
+.scene-key .scene-tail-mark { border-color: #4f6755; background: #f8faf7; }
+
+.scene-key small {
+  display: block;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.scene-method {
+  margin-top: 1rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+}
+
+.scene-method summary { font-weight: 600; cursor: pointer; }
+
+@media (max-width: 670px) {
+  .scene-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container conditioning (max-width: 32rem) {
+  .scene-layout { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .scene-controls { display: contents; }
+  .scene-step-control { margin-top: 0; }
+  .track-article p.scene-reading { grid-row: 4; margin-top: 0; }
+}
+
+@media (forced-colors: active) {
+  .scene-choices label:has(:checked) { border-color: Highlight; }
+  .scene-plot .scene-start-mark { fill: CanvasText; }
+  .scene-plot .scene-execute-mark { fill: Highlight; stroke: Highlight; }
+  .scene-plot .scene-past-mark, .scene-plot .scene-tail-mark { fill: Canvas; stroke: CanvasText; }
+  .scene-key .scene-start-mark { background: CanvasText; border-color: CanvasText; }
+  .scene-key .scene-execute-mark { background: Highlight; border-color: Highlight; }
+  .scene-key .scene-past-mark, .scene-key .scene-tail-mark { background: Canvas; border-color: CanvasText; }
+}
