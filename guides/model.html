@@ -5,12 +5,47 @@
   <meta name="theme-color" content="#191c1b"><meta name="description" content="Work through one Diffusion Policy training sample, calculate its noise prediction loss, and trace the model’s eight executable actions.">
   <title>Inside the model · Diffusion Policy Field Guide</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css"><script defer src="./model.js"></script>
+  <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#window">Skip to worked example</a>
 <header class="masthead"><div class="wrap head-inner">
   <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
-  <nav aria-label="Main navigation"><a href="./index.html">Walkthrough</a><a href="./index.html#experiment">Control experiment</a><a href="./flow-matching.html">Flow Matching</a><a href="../">Portfolio</a><a class="activity-nav" href="./activities.html">Activities</a><a href="./index.html#sources">Sources</a></nav>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics" class="current-guide">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the walkthrough</a></li>
+          <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="#top" aria-current="page">Inside the model</a></li>
+          <li><a href="./activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="./index.html#demo">Interactive sampler</a></li>
+          <li><a href="./index.html#experiment">Control experiment</a></li>
+          <li><a href="./index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="./flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="./flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="./flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../">Portfolio</a>
 </div></header>
 <main>
 <header class="tech-hero"><div class="wrap tech-hero-inner"><div><p class="eyebrow hero-kicker"><span></span> Diffusion Policy / Technical track</p>
@@ -22,8 +57,7 @@
 </figure></div></header>
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Technical walkthrough sections"><p class="eyebrow">On this page</p>
-    <a href="#window">The data window</a><a href="#loss">One training update</a><a href="#network">Inside the network</a><a href="#sampling">Sampling and execution</a><a href="#notebook">Read the implementation</a>
-    <a class="return-guide" href="./index.html#demo">Return to the sampler</a></nav>
+    <a href="#window">The data window</a><a href="#loss">One training update</a><a href="#network">Inside the network</a><a href="#sampling">Sampling and execution</a><a href="#notebook">Read the implementation</a></nav>
   <div class="track-article">
     <section id="window"><p class="eyebrow chapter-label">The data window</p><h2>Freeze the recording.</h2>
     <p>For an introduction to coordinates, neural networks, and noise, <a class="text-link" href="./foundations.html">start with the technical foundations</a>.</p>
@@ -92,6 +126,10 @@ execute(commands[1:9])   # slots 1 through 8</code></pre>
     <p class="next-reading">To evaluate a policy, run it from multiple starting poses and record the final task outcome. The model can achieve a small average noise error while still missing the brief transition from pushing to finishing. <a class="text-link" href="./index.html#findings">See how the team scored a real push</a></p>
     </section>
   </div>
-</div></main>
+</div><nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./foundations.html" rel="prev"><span>Previous</span>Technical foundations</a>
+  <a href="./activities.html" rel="next"><span>Next</span>Hands-on activities</a>
+</nav>
+</main>
 <footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
 </body></html>

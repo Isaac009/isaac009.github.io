@@ -12,23 +12,54 @@
   <script defer src="./paired-replay.js"></script><script defer src="./flow/distribution.js"></script><script defer src="./flow/lesson.js"></script>
   <script defer src="./flow/rl.js"></script>
   <script defer src="./flow/planning-cost.js"></script>
+  <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#basics">Skip to the walkthrough</a>
 <header class="masthead"><div class="wrap head-inner">
   <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
-  <nav aria-label="Main navigation">
-    <a class="guide-link" href="./index.html">Diffusion Policy</a>
-    <a href="./foundations.html">Foundations</a>
-    <a href="../">Portfolio</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the walkthrough</a></li>
+          <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="./model.html">Inside the model</a></li>
+          <li><a href="./activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="./index.html#demo">Interactive sampler</a></li>
+          <li><a href="./index.html#experiment">Control experiment</a></li>
+          <li><a href="./index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="#top" aria-current="page">Start the walkthrough</a></li>
+          <li><a href="#learning">Learn from demonstrations</a></li>
+          <li><a href="#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="#notebook">Run the notebook</a></li>
+          <li><a href="#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
   </nav>
+  <a class="portfolio-link" href="../">Portfolio</a>
 </div></header>
 <main>
   <header class="tech-hero"><div class="wrap tech-hero-inner">
     <div><p class="eyebrow hero-kicker"><span></span>Robot learning</p>
       <h1>Flow<br>matching<span>.</span></h1>
       <p class="hero-lead">A robot starts with 16 random destinations for its fingertip. How can those scattered dots become one coordinated push? Teach the model which way to move the dots.</p>
-      <div class="hero-actions"><a class="primary" href="#flow-lab">Explore the push</a></div>
+      <div class="hero-actions"><a class="primary" href="#basics">Start with one arrow</a><a class="secondary" href="#flow-lab">Try the planning demo</a></div>
     </div>
     <figure class="flow-hero-figure"><figcaption>One coordinate during training</figcaption>
       <svg viewBox="0 0 420 160" role="img" aria-label="A coordinate moves from 20 in the noise sample, through 40 halfway, to 60 in the demonstration.">
@@ -43,9 +74,26 @@
     </figure>
   </div></header>
   <div class="wrap technical-layout">
-    <nav class="track-nav" aria-label="Flow matching sections"><p class="eyebrow">On this page</p>
-      <a href="#basics">Read one arrow</a><a href="#learning">Train on a push</a><a href="#training-progress">Replay training</a><a href="#flow-lab">Build a new plan</a>
-      <a href="#solver-steps">Compare solver steps</a><a href="#flow-execution">Send the commands</a><a href="#comparison">Compare the methods</a><a href="#notebook">Run the notebook</a><a href="#reinforcement-learning">Learn when to replan</a><a href="#planning-cost">Put a price on planning</a>
+    <nav class="track-nav flow-contents" aria-label="Flow matching sections">
+      <div>
+        <p class="eyebrow">Learn the method</p>
+        <a href="#basics">Read one arrow</a>
+        <a href="#learning">Train on a push</a>
+        <a href="#training-progress">Replay training</a>
+      </div>
+      <div>
+        <p class="eyebrow">Plan and execute</p>
+        <a href="#flow-lab">Build a new plan</a>
+        <a href="#solver-steps">Compare solver steps</a>
+        <a href="#flow-execution">Send the commands</a>
+        <a href="#comparison">Compare the methods</a>
+      </div>
+      <div>
+        <p class="eyebrow">Experiment</p>
+        <a href="#notebook">Run the notebook</a>
+        <a href="#reinforcement-learning">Learn when to replan</a>
+        <a href="#planning-cost">Put a price on planning</a>
+      </div>
     </nav>
     <article class="track-article">
       <section id="basics"><p class="eyebrow chapter-label">Prerequisites</p>
@@ -390,6 +438,10 @@
       </section>
     </article>
   </div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./activities.html" rel="prev"><span>Previous</span>Hands-on activities</a>
+  <a href="../#guides"><span>More guides</span>Explore the portfolio</a>
+</nav>
 </main>
 <footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
 </body></html>

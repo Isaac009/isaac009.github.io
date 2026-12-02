@@ -63,7 +63,6 @@ summary { cursor: pointer; }
   .draw-tools { gap: .6rem 1rem; }
 }
 @media(max-width:650px) {
-  .masthead nav a[href="./model.html"] { display: inline; }
   .film-bar { flex-wrap: wrap; }
   .practice-nav nav { gap: .85rem; }
 }

@@ -12,6 +12,7 @@
   <script defer src="./sampler.js"></script>
   <script defer src="./guide.js"></script>
   <script defer src="./replan.js"></script>
+  <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -28,7 +29,41 @@
 <a class="skip" href="#idea">Skip to walkthrough</a>
 <header class="masthead"><div class="wrap head-inner">
   <a class="brand" href="#top"><svg class="brandmark" aria-hidden="true"><use href="#layers"/></svg>Robotics Field Guide</a>
-  <nav aria-label="Main navigation"><a href="#idea">Walkthrough</a><a href="#demo">Interactive demo</a><a href="./model.html">Inside the model</a><a href="./flow-matching.html">Flow Matching</a><a href="../">Portfolio</a><a class="activity-nav" href="./activities.html">Activities</a><a href="#sources">Sources</a></nav>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics" class="current-guide">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="#top" aria-current="page">Start the walkthrough</a></li>
+          <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="./model.html">Inside the model</a></li>
+          <li><a href="./activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="#demo">Interactive sampler</a></li>
+          <li><a href="#experiment">Control experiment</a></li>
+          <li><a href="#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="./flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="./flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="./flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../">Portfolio</a>
 </div></header>
 <main>
 <section class="hero" aria-labelledby="hero-title">
@@ -57,7 +92,6 @@
     <p>A <strong>policy</strong> is the rule a robot uses to choose its next actions from what it observes. Here, an observation can include a camera image and the fingertip’s position. An action can be the next position to move that fingertip to.</p>
     <p>There may be two good ways around the block. Averaging a left approach and a right approach could send the fingertip straight into it. Diffusion Policy can learn both approaches and generate one coherent path. <a class="text-link" href="./activities.html#draw">Try drawing both approaches</a></p>
     <p>New to coordinates, probability, or neural networks? <a class="text-link" href="./foundations.html">Learn the prerequisites with one push.</a></p>
-    <p>Explore another way to plan a push. <a class="text-link" href="./flow-matching.html">Learn flow matching with a fingertip replay.</a></p>
   </div>
   <figure class="task-figure">
     <div class="plot-heading"><span class="eyebrow">Push-T workspace</span><span class="plot-view">Top view</span></div>
@@ -166,6 +200,9 @@
   </div>
   <p class="credit">Based on <cite>Diffusion Policy</cite> by Cheng Chi and colleagues, Robotics: Science and Systems 2023.</p>
 </div></section>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./foundations.html" rel="next"><span>Next</span>Technical foundations</a>
+</nav>
 </main>
 <footer><div class="wrap"><a class="brand" href="#top"><svg class="brandmark" aria-hidden="true"><use href="#layers"/></svg>Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
 </body>

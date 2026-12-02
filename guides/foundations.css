@@ -17,11 +17,9 @@
 }
 .teaching-steps li { padding-left: .4rem; margin-top: .85rem; }
 .teaching-steps li::marker { color: var(--rust); font-family: var(--mono); }
-.track-article .next-model { margin-block: 1.8rem; }
 @media (max-width: 650px) {
   .coordinate-card { justify-self: start; }
   .tech-hero h1 { font-size: clamp(3rem, 12vw, 4.8rem); }
-  .masthead .head-inner { flex-wrap: wrap; padding-block: .55rem; }
 }
 @media (min-width: 651px) and (max-width: 880px) {
   .tech-hero-inner { grid-template-columns: 1fr; gap: 1.7rem; }

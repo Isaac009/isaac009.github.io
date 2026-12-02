@@ -198,3 +198,10 @@
   .checkpoint-lab { padding: .6rem; }
   .checkpoint-column { font-size: .75rem; }
 }
+.flow-contents > div { display: grid; }
+.flow-contents > div + div { margin-top: .85rem; }
+@media (max-width: 780px) {
+  .flow-contents { gap: 1rem; }
+  .flow-contents > div { display: flex; flex-wrap: wrap; gap: .1rem .6rem; }
+  .flow-contents > div + div { margin-top: 0; }
+}

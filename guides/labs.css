@@ -57,7 +57,6 @@ tbody th { font-weight: 570; }
 .track-nav { position: sticky; top: 1.7rem; align-self: start; display: grid; border-left: 2px solid var(--line); }
 .track-nav .eyebrow { color: var(--rust); padding: 0 .95rem .7rem; }
 .track-nav a { padding: .42rem .95rem; font-size: .94rem; }
-.track-nav .return-guide { margin-top: .65rem; text-decoration: underline; text-underline-offset: .2em; }
 .track-article section { padding-block: 2.2rem; border-bottom: 1px solid var(--line); scroll-margin-top: .5rem; }
 .track-article section:first-child { padding-top: 0; }
 .track-article h2 { font-size: clamp(2rem,3.3vw,3.3rem); }
@@ -98,11 +97,10 @@ pre { white-space: pre; overflow-x: auto; padding: 1.25rem; background: #222623;
   .technical-layout { grid-template-columns: minmax(0,1fr); }
   .track-nav { position: static; display: flex; flex-wrap: wrap; column-gap: .4rem; align-items: center; border: 0; border-bottom: 1px solid var(--line); margin-bottom: 1.8rem; padding-bottom: 1rem; }
   .track-nav .eyebrow { width: 100%; padding: 0; }
-  .track-nav a, .track-nav .return-guide { padding: .35rem .6rem .1rem 0; margin: 0; }
+  .track-nav a { padding: .35rem .6rem .1rem 0; margin: 0; }
   .tech-hero-inner { gap: 2rem; }
 }
 @media(max-width: 650px) {
-  .masthead nav a[href="./model.html"] { display: inline; }
   .prior-controls { flex-direction: column; align-items: stretch; padding: .9rem 1rem; gap: .25rem; }
   .prior-controls input { width: 100%; }
   .experiment-inputs, .loss-controls { grid-template-columns: 1fr; gap: .8rem; padding: 1rem; }
@@ -124,7 +122,3 @@ pre { white-space: pre; overflow-x: auto; padding: 1.25rem; background: #222623;
   .code-map dt:not(:first-child) { margin-top: .45rem; }
 }
 .lesson-link { margin-top: 1rem; }
-@media(max-width:650px) {
-  .masthead nav a.activity-nav { display: inline; }
-  .masthead nav a.activity-nav + a, .masthead nav a[href="#demo"], .masthead nav a[href="./index.html#experiment"] { display: none; }
-}

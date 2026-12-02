@@ -14,12 +14,47 @@
   <script defer src="./execution-overlay.js"></script>
   <script defer src="./paired-replay.js"></script>
   <link rel="stylesheet" href="./execution-overlay.css">
+  <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
 <a class="skip" href="#coordinates">Skip to the prerequisites</a>
 <header class="masthead"><div class="wrap head-inner">
   <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
-  <nav aria-label="Main navigation"><a href="./index.html">Walkthrough</a><a href="./model.html">Inside the model</a><a href="./flow-matching.html">Flow Matching</a><a href="../">Portfolio</a><a class="activity-nav" href="./activities.html">Activities</a></nav>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics" class="current-guide">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the walkthrough</a></li>
+          <li><a href="#top" aria-current="page">Technical foundations</a></li>
+          <li><a href="./model.html">Inside the model</a></li>
+          <li><a href="./activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="./index.html#demo">Interactive sampler</a></li>
+          <li><a href="./index.html#experiment">Control experiment</a></li>
+          <li><a href="./index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="./flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="./flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="./flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../">Portfolio</a>
 </div></header>
 <main>
   <header class="tech-hero"><div class="wrap tech-hero-inner">
@@ -55,7 +90,7 @@
   <div class="wrap technical-layout">
     <nav class="track-nav" aria-label="Foundations sections">
       <p class="eyebrow">On this page</p>
-      <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a><a class="return-guide" href="./flow-matching.html">Flow matching walkthrough</a>
+      <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a>
     </nav>
     <article class="track-article">
       <section id="coordinates">
@@ -295,12 +330,15 @@
           <p>The four-move setting. It can account for the slip after move four. The eight-move setting continues using the current plan through move eight. Looking sooner offers an earlier correction. Following a longer stretch can also help the robot finish a push it has already started.</p>
         </details>
         <p>See how that trade-off played out from the same 30 starting poses. The chart scores each run by how closely the block covered its target at the end. <a class="text-link" href="./activities.html#horizon-margins">Compare four and eight moves on each pose.</a></p>
-        <p class="next-model"><a class="primary" href="./model.html#window">Follow one example inside the model <span aria-hidden="true">→</span></a></p>
         <p>How would a policy learn to change the whole plan by predicting arrows? <a class="text-link" href="./flow-matching.html">Try the flow matching walkthrough.</a></p>
         <p class="source-line">Further reading from the researchers. <a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy project</a> · <a href="https://arxiv.org/html/2303.04137v4#S3">Method in the paper</a> · <a href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/diffusion_policy/policy/diffusion_unet_image_policy.py">Image policy implementation</a></p>
       </section>
     </article>
   </div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./index.html" rel="prev"><span>Previous</span>Diffusion Policy walkthrough</a>
+  <a href="./model.html" rel="next"><span>Next</span>Inside the model</a>
+</nav>
 </main>
 <footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
 </body></html>
