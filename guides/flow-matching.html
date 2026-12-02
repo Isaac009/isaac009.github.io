@@ -25,6 +25,7 @@
         <ul>
           <li><a href="./index.html">Start the walkthrough</a></li>
           <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="./behavior-cloning.html">Behavior cloning</a></li>
           <li><a href="./model.html">Inside the model</a></li>
           <li><a href="./activities.html">Hands-on activities</a></li>
         </ul>
@@ -32,7 +33,6 @@
         <ul>
           <li><a href="./index.html#demo">Interactive sampler</a></li>
           <li><a href="./index.html#experiment">Control experiment</a></li>
-          <li><a href="./model.html#frozen-features">Behavior cloning on frozen features</a></li>
           <li><a href="./index.html#sources">Original sources</a></li>
         </ul>
       </div>
@@ -111,7 +111,7 @@
           <li><strong>Make one practice question.</strong> Choose a random flow time. For each dot, mix its noise coordinate with its demonstrated coordinate. At τ = ½, the mixed coordinate is exactly halfway between them.</li>
           <li><strong>Score the predicted arrows.</strong> Give the network the mixed chunk, flow time and robot observations. For this straight-line exercise, the target arrow for each dot is its demonstration coordinate minus its noise coordinate. Square the difference between each predicted and target component, average those errors, and update the network’s weights.</li>
         </ol>
-        <p>A demonstration can also teach a policy to predict the expert action directly. To compare that training target with the velocity target above, <a class="text-link" href="./model.html#frozen-features">try one behavior-cloning update on frozen features</a>.</p>
+        <p>A demonstration can also teach a policy to predict the expert action directly. To compare that training target with the velocity target above, <a class="text-link" href="./behavior-cloning.html#bc-lab-title">try one behavior-cloning update on frozen features</a>.</p>
         <details class="method-note"><summary>Work out the training loss for one coordinate</summary>
           <p>In the figure above, x starts at 20 and ends at 60. At τ = ½ the input is 40, and the target velocity is +40. If the network predicts +36, this component adds (36 − 40)² = <strong>16</strong> to the sum of squared errors. The target stays +40 along this training pair’s straight line.</p>
           <p class="formula"><var>x</var>(τ) = (1 − τ) × noise + τ × demonstration<br>target velocity = demonstration − noise</p>

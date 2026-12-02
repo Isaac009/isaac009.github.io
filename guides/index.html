@@ -36,6 +36,7 @@
         <ul>
           <li><a href="#top" aria-current="page">Start the walkthrough</a></li>
           <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="./behavior-cloning.html">Behavior cloning</a></li>
           <li><a href="./model.html">Inside the model</a></li>
           <li><a href="./activities.html">Hands-on activities</a></li>
         </ul>
@@ -43,7 +44,6 @@
         <ul>
           <li><a href="#demo">Interactive sampler</a></li>
           <li><a href="#experiment">Control experiment</a></li>
-          <li><a href="./model.html#frozen-features">Behavior cloning on frozen features</a></li>
           <li><a href="#sources">Original sources</a></li>
         </ul>
       </div>
@@ -112,7 +112,7 @@
 <section class="training-band"><div class="chapter wrap" id="training">
   <p class="eyebrow chapter-label">02 <span></span> Learning from examples</p>
   <h2>Teach it to undo noise.</h2>
-  <p class="section-intro">A person guides the robot through successful pushes. The recording pairs what the robot saw with the sequence of movements the person made next. Each pair becomes a practice problem.</p>
+  <p class="section-intro">A person guides the robot through successful pushes. The recording pairs what the robot saw with the sequence of movements the person made next. Each pair becomes a practice problem. In <a class="text-link" href="./foundations.html#behavior-cloning">direct behavior cloning</a>, the answer is the expert command. Here the robot learns to predict noise added to the demonstrated commands.</p>
   <ol class="training-grid">
     <li><div class="mini-plot"><svg viewBox="0 0 220 70" aria-hidden="true"><path class="clean-line" d="M17 54C58 56 58 13 100 18s48 35 100-8"/><g class="clean-pts"><circle cx="17" cy="54" r="4"/><circle cx="60" cy="34" r="4"/><circle cx="100" cy="18" r="4"/><circle cx="150" cy="31" r="4"/><circle cx="200" cy="10" r="4"/></g></svg></div><h3>Record a movement</h3><p>Take a short sequence of fingertip positions from a demonstration. Keep the observations from just before those movements.</p></li>
     <li><div class="mini-plot"><svg viewBox="0 0 220 70" aria-hidden="true"><path class="ghost-path" d="M17 54C58 56 58 13 100 18s48 35 100-8"/><path class="noise-line" d="m17 46 13 7 12-27 8 34 13-40 5 23 12-33 13 31 12-19 9 6 10-18 11 35 9-17 10 24 8-40 12 18 13-10 13 9"/></svg></div><h3>Add random noise</h3><p>Mix those positions with random numbers. Vary the amount so the model practices on both slightly shaky paths and nearly unrecognizable ones.</p></li>

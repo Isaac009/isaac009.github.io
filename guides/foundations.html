@@ -27,6 +27,7 @@
         <ul>
           <li><a href="./index.html">Start the walkthrough</a></li>
           <li><a href="#top" aria-current="page">Technical foundations</a></li>
+          <li><a href="./behavior-cloning.html">Behavior cloning</a></li>
           <li><a href="./model.html">Inside the model</a></li>
           <li><a href="./activities.html">Hands-on activities</a></li>
         </ul>
@@ -34,7 +35,6 @@
         <ul>
           <li><a href="./index.html#demo">Interactive sampler</a></li>
           <li><a href="./index.html#experiment">Control experiment</a></li>
-          <li><a href="./model.html#frozen-features">Behavior cloning on frozen features</a></li>
           <li><a href="./index.html#sources">Original sources</a></li>
         </ul>
       </div>
@@ -91,7 +91,7 @@
   <div class="wrap technical-layout">
     <nav class="track-nav" aria-label="Foundations sections">
       <p class="eyebrow">On this page</p>
-      <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a>
+      <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#behavior-cloning">Imitate a command</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a>
     </nav>
     <article class="track-article">
       <section id="coordinates">
@@ -107,7 +107,14 @@
         <p class="eyebrow chapter-label">Prerequisites</p>
         <h2>Read a demonstration.</h2>
         <p>Imagine someone steering the fingertip. The robot records a camera frame and the fingertip’s measured position. Together they form an <strong>observation</strong>. The destination the person commands next is an <strong>action</strong>. A recording that pairs observations with the person’s actions is a <strong>demonstration</strong>.</p>
-        <p>A <strong>policy</strong> uses observations to choose actions. This one learns from demonstrations, a process called <strong>imitation learning</strong>. Suppose people sometimes approach the T from the left and sometimes from the right. Both can work. Sending the fingertip halfway between those routes could take it straight into the block.</p>
+        <p>A <strong>policy</strong> uses observations to choose actions. Teaching a policy from demonstrations is called <strong>imitation learning</strong>.</p>
+      </section>
+      <section id="behavior-cloning">
+        <p class="eyebrow chapter-label">Behavior cloning</p>
+        <h2>Imitate the next command.</h2>
+        <p>The camera shows the block and the fingertip is at <strong>(78, 52)</strong>. The demonstrator commands <strong>(80, 51)</strong>. A direct behavior-cloning policy sees the observation and predicts the next command. If it predicts (79, 51), its x-coordinate is one square short. Training adjusts the policy to reduce errors like this across demonstrations.</p>
+        <p><a class="text-link" href="./behavior-cloning.html">Work through one driving command and compare it with Newton’s grasp.</a></p>
+        <p>What if two people see the same scene and choose different routes around the block? A policy trained to give one answer with squared error tends toward their average. That could send the fingertip straight into the block. Diffusion Policy learns a distribution over demonstrated pushes so it can sample one coherent route.</p>
         <p>A <strong>distribution</strong> describes the possible plans and how likely each is. <strong>Sampling</strong> means drawing one plan from those possibilities. <strong>Conditioning</strong> means those possibilities depend on what the robot sees. A fingertip already on the left might make a left approach more likely.</p>
       </section>
       <section id="training">

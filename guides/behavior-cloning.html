@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191c1b"><meta name="description" content="Follow an expert command through one behavior-cloning update, then compare how a driving policy and Newton π₀ learn from demonstrations.">
+  <title>Behavior cloning · Robotics Field Guide</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css?v=policy-steps-1"><script defer src="./behavior-cloning.js"></script>
+  <script defer src="./navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#frozen-features">Skip to the worked example</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="./index.html"><img src="./mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics" class="current-guide">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the walkthrough</a></li>
+          <li><a href="./foundations.html">Technical foundations</a></li>
+          <li><a href="#top" aria-current="page">Behavior cloning</a></li>
+          <li><a href="./model.html">Inside the model</a></li>
+          <li><a href="./activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="./index.html#demo">Interactive sampler</a></li>
+          <li><a href="./index.html#experiment">Control experiment</a></li>
+          <li><a href="./index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="./flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="./flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="./flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span> Foundations / Worked example</p>
+    <h1>Behavior<br>cloning<span>.</span></h1>
+    <p class="hero-lead">When a driver sees a bend, which command do they give? Start with one recorded answer and follow how a policy learns from its mistake.</p>
+  </div>
+  <div class="signal-card" aria-label="Illustrative driving example">
+    <div class="signal-caption"><span class="eyebrow">One driving example</span><span>Normalized steering</span></div>
+    <div class="signal-row"><strong>+0.10</strong><div><b>Policy prediction</b><span>What the policy would command.</span></div></div>
+    <div class="signal-row"><strong>+0.30</strong><div><b>Expert action</b><span>What the driver commanded in the recording.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Behavior cloning sections"><p class="eyebrow">On this page</p>
+    <a href="#frozen-features">One training update</a><a href="#policy-comparison">Compare the policies</a><a href="#newton-connection">Newton’s gripper label</a>
+  </nav>
+  <article class="track-article">
+    <section id="frozen-features" aria-labelledby="frozen-title">
+      <h2 id="frozen-title">Learn from the driver’s command.</h2>
+      <p>A dashcam frame shows a bend. The demonstration pairs that observation with the command the driver gave. In direct <strong>behavior cloning</strong>, the policy predicts a command and uses the expert’s recorded command as its training target.</p>
+      <p>Imagine the policy reads one number from the image, called a <strong>feature</strong>. It multiplies the feature by an adjustable number, a <strong>weight</strong>, to predict steering. The squared difference between the prediction and the expert command is the <strong>loss</strong>. Move the slider to see how changing the weight reduces that loss on this example.</p>
+      <div class="bc-lab" aria-labelledby="bc-lab-title" role="group">
+        <h3 id="bc-lab-title">Try one weight update.</h3>
+        <p>Use one feature and one weight so you can follow the arithmetic. For this frame the feature is <strong>0.50</strong>. The expert’s normalized steering command is <strong>+0.30</strong>. Move through four training updates and watch the prediction approach the command.</p>
+        <label for="bc-step">Training updates</label>
+        <input id="bc-step" type="range" min="0" max="4" step="1" value="0">
+        <output for="bc-step" id="bc-step-value">0 of 4</output>
+        <dl class="bc-readout">
+          <div><dt>Frozen feature</dt><dd>0.50</dd></div>
+          <div><dt>Policy weight</dt><dd id="bc-weight">0.2000</dd></div>
+          <div><dt>Predicted steering</dt><dd id="bc-action">+0.1000</dd></div>
+          <div><dt>Squared error</dt><dd id="bc-error">0.040000</dd></div>
+        </dl>
+        <details class="method-note"><summary>Work out the first update</summary>
+          <p>Prediction = feature × weight = 0.50 × 0.20 = 0.10. The squared error is (0.10 − 0.30)² = 0.04. Its slope with respect to the weight is 2 × 0.50 × (0.10 − 0.30) = −0.20. With a learning rate of 1, the new weight is 0.40. The same frame now produces 0.20 and the error drops to 0.01.</p>
+        </details>
+      </div>
+
+    </section>
+    <section aria-labelledby="encoder-title">
+      <h2 id="encoder-title">Keep the encoder. Teach a new policy.</h2>
+      <p>In the driving example, a <strong>world model</strong> learns how a scene changes as the vehicle moves. Its <strong>encoder</strong> turns a dashcam frame into a list of features called a latent vector. The driving policy reuses that encoder with its weights frozen and trains a small network, the <strong>policy head</strong>, to turn the features into a command.</p>
+      <p>Follow the same training step in two systems. The driver supplies one velocity command. In Newton, the demonstrator supplies a sequence of arm and gripper commands that π₀ learns to generate. At the comparison step, look at what each prediction is scored against.</p>
+      <figure class="policy-trace" id="policy-comparison" aria-labelledby="bc-caption">
+        <figcaption id="bc-caption">Follow one observation through each policy</figcaption>
+        <fieldset>
+          <legend class="sr-only">Choose a policy walkthrough</legend>
+          <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-training" checked>
+          <label for="trace-training">During training</label>
+          <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-execution">
+          <label for="trace-execution">During a rollout</label>
+
+          <div class="trace-controls" hidden>
+            <div class="trace-position">
+              <label for="trace-step" class="sr-only">Walkthrough step</label>
+              <span id="trace-count" class="trace-count"></span>
+              <strong id="trace-stage" role="status"></strong>
+            </div>
+            <input id="trace-step" type="range" min="1" max="5" step="1" value="1" aria-controls="trace-lanes">
+            <div class="trace-actions">
+              <button id="trace-play" type="button">Play steps</button>
+              <button id="trace-compare" type="button">Compare targets</button>
+            </div>
+          </div>
+
+          <div class="trace-lanes" id="trace-lanes">
+            <div class="trace-lane driving-lane" role="group" aria-labelledby="drive-lane-title">
+              <div class="trace-heading">
+                <h3 id="drive-lane-title">Driving policy</h3>
+                <svg viewBox="0 0 150 55" width="84" height="31" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="1.5" y="1.5" width="147" height="52" rx="5"/>
+                  <path d="M2 26h146M18 53c18-12 35-20 59-26s31-10 31-15M130 53c-5-12-22-20-22-26s12-9 14-15"/>
+                  <path d="M72 49c3-12 11-16 21-22s19-9 21-14" stroke-dasharray="7 4"/>
+                </svg>
+              </div>
+              <div class="trace-node" data-stage="observe"><h4>A bend ahead</h4><p>One 128 × 128 dashcam frame shows the road as the vehicle enters the turn.</p></div>
+              <div class="trace-node" data-stage="encode"><h4>Read the road</h4><p>The frozen encoder turns the frame into 256 features. The estimated position and heading add three values. The policy head receives all 259.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="predict"><h4>Predict a driving command</h4><p>The policy head uses those features to predict the velocity command a driver would give on this bend.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="compare">
+                <h4>Command against command</h4><p>For one normalized command coordinate, compare the policy’s guess with the command the expert issued at this frame.</p>
+                <dl class="trace-values"><div><dt>Prediction</dt><dd>+0.10</dd></div><div><dt>Expert target</dt><dd>+0.30</dd></div></dl>
+                <p class="trace-math">Squared error = (0.10 − 0.30)² = <b>0.04</b></p>
+              </div>
+              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the policy head</h4><p>The error adjusts the roughly 108,000 weights of the small multilayer perceptron. The encoder’s weights stay fixed.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="generate"><h4>Generate one command</h4><p>The trained head maps the features from this frame directly to a vehicle velocity command.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="execute"><h4>Drive and observe again</h4><p>The vehicle applies the command. The next dashcam frame shows where it went as it rounded the bend.</p></div>
+            </div>
+            <div class="trace-lane newton-lane" role="group" aria-labelledby="newton-lane-title">
+              <div class="trace-heading">
+                <h3 id="newton-lane-title">Newton π₀</h3>
+                <svg viewBox="0 0 150 55" width="84" height="31" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="1.5" y="1.5" width="147" height="52" rx="5"/>
+                  <path d="M11 46h128M69 2v10h14V2M76 12v5M63 31v-9l7-5h12l7 5v9"/>
+                  <path d="m65 35 11-6 11 6-11 6z m0 0v10l11 6 11-6V35m-11 6v10"/>
+                </svg>
+              </div>
+              <div class="trace-node" data-stage="observe"><h4>A cube at grasp time</h4><p>The wrist and overview cameras show the same grasp from two angles. The robot also measures its pose and gripper opening.</p></div>
+              <div class="trace-node" data-stage="encode"><h4>Locate the grasp</h4><p>Pretrained π₀ combines the images with the robot state. That context stays available as the model works on a sequence of commands.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="predict"><h4>Predict how a draft changes</h4><p>Training mixes the expert’s arm and gripper commands with noise. Given that draft, the noise level and the grasp context, π₀ predicts a flow velocity for each coordinate.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="compare">
+                <h4>Flow against flow</h4><p>For one normalized arm coordinate, let the expert command be −0.50 and the sampled noise be +0.50. The target is noise minus command.</p>
+                <dl class="trace-values"><div><dt>Predicted flow</dt><dd>+0.80</dd></div><div><dt>Target flow</dt><dd>+1.00</dd></div></dl>
+                <p class="trace-math">Squared error = (0.80 − 1.00)² = <b>0.04</b></p>
+              </div>
+              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the LoRA adapters</h4><p>The flow error adjusts small sets of added weights called adapters. Their pretrained base weights stay fixed.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="generate"><h4>Generate a command sequence</h4><p>Starting from noise, π₀ repeatedly uses its predicted flow to revise a draft into arm and gripper commands for this grasp.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="execute"><h4>Grasp and observe again</h4><p>The controller follows the commands. New camera images and gripper readings show how the grasp actually went.</p></div>
+            </div>
+          </div>
+          <p class="trace-note" data-stage="compare" data-mode="training"><strong>Reading the numbers.</strong> The two calculations use illustrative values. In the Newton recording, the expert issued a <b>0.000 m</b> close command. The later <b>0.021 m</b> reading was the achieved opening. The issued command belongs in the sequence used to build the flow target. <a href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#action-labels">See the recorded gripper example</a>.</p>
+        </fieldset>
+      </figure>
+      <details class="method-note"><summary>How does a gripper command become a flow target?</summary>
+        <p>Let <var>a</var> be the expert command chunk after preprocessing and <var>ε</var> a noise sample of the same shape. OpenPI constructs the mixture <code>(1 − t)a + tε</code>. Its slope as <var>t</var> increases is <code>ε − a</code>. Training compares π₀’s predicted velocity with that slope. During a rollout the solver runs from noise toward an action by stepping <var>t</var> downward. Here, velocity describes how the draft plan changes with flow time.</p>
+        <p class="source-line"><a href="https://github.com/Physical-Intelligence/openpi/blob/554657524f65b2fb8bd8e7888937b792200fc46d/src/openpi/models/pi0.py">OpenPI training loss and action sampler</a> · <a href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#action-labels">Newton’s gripper command and measurement</a>.</p>
+      </details>
+      <p>The world model also has a dynamics model that predicts the next latent state from a state and action, and a decoder that reconstructs an image. For this policy, the encoder and pose estimate supply the inputs directly. A frozen representation saves training work, but the head can only use clues preserved in its inputs. At driving time, the policy issues its command and reads the next frame. <a class="text-link" href="https://session4-vla.vercel.app/#pipeline">Driving example and architecture diagram</a></p>
+
+    </section>
+    <section id="newton-connection" aria-labelledby="newton-title">
+      <h2 id="newton-title">Which action should the stacking robot imitate?</h2>
+      <p>In the Project Newton case study, the demonstrator sent a target to the gripper, and the controller took time to reach it. The early dataset recorded the achieved position one step later. A policy trained to reproduce that value could match its label while sending the wrong command. The revised demonstrations paired observations with the commands actually issued.</p>
+      <p>Newton adapted π₀ with LoRA on 156 demonstrations. Its flow-matching policy uses wrist and overview images plus robot state to generate a chunk of actions. The repaired base policy stacked the cubes on <strong>20 of 25 held-out layouts</strong> after several pipeline fixes. That number measures π₀’s closed-loop stacking performance. A frozen world-model encoder with a small cloning head would be a separate experiment.</p>
+      <p><a class="text-link" href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#action-labels">Read the gripper-label finding in the Newton case study</a> · <a class="text-link" href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#visual-failure-analysis">Compare recorded rollouts</a></p>
+      <p class="source-line"><a href="https://worldmodels.github.io/">Ha and Schmidhuber on learning representations for control</a> · <a href="https://www.pi.website/blog/pi0">Physical Intelligence on how π₀ generates robot actions</a>.</p>
+      <p>Back at the Push-T table, the same recorded commands can teach a generative policy. Diffusion Policy practices recovering the noise mixed into a demonstrated push. Flow matching learns how to revise a draft push. <a class="text-link" href="./flow-matching.html#learning">See how a demonstration supplies a flow target</a>.</p>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Return to the foundations walkthrough">
+  <a href="./foundations.html#policy"><span>Review</span>Read a demonstration</a>
+  <a href="./foundations.html#training"><span>Continue in Foundations</span>Learn from noise</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="./index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body></html>
