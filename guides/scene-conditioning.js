@@ -7,7 +7,6 @@
   const scenes = {
     high: {
       label: "Block high",
-      direction: "up",
       blockY: 10,
       workspacePath: [
         [76, 53], [80, 51], [85, 47], [88, 41],
@@ -18,7 +17,6 @@
     },
     low: {
       label: "Block low",
-      direction: "down",
       blockY: 76,
       workspacePath: [
         [76, 53], [80, 51], [86, 53], [89, 58],
@@ -49,14 +47,10 @@
   const stepInput = widget.querySelector("#scene-step");
   const stepValue = widget.querySelector("#scene-step-value");
   const reading = widget.querySelector("#scene-reading");
-  const probeValue = widget.querySelector("#scene-probe-value");
-  const probeRing = widget.querySelector(".scene-probe-ring");
-  const block = widget.querySelector(".scene-block");
-  const fullPath = widget.querySelector(".scene-full-path");
-  const executionPath = widget.querySelector(".scene-execution-path");
-  const radios = widget.querySelectorAll('input[name="conditioning-block"]');
-  const seedLayer = widget.querySelector(".scene-seed");
-  const planLayer = widget.querySelector(".scene-plan");
+  const gap = widget.querySelector("#scene-probe-value");
+  const mix = widget.querySelector("#scene-mix");
+  const template = widget.querySelector("#scene-plot-template");
+  const LAST_COMMAND = 8;
 
   function appendMark(layer, type, className, attributes) {
     const mark = document.createElementNS(SVG_NS, type);
@@ -73,60 +67,85 @@
     mark.setAttribute("transform", `translate(${x.toFixed(3)} ${y.toFixed(3)})`);
   }
 
-  for (const point of noise) {
-    const mark = appendMark(seedLayer, "circle", "scene-start-mark", { r: 3.4 });
-    moveMark(mark, project(point));
+  function createPanel(figure) {
+    const scene = scenes[figure.dataset.scene];
+    const plot = template.content.querySelector("svg").cloneNode(true);
+    const probe = figure.querySelector(".scene-probe strong");
+    plot.setAttribute("aria-label", scene.label + " with all 16 draft action slots");
+    plot.setAttribute("aria-describedby", probe.id + " scene-reading");
+    plot.querySelector(".scene-block").setAttribute("transform", `translate(0 ${scene.blockY})`);
+    figure.querySelector("figcaption").after(plot);
+
+    const seedLayer = plot.querySelector(".scene-seed");
+    const planLayer = plot.querySelector(".scene-plan");
+    for (const point of noise) {
+      const mark = appendMark(seedLayer, "circle", "scene-start-mark", { r: 3.4 });
+      moveMark(mark, project(point));
+    }
+    const marks = scene.path.map((_, slot) => {
+      if (slot === 0) return appendMark(planLayer, "path", "scene-past-mark", { d: "M0-4 4 0 0 4-4 0Z" });
+      if (slot <= LAST_COMMAND) return appendMark(planLayer, "circle", "scene-execute-mark", { r: 3.3 });
+      return appendMark(planLayer, "rect", "scene-tail-mark", { x: -2.5, y: -2.5, width: 5, height: 5 });
+    });
+    planLayer.append(marks[0]);
+    const ring = plot.querySelector(".scene-probe-ring");
+    const fullPath = plot.querySelector(".scene-full-path");
+    const executionPath = plot.querySelector(".scene-execution-path");
+
+    return function draw(step, cleanWeight, noiseWeight) {
+      const plan = scene.path.map((pair, slot) => pair.map((clean, axis) =>
+        cleanWeight * clean + noiseWeight * noise[slot][axis]
+      ));
+      const projected = plan.map(project);
+      const points = projected.map(pair => pair.map(value => value.toFixed(3)).join(","));
+      seedLayer.style.display = step === 0 ? "" : "none";
+      planLayer.style.display = step === 0 ? "none" : "";
+      for (let slot = 0; slot < marks.length; slot++) moveMark(marks[slot], projected[slot]);
+
+      // Show the ordering as the draft resolves; leave the shared noise unconnected.
+      fullPath.setAttribute("points", step === 0 ? "" : points.join(" "));
+      fullPath.style.opacity = String(0.45 * cleanWeight);
+      executionPath.setAttribute("points", step === 0 ? "" : points.slice(1, LAST_COMMAND + 1).join(" "));
+      executionPath.style.opacity = String(cleanWeight);
+      moveMark(ring, projected[LAST_COMMAND]);
+      probe.textContent = "(" + plan[LAST_COMMAND].map(value => value.toFixed(2)).join(", ") + ")";
+      return plan;
+    };
   }
-  const planMarks = noise.map((_, slot) => {
-    if (slot === 0) {
-      return appendMark(planLayer, "path", "scene-past-mark", { d: "M0-4 4 0 0 4-4 0Z" });
-    }
-    if (slot <= 8) {
-      return appendMark(planLayer, "circle", "scene-execute-mark", { r: 3.3 });
-    }
-    return appendMark(planLayer, "rect", "scene-tail-mark", { x: -2.5, y: -2.5, width: 5, height: 5 });
-  });
-  // Keep the older-observation diamond visible when paths overlap it.
-  planLayer.append(planMarks[0]);
+
+  const drawHigh = createPanel(widget.querySelector('[data-scene="high"]'));
+  const drawLow = createPanel(widget.querySelector('[data-scene="low"]'));
 
   function render() {
-    const scene = scenes[widget.querySelector('input[name="conditioning-block"]:checked').value];
     const step = stepInput.valueAsNumber;
     const signal = Math.sin(Math.PI * step / (2 * STEPS)) ** 2;
     const cleanWeight = Math.sqrt(signal);
     const noiseWeight = Math.sqrt(1 - signal);
-    const plan = scene.path.map((pair, slot) => pair.map((clean, axis) =>
-      cleanWeight * clean + noiseWeight * noise[slot][axis]
-    ));
-    const projected = plan.map(project);
-    const points = projected.map(pair => pair.map(value => value.toFixed(3)).join(","));
-
-    block.setAttribute("transform", `translate(0 ${scene.blockY})`);
-    seedLayer.style.display = step === 0 ? "" : "none";
-    planLayer.style.display = step === 0 ? "none" : "";
-    // Connect the commands only at the clean endpoint, where they form a route.
-    fullPath.setAttribute("points", step === STEPS ? points.join(" ") : "");
-    executionPath.setAttribute("points", step === STEPS ? points.slice(1, 9).join(" ") : "");
-    planMarks.forEach((mark, slot) => moveMark(mark, projected[slot]));
-    moveMark(probeRing, projected[8]);
-    probeValue.textContent = "(" + plan[8].map(value => value.toFixed(2)).join(", ") + ")";
-
+    const high = drawHigh(step, cleanWeight, noiseWeight);
+    const low = drawLow(step, cleanWeight, noiseWeight);
+    const different = high.map(([x, y], slot) => x !== low[slot][0] || y !== low[slot][1]);
+    const first = different.indexOf(true);
+    const verticalGap = Math.abs(low[LAST_COMMAND][1] - high[LAST_COMMAND][1]);
+    const offTable = plan => plan.filter(pair => pair.some(value => Math.abs(value) > 1)).length;
+    mix.textContent = `At step ${step}, each draft is ${cleanWeight.toFixed(2)} × its clean path plus ${noiseWeight.toFixed(2)} × the shared noise. Off-table slots: ${offTable(high)} in the high scene and ${offTable(low)} in the low scene.`;
+    gap.textContent = verticalGap.toFixed(2);
     stepValue.textContent = `${step} / ${STEPS}`;
-    stepInput.setAttribute("aria-valuetext", `Step ${step} of ${STEPS}, signal fraction ${signal.toFixed(2)}`);
-    const outside = plan.filter(pair => pair.some(value => Math.abs(value) > 1)).length;
-    const offTable = outside === 0 ? "All positions lie within the table." :
-      outside === 1 ? "1 position lies off the table." : `${outside} positions lie off the table.`;
-    if (step === 0) {
-      reading.textContent = `${scene.label}. The same 16 × 2 starting array appears in both scenes. ${offTable}`;
-    } else if (step === STEPS) {
-      reading.textContent = `${scene.label}. The clean path bends ${scene.direction} toward the block. Only slots 1–8 would go to the controller.`;
+    stepInput.setAttribute("aria-valuetext", `Step ${step} of ${STEPS}. Slot 8 vertical gap ${gap.textContent}.`);
+    if (first === -1) {
+      reading.textContent = "All 16 slots match. Advance one step to see whether moving the block changes the plan.";
     } else {
-      reading.textContent = `${scene.label}. The current array mixes ${cleanWeight.toFixed(2)} × the scene path with ${noiseWeight.toFixed(2)} × the shared noise. ${offTable}`;
+      const differingCommands = different.slice(1, LAST_COMMAND + 1).filter(Boolean).length;
+      const timing = step === 1 ? "The plans first diverge here." : "The plans began to diverge at step 1.";
+      reading.textContent = `${timing} Slot ${first} is the earliest action that differs. ${differingCommands} of the ${LAST_COMMAND} commands in the execution slice differ.`;
     }
   }
 
   stepInput.addEventListener("input", render);
-  for (const radio of radios) radio.addEventListener("change", render);
+  widget.querySelector("#scene-first").addEventListener("click", () => {
+    stepInput.value = "1";
+    render();
+  });
   render();
+  mix.hidden = false;
   layout.hidden = false;
 })();
