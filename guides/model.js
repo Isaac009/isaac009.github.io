@@ -130,6 +130,7 @@
     renderStep();
   }
 
+  slider.addEventListener("pointerdown", pauseAtSelection);
   slider.addEventListener("input", pauseAtSelection);
   diagram.querySelectorAll(".trace-switch").forEach(radio => radio.addEventListener("change", selectPath));
   compare.addEventListener("click", () => {
