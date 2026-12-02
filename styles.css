@@ -101,3 +101,5 @@
 
 .featured-project > .subgoals{align-self:stretch;height:auto;min-height:12rem;border-radius:0}
 .featured-project .text-link{margin-top:1rem}
+.guide-feature + .guide-feature { margin-top: 24px; }
+.guide-copy .eyebrow span { white-space: nowrap; }

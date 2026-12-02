@@ -87,9 +87,26 @@
         <div><p class="eyebrow">Explainers & interactive guides</p><h2 id="guides-title">Understand the parts.<br>Connect the ideas.</h2></div>
         <p>I build explanations that connect intuition, mathematics, and implementation. Try an example, inspect each step, and see how the pieces work together.</p>
       </div>
+      <article class="guide-feature" aria-labelledby="diffusion-guide-title">
+        <div class="guide-copy">
+          <p class="eyebrow">Robotics Field Guide · <span>Diffusion Policy</span></p>
+          <h3 id="diffusion-guide-title">Diffusion Policy,<br>step by step.</h3>
+          <p>See how a robot turns camera images and fingertip positions into a planned push. This interactive guide starts from one recorded demonstration, then follows how the model learns from noise, generates a plan, and decides when to look again.</p>
+          <ul class="guide-formats" aria-label="Learning formats"><li>Interactive sampler</li><li>Worked examples</li><li>Python notebook</li></ul>
+          <div class="guide-actions">
+            <a class="button lime" href="guides/">Start with Diffusion Policy</a>
+            <a class="text-link" href="guides/activities.html#horizons">Run the replanning experiment</a>
+          </div>
+        </div>
+        <div class="guide-path">
+          <div><h4>Start with the idea</h4><p>Watch scattered dots become a push, then learn to read positions and demonstrations.</p></div>
+          <div><h4>Look inside the model</h4><p>Calculate one training loss and see how the camera changes a plan that starts from the same noise.</p></div>
+          <div><h4>Run the experiments</h4><p>Predict a real robot’s next move, draw your own demonstrations, and test when the robot should look again.</p></div>
+        </div>
+      </article>
       <article class="guide-feature" aria-labelledby="flow-guide-title">
         <div class="guide-copy">
-          <p class="eyebrow">Robotics Field Guide</p>
+          <p class="eyebrow">Robotics Field Guide · <span>Flow Matching</span></p>
           <h3 id="flow-guide-title">Flow matching,<br>step by step.</h3>
           <p>Follow a robot’s action plan from random noise to a coordinated push. This interactive guide connects training targets and learned velocities with solver steps, controller execution, and replanning.</p>
           <ul class="guide-formats" aria-label="Learning formats"><li>Visual walkthroughs</li><li>Worked examples</li><li>Python notebook</li></ul>
@@ -104,7 +121,6 @@
           <div><h4>Test your understanding</h4><p>Compare solver settings and policy checkpoints through interactive experiments and a hands-on notebook.</p></div>
         </div>
       </article>
-      <p>In the companion <a class="inline-link" href="guides/">Diffusion Policy guide</a>, turn noise into a push and compare what happens when the robot takes four or eight moves before planning again.</p>
     </section>
 
     <section class="section wrap about-section" id="about" aria-labelledby="about-title">
