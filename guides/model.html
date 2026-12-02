@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#191c1b"><meta name="description" content="Work through one Diffusion Policy training sample, calculate its noise prediction loss, and trace the model’s eight executable actions.">
   <title>Inside the model · Diffusion Policy Field Guide</title>
-  <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css"><script defer src="./model.js"></script>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css?v=policy-steps-1"><script defer src="./model.js?v=policy-steps-1"></script>
   <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
@@ -136,49 +136,70 @@ execute(commands[1:9])   # slots 1 through 8</code></pre>
       <figure class="policy-trace" id="policy-comparison" aria-labelledby="bc-caption">
         <figcaption id="bc-caption">Follow one observation through each policy</figcaption>
         <fieldset>
-          <legend class="sr-only">Choose which policy paths to trace</legend>
+          <legend class="sr-only">Choose a policy walkthrough</legend>
           <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-training" checked>
           <label for="trace-training">During training</label>
           <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-execution">
           <label for="trace-execution">During a rollout</label>
-          <div class="trace-lanes">
+
+          <div class="trace-controls" hidden>
+            <div class="trace-position">
+              <label for="trace-step" class="sr-only">Walkthrough step</label>
+              <span id="trace-count" class="trace-count"></span>
+              <strong id="trace-stage" role="status"></strong>
+            </div>
+            <input id="trace-step" type="range" min="1" max="5" step="1" value="1" aria-controls="trace-lanes">
+            <div class="trace-actions">
+              <button id="trace-play" type="button">Play steps</button>
+              <button id="trace-compare" type="button">Compare targets</button>
+            </div>
+          </div>
+
+          <div class="trace-lanes" id="trace-lanes">
             <div class="trace-lane driving-lane" role="group" aria-labelledby="drive-lane-title">
               <div class="trace-heading">
-                <svg viewBox="0 0 150 55" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="1" y="1" width="148" height="53" rx="5"/>
-                  <path d="M2 26h146M18 53c18-12 35-20 59-26s31-10 31-15M130 53c-5-12-22-20-22-26s12-9 14-15"/>
-                  <path d="M72 49c3-12 11-16 21-22s19-9 21-14" stroke-dasharray="7 4" stroke="#ffb285"/>
-                </svg>
                 <h3 id="drive-lane-title">Driving policy</h3>
+                <svg viewBox="0 0 150 55" width="84" height="31" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="1.5" y="1.5" width="147" height="52" rx="5"/>
+                  <path d="M2 26h146M18 53c18-12 35-20 59-26s31-10 31-15M130 53c-5-12-22-20-22-26s12-9 14-15"/>
+                  <path d="M72 49c3-12 11-16 21-22s19-9 21-14" stroke-dasharray="7 4"/>
+                </svg>
               </div>
-              <div class="trace-node"><span>Observation</span><strong>A bend ahead</strong>A 128 × 128 dashcam frame shows the road as the vehicle enters the bend.</div>
-              <div class="trace-node"><span>Representation</span><strong>Frozen encoder</strong>256 image features plus estimated position and heading give the policy 259 input values.</div>
-              <div class="trace-node training-node"><span>Model prediction</span><strong>Driving command</strong>The policy head guesses a velocity command from the frame’s features.
-                <div class="trace-target"><span>Expert action target</span>The velocity command the expert issued at that instant.</div>
+              <div class="trace-node" data-stage="observe"><h4>A bend ahead</h4><p>One 128 × 128 dashcam frame shows the road as the vehicle enters the turn.</p></div>
+              <div class="trace-node" data-stage="encode"><h4>Read the road</h4><p>The frozen encoder turns the frame into 256 features. The estimated position and heading add three values. The policy head receives all 259.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="predict"><h4>Predict a driving command</h4><p>The policy head uses those features to predict the velocity command a driver would give on this bend.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="compare">
+                <h4>Command against command</h4><p>For one normalized command coordinate, compare the policy’s guess with the command the expert issued at this frame.</p>
+                <dl class="trace-values"><div><dt>Prediction</dt><dd>+0.10</dd></div><div><dt>Expert target</dt><dd>+0.30</dd></div></dl>
+                <p class="trace-math">Squared error = (0.10 − 0.30)² = <b>0.04</b></p>
               </div>
-              <div class="trace-node training-node update-node"><span>What gets trained?</span><strong>The policy head</strong>The command error updates the roughly 108,000 weights in the multilayer perceptron (MLP). The encoder stays frozen.</div>
-              <div class="trace-node rollout-node"><span>Prediction</span><strong>One driving command</strong>The trained head reads the features and predicts the vehicle’s velocity command.</div>
-              <div class="trace-node rollout-node"><span>Execution</span><strong>Drive and observe again</strong>Apply the command. The next frame shows where the vehicle actually went.</div>
+              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the policy head</h4><p>The error adjusts the roughly 108,000 weights of the small multilayer perceptron. The encoder’s weights stay fixed.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="generate"><h4>Generate one command</h4><p>The trained head maps the features from this frame directly to a vehicle velocity command.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="execute"><h4>Drive and observe again</h4><p>The vehicle applies the command. The next dashcam frame shows where it went as it rounded the bend.</p></div>
             </div>
             <div class="trace-lane newton-lane" role="group" aria-labelledby="newton-lane-title">
               <div class="trace-heading">
-                <svg viewBox="0 0 150 55" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="1" y="1" width="148" height="53" rx="5"/>
-                  <path d="M11 46h128M69 2v10h14V2M76 12v5M63 31v-9l7-5h12l7 5v9"/>
-                  <path d="m65 35 11-6 11 6-11 6z m0 0v10l11 6 11-6V35m-11 6v10" stroke="#a4dac8"/>
-                </svg>
                 <h3 id="newton-lane-title">Newton π₀</h3>
+                <svg viewBox="0 0 150 55" width="84" height="31" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="1.5" y="1.5" width="147" height="52" rx="5"/>
+                  <path d="M11 46h128M69 2v10h14V2M76 12v5M63 31v-9l7-5h12l7 5v9"/>
+                  <path d="m65 35 11-6 11 6-11 6z m0 0v10l11 6 11-6V35m-11 6v10"/>
+                </svg>
               </div>
-              <div class="trace-node"><span>Observation</span><strong>A cube at grasp time</strong>The wrist and overview cameras show the grasp. The robot also records its pose and gripper state.</div>
-              <div class="trace-node"><span>Representation</span><strong>Pretrained π₀</strong>Image features and robot state give the action model context for this grasp.</div>
-              <div class="trace-node training-node"><span>Model prediction</span><strong>Flow velocity</strong>Given the scene, a noisy command chunk and its noise level, π₀ predicts how the draft chunk changes.
-                <div class="trace-target"><span>Expert action target</span>The issued arm and gripper commands. For a close command the target was <b>0.000 m</b>. The later <b>0.021 m</b> reading was the achieved opening.</div>
+              <div class="trace-node" data-stage="observe"><h4>A cube at grasp time</h4><p>The wrist and overview cameras show the same grasp from two angles. The robot also measures its pose and gripper opening.</p></div>
+              <div class="trace-node" data-stage="encode"><h4>Locate the grasp</h4><p>Pretrained π₀ combines the images with the robot state. That context stays available as the model works on a sequence of commands.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="predict"><h4>Predict how a draft changes</h4><p>Training mixes the expert’s arm and gripper commands with noise. Given that draft, the noise level and the grasp context, π₀ predicts a flow velocity for each coordinate.</p></div>
+              <div class="trace-node" data-mode="training" data-stage="compare">
+                <h4>Flow against flow</h4><p>For one normalized arm coordinate, let the expert command be −0.50 and the sampled noise be +0.50. The target is noise minus command.</p>
+                <dl class="trace-values"><div><dt>Predicted flow</dt><dd>+0.80</dd></div><div><dt>Target flow</dt><dd>+1.00</dd></div></dl>
+                <p class="trace-math">Squared error = (0.80 − 1.00)² = <b>0.04</b></p>
               </div>
-              <div class="trace-node training-node update-node"><span>What gets trained?</span><strong>π₀ with LoRA adapters</strong>The sampled noise and expert chunk define the target flow velocity. Its prediction error trains low-rank adapters while their base weights stay fixed.</div>
-              <div class="trace-node rollout-node"><span>Prediction</span><strong>A chunk of commands</strong>Start with noise. The learned flow repeatedly revises it into a sequence of arm and gripper commands.</div>
-              <div class="trace-node rollout-node"><span>Execution</span><strong>Grasp and observe again</strong>The controller follows the policy’s arm and gripper commands. The two cameras and robot state provide the next observation.</div>
+              <div class="trace-node" data-mode="training" data-stage="update"><h4>Train the LoRA adapters</h4><p>The flow error adjusts small sets of added weights called adapters. Their pretrained base weights stay fixed.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="generate"><h4>Generate a command sequence</h4><p>Starting from noise, π₀ repeatedly uses its predicted flow to revise a draft into arm and gripper commands for this grasp.</p></div>
+              <div class="trace-node" data-mode="rollout" data-stage="execute"><h4>Grasp and observe again</h4><p>The controller follows the commands. New camera images and gripper readings show how the grasp actually went.</p></div>
             </div>
           </div>
+          <p class="trace-note" data-stage="compare" data-mode="training"><strong>Reading the numbers.</strong> The two calculations use illustrative values. In the Newton recording, the expert issued a <b>0.000 m</b> close command. The later <b>0.021 m</b> reading was the achieved opening. The issued command belongs in the sequence used to build the flow target. <a href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#action-labels">See the recorded gripper example</a>.</p>
         </fieldset>
       </figure>
       <details class="method-note"><summary>How does a gripper command become a flow target?</summary>
