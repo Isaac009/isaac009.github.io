@@ -130,18 +130,61 @@ execute(commands[1:9])   # slots 1 through 8</code></pre>
     <section id="frozen-features" aria-labelledby="frozen-title">
       <p class="eyebrow chapter-label">Behavior cloning</p>
       <h2 id="frozen-title">Keep the encoder. Teach a new policy.</h2>
-      <p>A driving instructor sees a bend and turns the wheel. A demonstration pairs the frame the instructor saw with the steering command they gave at that moment. <strong>Behavior cloning</strong> uses pairs like this to learn which action to take from an observation.</p>
+      <p>A driver sees a bend and commands the vehicle to turn. A demonstration pairs the dashcam frame with the command the driver gave at that moment. <strong>Behavior cloning</strong> uses pairs like this to learn which action to take from an observation.</p>
       <p>A <strong>world model</strong> learns how observations change as an agent acts. Its encoder turns an image into a short list of numbers called a <strong>latent vector</strong>. Once the encoder has been trained, we can freeze its weights and reuse those features to teach a small policy. A different image can still produce different features.</p>
 
-      <figure class="bc-path" aria-labelledby="bc-caption">
-        <figcaption id="bc-caption">Follow one dashcam frame through the driving example</figcaption>
-        <ol>
-          <li><strong>Observe</strong><span>A 128 × 128 image records the scene at the moment of the command.</span></li>
-          <li><strong>Encode · frozen</strong><span>The encoder returns 256 features. A pretrained pose head estimates ground position (x, z) and heading. Add those three values to give the policy 259 numbers.</span></li>
-          <li><strong>Predict · trainable</strong><span>A small multilayer perceptron (MLP), the policy head, maps those numbers to a driving action. This example uses roughly 108,000 policy parameters.</span></li>
-          <li><strong>Compare · training only</strong><span>Compare the prediction with the expert command. The action error updates the policy head. The encoder keeps its weights.</span></li>
-        </ol>
+      <figure class="policy-trace" id="policy-comparison" aria-labelledby="bc-caption">
+        <figcaption id="bc-caption">Follow one observation through each policy</figcaption>
+        <fieldset>
+          <legend class="sr-only">Choose which policy paths to trace</legend>
+          <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-training" checked>
+          <label for="trace-training">During training</label>
+          <input class="sr-only trace-switch" type="radio" name="policy-phase" id="trace-execution">
+          <label for="trace-execution">During a rollout</label>
+          <div class="trace-lanes">
+            <div class="trace-lane driving-lane" role="group" aria-labelledby="drive-lane-title">
+              <div class="trace-heading">
+                <svg viewBox="0 0 150 55" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="1" y="1" width="148" height="53" rx="5"/>
+                  <path d="M2 26h146M18 53c18-12 35-20 59-26s31-10 31-15M130 53c-5-12-22-20-22-26s12-9 14-15"/>
+                  <path d="M72 49c3-12 11-16 21-22s19-9 21-14" stroke-dasharray="7 4" stroke="#ffb285"/>
+                </svg>
+                <h3 id="drive-lane-title">Driving policy</h3>
+              </div>
+              <div class="trace-node"><span>Observation</span><strong>A bend ahead</strong>A 128 × 128 dashcam frame shows the road as the vehicle enters the bend.</div>
+              <div class="trace-node"><span>Representation</span><strong>Frozen encoder</strong>256 image features plus estimated position and heading give the policy 259 input values.</div>
+              <div class="trace-node training-node"><span>Model prediction</span><strong>Driving command</strong>The policy head guesses a velocity command from the frame’s features.
+                <div class="trace-target"><span>Expert action target</span>The velocity command the expert issued at that instant.</div>
+              </div>
+              <div class="trace-node training-node update-node"><span>What gets trained?</span><strong>The policy head</strong>The command error updates the roughly 108,000 weights in the multilayer perceptron (MLP). The encoder stays frozen.</div>
+              <div class="trace-node rollout-node"><span>Prediction</span><strong>One driving command</strong>The trained head reads the features and predicts the vehicle’s velocity command.</div>
+              <div class="trace-node rollout-node"><span>Execution</span><strong>Drive and observe again</strong>Apply the command. The next frame shows where the vehicle actually went.</div>
+            </div>
+            <div class="trace-lane newton-lane" role="group" aria-labelledby="newton-lane-title">
+              <div class="trace-heading">
+                <svg viewBox="0 0 150 55" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="1" y="1" width="148" height="53" rx="5"/>
+                  <path d="M11 46h128M69 2v10h14V2M76 12v5M63 31v-9l7-5h12l7 5v9"/>
+                  <path d="m65 35 11-6 11 6-11 6z m0 0v10l11 6 11-6V35m-11 6v10" stroke="#a4dac8"/>
+                </svg>
+                <h3 id="newton-lane-title">Newton π₀</h3>
+              </div>
+              <div class="trace-node"><span>Observation</span><strong>A cube at grasp time</strong>The wrist and overview cameras show the grasp. The robot also records its pose and gripper state.</div>
+              <div class="trace-node"><span>Representation</span><strong>Pretrained π₀</strong>Image features and robot state give the action model context for this grasp.</div>
+              <div class="trace-node training-node"><span>Model prediction</span><strong>Flow velocity</strong>Given the scene, a noisy command chunk and its noise level, π₀ predicts how the draft chunk changes.
+                <div class="trace-target"><span>Expert action target</span>The issued arm and gripper commands. For a close command the target was <b>0.000 m</b>. The later <b>0.021 m</b> reading was the achieved opening.</div>
+              </div>
+              <div class="trace-node training-node update-node"><span>What gets trained?</span><strong>π₀ with LoRA adapters</strong>The sampled noise and expert chunk define the target flow velocity. Its prediction error trains low-rank adapters while their base weights stay fixed.</div>
+              <div class="trace-node rollout-node"><span>Prediction</span><strong>A chunk of commands</strong>Start with noise. The learned flow repeatedly revises it into a sequence of arm and gripper commands.</div>
+              <div class="trace-node rollout-node"><span>Execution</span><strong>Grasp and observe again</strong>The controller follows the policy’s arm and gripper commands. The two cameras and robot state provide the next observation.</div>
+            </div>
+          </div>
+        </fieldset>
       </figure>
+      <details class="method-note"><summary>How does a gripper command become a flow target?</summary>
+        <p>Let <var>a</var> be the expert command chunk after preprocessing and <var>ε</var> a noise sample of the same shape. OpenPI constructs the mixture <code>(1 − t)a + tε</code>. Its slope as <var>t</var> increases is <code>ε − a</code>. Training compares π₀’s predicted velocity with that slope. During a rollout the solver runs from noise toward an action by stepping <var>t</var> downward. Here, velocity describes how the draft plan changes with flow time.</p>
+        <p class="source-line"><a href="https://github.com/Physical-Intelligence/openpi/blob/554657524f65b2fb8bd8e7888937b792200fc46d/src/openpi/models/pi0.py">OpenPI training loss and action sampler</a> · <a href="https://isaac009.github.io/RL-VLA-WAM-Robot_learning-PhysicalAI/newton-pi0-postmortem/#action-labels">Newton’s gripper command and measurement</a>.</p>
+      </details>
       <p>The world model also has a dynamics model that predicts the next latent state from a state and action, and a decoder that reconstructs an image. For this policy, the encoder and pose estimate supply the inputs directly. A frozen representation saves training work, but the head can only use clues preserved in its inputs. At driving time, the policy issues its command and reads the next frame. <a class="text-link" href="https://session4-vla.vercel.app/#pipeline">Driving example and architecture diagram</a></p>
 
       <div class="bc-lab" aria-labelledby="bc-lab-title" role="group">
