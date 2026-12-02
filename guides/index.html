@@ -153,7 +153,8 @@
   <div class="act-grid"><div><p class="eyebrow chapter-label">04 <span></span> Acting and replanning</p>
     <h2>Move a little.<br>Look again.</h2>
     <p>The robot carries out the first few actions, takes a fresh look and generates another sequence. If the block slips during a push, its new position can guide the next plan.</p>
-    <p>Engineers call this <strong>receding-horizon control</strong>. Looking several moves ahead helps the actions fit together. Pausing to observe gives the robot a chance to correct its course.</p></div>
+    <p>Engineers call this <strong>receding-horizon control</strong>. Looking several moves ahead helps the actions fit together. Pausing to observe gives the robot a chance to correct its course.</p>
+    <p>How could the robot learn when to look again? <a class="text-link" href="./flow-matching.html#rl-with-both-policies">Follow the reward through a diffusion or flow policy.</a></p></div>
     <figure class="horizon"><div class="plot-heading"><span class="eyebrow">One example plan</span></div><div class="timeline" aria-label="Eight planned actions. The first three are carried out."><b>1</b><b>2</b><b>3</b><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div class="timeline-key"><span><i></i>Execute now</span><span><i></i>Planned ahead</span></div><figcaption>Here the robot plans eight moves and takes three. It then observes again and replaces the five unused moves with a fresh plan.</figcaption></figure>
   </div>
   <section class="replan-section" id="experiment" aria-labelledby="experiment-title">

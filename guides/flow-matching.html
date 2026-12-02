@@ -92,6 +92,7 @@
       <div>
         <p class="eyebrow">Experiment</p>
         <a href="#notebook">Run the notebook</a>
+        <a href="#rl-with-both-policies">Connect RL to both policies</a>
         <a href="#reinforcement-learning">Learn when to replan</a>
         <a href="#planning-cost">Put a price on planning</a>
       </div>
@@ -355,9 +356,20 @@
           </figure>
         </details>
       </section>
+      <section id="rl-with-both-policies" aria-labelledby="rl-policies-title">
+        <p class="eyebrow chapter-label">Diffusion Policy and Flow Matching</p>
+        <h2 id="rl-policies-title">What can a robot learn from a reward?</h2>
+        <p>In both guides, the robot first learns to imitate expert pushes. Now imagine two pushes from the same pose. Both reach the block, but only one turns the T toward its goal. A <strong>reward</strong> gives the learner feedback about what happened. Reinforcement learning (RL) uses that feedback to favor decisions that earn more reward over time.</p>
+        <h3>Learn when to ask for a new plan</h3>
+        <p>Keep the trained policy fixed. Whether diffusion or flow matching produced its 16 commands, a second learner can choose how many to send. Suppose it sends four and overlap rises from 10% to 16%. That choice earns six percentage points. Over many trials, the learner can estimate when taking four or eight moves leads to more overlap by the end.</p>
+        <p>The diffusion activity gives each robot a fixed horizon for the whole trial. The flow notebook trains the four-or-eight rule in simulation. To test the same idea with diffusion, train a fresh rule on diffusion rollouts, then compare it with both fixed horizons on the same unseen poses. <a class="text-link" href="./activities.html#horizon-summary">Compare the fixed diffusion runs</a> · <a class="text-link" href="#reinforcement-learning">Inspect a learned flow decision</a></p>
+        <h3>Learn which action to take</h3>
+        <p><strong>Diffusion Policy.</strong> In DPPO, a pretrained diffusion policy tries actions in the environment. If a rollout earns more reward than expected, training makes the denoising choices that produced its actions more likely. Updating the denoiser changes the plans it can generate on the next trial. <a class="text-link" href="https://diffusion-ppo.github.io/">Diffusion Policy Policy Optimization</a></p>
+        <p><strong>Flow Matching.</strong> In Flow Q-Learning, the flow model learns to imitate actions in a dataset. A <strong>critic</strong> uses recorded actions, rewards and next states to estimate how much future reward an action will earn. A separate policy learns to produce an action in one step, balancing the critic’s score with staying close to the flow model’s example. This one-step policy supplies the deployed action. <a class="text-link" href="https://seohong.me/projects/fql/">Flow Q-Learning</a></p>
+      </section>
       <section id="reinforcement-learning"><p class="eyebrow chapter-label">Reinforcement learning</p>
         <h2>Can the robot learn when to look again?</h2>
-        <p>The flow model learned from human pushes. Keep that model fixed and give a second learner one decision. Should the robot send <strong>four or eight moves</strong> from the current plan before observing the table again?</p>
+        <p>The flow model learned from human pushes. Keep that model fixed and give a second learner one decision. Should the robot send <strong>four or eight moves</strong> from the current plan before observing the table again? <a class="text-link" href="#rl-with-both-policies">See where reward enters each policy.</a></p>
         <ol class="teaching-steps">
           <li><strong>Read the state.</strong> Did the last move touch the block? Does the block overlap the goal? Are at most 48 moves left? Those three yes-or-no answers select a row in a small table.</li>
           <li><strong>Try an action and get a reward.</strong> Send four or eight commands and measure the change in block overlap. A rise from 10% to 16% earns +6 points. A drop costs points. Overlap is the area shared by the block and goal divided by the area covered by either.</li>
