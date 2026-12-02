@@ -7,7 +7,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Robotics Field Guide">
   <meta property="og:title" content="Inside the model · Diffusion Policy Field Guide">
-  <meta property="og:description" content="Work through one Diffusion Policy training sample, calculate its noise prediction loss, see how camera observations condition the U-Net, and trace the model’s eight executable actions.">
+  <meta property="og:description" content="Work through one Diffusion Policy training sample, compare two scenes with identical starting noise, and follow the commands from camera frame to controller.">
   <meta property="og:url" content="https://isaac009.github.io/guides/model.html">
   <meta property="og:image" content="https://isaac009.github.io/guides/og-model.png">
   <meta property="og:image:type" content="image/png">
@@ -19,7 +19,7 @@
   <title>Inside the model · Diffusion Policy Field Guide</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./labs.css?v=policy-steps-1"><script defer src="./model.js?v=network-2"></script>
   <link rel="stylesheet" href="./model-network.css">
-  <link rel="stylesheet" href="./scene-conditioning.css?v=paired-1"><script defer src="./scene-conditioning.js?v=paired-1"></script>
+  <link rel="stylesheet" href="./scene-conditioning.css?v=paired-1"><script defer src="./scene-conditioning.js?v=paired-2"></script>
   <script defer src="./navigation.js"></script>
 </head>
 <body id="top">
@@ -220,6 +220,7 @@
     <details class="method-note"><summary>Which encoder do these dimensions describe?</summary>
       <p>This diagram pairs the repository’s general image U-Net workspace with the Push-T image task. That combination crops 96 × 96 frames to 76 × 76 during training, uses GroupNorm, and keeps ResNet-18’s global average pooling. Averaging each feature map gives one number per channel. <a class="text-link" href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/diffusion_policy/config/train_diffusion_unet_image_workspace.yaml">Workspace settings</a> · <a class="text-link" href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/diffusion_policy/model/vision/model_getter.py">ResNet construction</a>.</p>
       <p>The paper describes spatial-softmax pooling, which preserves information about where a feature responded. Its simulated Push-T CNN uses an 84 × 84 crop, also specified in the separate released Push-T recipe that selects the robomimic encoder. Use the recipe for the experiment you want to reproduce. <a class="text-link" href="https://arxiv.org/html/2303.04137v4#S3.SS2">Paper’s visual encoder</a> · <a class="text-link" href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/image_pusht_diffusion_policy_cnn.yaml">Released Push-T CNN recipe</a>.</p>
+      <p>Both linked configurations use FiLM, as shown in the diagram. For the image-based Push-T score in Table II, the authors conditioned the CNN through observation inpainting. FiLM performed better on every other task in their comparison. <a class="text-link" href="https://arxiv.org/html/2303.04137v4#A1.SS4">Appendix A-D</a>.</p>
     </details>
     <details class="method-note"><summary>What does the transformer variant change?</summary><p>It treats action positions as tokens. Attention mixes information across the sequence under a causal mask, and cross-attention lets each position use observation features. The authors explored it for tasks with rapid changes in velocity, where a convolutional model could smooth away a sharp change. They also report greater sensitivity to tuning. <a class="text-link" href="https://arxiv.org/html/2303.04137v4#S3.SS1">Architecture comparison in the paper</a></p></details>
     </section>

@@ -108,7 +108,7 @@
       executionPath.setAttribute("points", step === 0 ? "" : points.slice(1, LAST_COMMAND + 1).join(" "));
       executionPath.style.opacity = String(cleanWeight);
       moveMark(ring, projected[LAST_COMMAND]);
-      probe.textContent = "(" + plan[LAST_COMMAND].map(value => value.toFixed(2)).join(", ") + ")";
+      probe.textContent = "(" + plan[LAST_COMMAND].map(value => value.toFixed(2).replace("-", "−")).join(", ") + ")";
       return plan;
     };
   }
