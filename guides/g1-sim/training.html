@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Train a G1 walking policy from scratch with MuJoCo Playground and PPO: the task, the fifteen-term reward, randomization, the asymmetric actor-critic, and a full 200M-step run you can explore.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Train your own · G1 in Simulation">
+  <meta property="og:description" content="Train a G1 walking policy from scratch with MuJoCo Playground and PPO: the task, the fifteen-term reward, randomization, the asymmetric actor-critic, and a full 200M-step run you can explore.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/training.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/trained-fast.webp">
+  <title>Train your own · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./training.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#task">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="#top" aria-current="page">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 4 · Train your own</p>
+    <h1>Train a<br>walker<span>.</span></h1>
+    <p class="hero-lead">Thousands of simulated G1s fall over, get a score, and try again, all at once on one GPU. After about two hours of this, one network walks. Learn what the task asks for, how the score is built, and what a full run looks like from the inside.</p>
+    <div class="hero-actions"><a class="primary" href="#curve">Explore a training run</a><a class="secondary" href="#run">Start training</a></div>
+  </div>
+  <div class="signal-card" aria-label="One training run">
+    <div class="signal-caption"><span class="eyebrow">One training run</span><span>G1JoystickFlatTerrain</span></div>
+    <div class="signal-row"><strong>8,192</strong><div><b>Robots at once</b><span>Parallel simulations on one GPU.</span></div></div>
+    <div class="signal-row"><strong>202M</strong><div><b>Control steps</b><span>About 47 days of simulated walking.</span></div></div>
+    <div class="signal-row"><strong>2 h 10</strong><div><b>Minutes of training</b><span>On an RTX 5060 Ti with 8 GB, after 3 min of compiling.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 4 sections">
+    <div><p class="eyebrow">The problem</p>
+      <a href="#task">The task</a><a href="#reward">The reward</a><a href="#randomize">Randomness</a></div>
+    <div><p class="eyebrow">The learner</p>
+      <a href="#ppo">PPO in one page</a><a href="#curve">Inside a training run</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run it</a><a href="#monitor">Watch and resume</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="task"><p class="eyebrow chapter-label">The task</p>
+      <h2>Walk at the speed you’re told.</h2>
+      <p>The training task is MuJoCo Playground’s <code>G1JoystickFlatTerrain</code>. It is the same loop as lesson 3, with a score attached. Each episode:</p>
+      <ol class="teaching-steps">
+        <li><strong>Start somewhere odd.</strong> The robot appears up to 0.5 m from the origin, facing any direction, with every joint angle scaled by a random factor between 0.5 and 1.5 and the body already moving at up to 0.5 m/s.</li>
+        <li><strong>Get a command.</strong> A random forward speed from −1 to 1 m/s, sideways speed from −0.5 to 0.5 m/s and turn rate from −1 to 1 rad/s. One time in ten the command is all zeros: stand still. The command changes after 10 s.</li>
+        <li><strong>Walk for up to 20 s.</strong> That is 1,000 control steps. Every 5 to 10 s, a random shove sets the pelvis moving at 0.1 to 2 m/s.</li>
+        <li><strong>Stop early on failure.</strong> The episode ends if the torso tips past horizontal, or a foot touches the other foot or shin.</li>
+      </ol>
+      <p>The model used for training has collision shapes only on the feet, which keeps the physics fast enough for thousands of copies. That is why a fallen robot in Playground sinks through the floor.</p>
+    </section>
+
+    <section id="reward"><p class="eyebrow chapter-label">The reward</p>
+      <h2>Fifteen terms, one number.</h2>
+      <p>Each control step, the task measures fifteen things, multiplies each by a scale, adds them up and multiplies by the step length, 0.02 s. The episode’s reward is the sum over all its steps. Positive terms are what you want more of. Negative terms are costs.</p>
+      <div class="g1-scroll"><table><caption>The G1 walking reward in Playground v0.2.0 (<code>joystick.py</code>, <code>default_config</code>)</caption>
+        <thead><tr><th scope="col">Term</th><th scope="col" class="g1-num">Scale</th><th scope="col">Measures</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>tracking_lin_vel</code></th><td class="g1-num">+1.0</td><td>How well forward and sideways speed match the command: e<sup>−error²/0.25</sup></td></tr>
+          <tr><th scope="row"><code>tracking_ang_vel</code></th><td class="g1-num">+0.75</td><td>The same for the turn rate</td></tr>
+          <tr><th scope="row"><code>feet_phase</code></th><td class="g1-num">+1.0</td><td>Feet following the gait clock’s reference height (lesson 3): e<sup>−error/0.01</sup></td></tr>
+          <tr><th scope="row"><code>feet_air_time</code></th><td class="g1-num">+2.0</td><td>At each landing, the foot’s time in the air minus 0.2 s, capped at 0.3 s. Steps shorter than 0.2 s cost.</td></tr>
+          <tr><th scope="row"><code>termination</code></th><td class="g1-num">−100</td><td>Ending the episode early</td></tr>
+          <tr><th scope="row"><code>orientation</code></th><td class="g1-num">−2.0</td><td>Torso tilt away from upright (with a 4° forward lean allowed)</td></tr>
+          <tr><th scope="row"><code>stand_still</code></th><td class="g1-num">−1.0</td><td>Joints away from the default pose, only when the command is zero</td></tr>
+          <tr><th scope="row"><code>dof_pos_limits</code></th><td class="g1-num">−1.0</td><td>Joints beyond 95% of their range</td></tr>
+          <tr><th scope="row"><code>feet_slip</code></th><td class="g1-num">−0.25</td><td>Pelvis speed times the number of feet on the ground, a stand-in for sliding feet</td></tr>
+          <tr><th scope="row"><code>joint_deviation_hip</code></th><td class="g1-num">−0.25</td><td>Hip roll and yaw away from default (roll is not counted while the command steps left)</td></tr>
+          <tr><th scope="row"><code>ang_vel_xy</code></th><td class="g1-num">−0.15</td><td>Torso rocking: roll and pitch rates</td></tr>
+          <tr><th scope="row"><code>joint_deviation_knee</code></th><td class="g1-num">−0.1</td><td>Knees away from default</td></tr>
+          <tr><th scope="row"><code>pose</code></th><td class="g1-num">−0.1</td><td>All joints away from default, squared</td></tr>
+          <tr><th scope="row"><code>collision</code></th><td class="g1-num">−0.1</td><td>A hand touching its thigh</td></tr>
+          <tr><th scope="row"><code>contact_force</code></th><td class="g1-num">−0.01</td><td>Foot forces above 500 N, roughly 1.5 × body weight</td></tr>
+        </tbody></table></div>
+      <p>Two numbers set the scale of the problem. A perfect step earns at most 1.0 + 0.75 + 1.0 = 2.75 from the three tracking terms, or 2.75 × 0.02 = 0.055 per step and 55 over a full 20 s episode. Falling costs 100 × 0.02 = 2.0, about the reward of 36 good steps. So a fall hurts, but walking well for longer pays more.</p>
+      <details class="method-note"><summary>Why <code>exp(−error²/σ)</code> for tracking?</summary><p>It gives 1 for a perfect match and decays smoothly, so every improvement earns something and nothing explodes. The width σ = 0.25 (in m²/s² or rad²/s²) decides how forgiving it is. Walking 0.2 m/s slower than asked still earns e<sup>−0.04/0.25</sup> = 85% of the reward. Lesson 5 shows what this forgiveness does to the trained policy.</p></details>
+    </section>
+
+    <section id="randomize"><p class="eyebrow chapter-label">Randomness</p>
+      <h2>Noise on purpose.</h2>
+      <p>A policy that only ever sees one perfect world learns tricks that fail anywhere else. The task adds randomness in three places:</p>
+      <ul>
+        <li><strong>Starts and commands</strong>, described above, so it can’t memorize one route.</li>
+        <li><strong>Sensor noise</strong> on every observation: up to ±0.03 rad on joint angles, ±1.5 rad/s on joint velocities, ±0.2 rad/s on the gyroscope, ±0.1 m/s on velocity, ±0.05 on gravity.</li>
+        <li><strong>Pushes</strong> every 5 to 10 s.</li>
+      </ul>
+      <p>A fourth kind is available but was off for the run on this page: <code>--domain_randomization</code> changes the physics for each robot. Floor friction is drawn from 0.4 to 1.0, link masses are scaled by 0.9 to 1.1, the torso gets up to ±1 kg, and joint friction, motor inertia and joint zero positions are jittered. That matters most for a real robot, whose masses and friction never match the model exactly. Exercise 4 turns it on.</p>
+    </section>
+
+    <section id="ppo"><p class="eyebrow chapter-label">The learner</p>
+      <h2>PPO in one page.</h2>
+      <p>Proximal Policy Optimization (PPO) repeats two phases:</p>
+      <ol class="teaching-steps">
+        <li><strong>Collect.</strong> All 8,192 robots run the current policy for 20 control steps, with a little random noise on each action to explore. That is 163,840 steps of experience.</li>
+        <li><strong>Improve.</strong> A second network, the <em>critic</em>, estimates how much future reward each state is worth. Comparing actual rewards with that estimate tells which actions did better than expected. The policy is nudged toward those actions, 32 small batches at a time, 4 passes over the data. A clip of 0.2 stops any single update from changing the policy too much.</li>
+      </ol>
+      <p>One round of collecting and improving takes about 6 s on this course’s GPU, and a full run repeats it about 1,235 times. Future rewards are discounted by 0.97 per step, so the critic looks about 33 steps, two-thirds of a second, ahead.</p>
+      <h3>Two networks, two views</h3>
+      <p>The policy, also called the <em>actor</em>, sees the 103 noisy inputs from lesson 3, because that is all a robot would have. The critic is only needed during training, so it may cheat. It sees 216 inputs: the 103, plus noise-free copies of the sensors, an accelerometer, the pelvis height, the motor forces, which feet are touching the ground, foot velocities and time in the air. This is an <strong>asymmetric actor-critic</strong>. Better value estimates make better updates, and the deployed policy never needs the extra information.</p>
+      <div class="g1-scroll"><table><caption>PPO settings for this run (Playground’s G1 defaults)</caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col" class="g1-num">Value</th><th scope="col">Meaning</th></tr></thead>
+        <tbody><tr><th scope="row"><code>num_envs</code></th><td class="g1-num">8,192</td><td>Robots simulated in parallel</td></tr>
+          <tr><th scope="row"><code>unroll_length</code></th><td class="g1-num">20</td><td>Steps each robot runs before an update</td></tr>
+          <tr><th scope="row"><code>num_minibatches</code> × <code>batch_size</code></th><td class="g1-num">32 × 256</td><td>How the collected data is split for gradient steps</td></tr>
+          <tr><th scope="row"><code>num_updates_per_batch</code></th><td class="g1-num">4</td><td>Passes over each batch of data</td></tr>
+          <tr><th scope="row"><code>discounting</code></th><td class="g1-num">0.97</td><td>How much future reward counts</td></tr>
+          <tr><th scope="row"><code>learning_rate</code></th><td class="g1-num">3 × 10<sup>−4</sup></td><td>Adam step size</td></tr>
+          <tr><th scope="row"><code>entropy_cost</code></th><td class="g1-num">0.005</td><td>Bonus for keeping some exploration noise</td></tr>
+          <tr><th scope="row"><code>clipping_epsilon</code></th><td class="g1-num">0.2</td><td>Limit on how far one update can move the policy</td></tr>
+          <tr><th scope="row">Hidden layers</th><td class="g1-num">512, 256, 128</td><td>For both actor and critic</td></tr>
+          <tr><th scope="row"><code>num_evals</code></th><td class="g1-num">20</td><td>Test points during the run, each saving a checkpoint</td></tr></tbody></table></div>
+    </section>
+
+    <section id="curve"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Inside a training run.</h2>
+      <p>These are the evaluation logs of a full run on this course’s machine. About every 10.6 million steps, training paused and the current policy ran 128 test episodes, with pushes and random commands. Drag through the twenty evaluations to see what the policy learned first.</p>
+      <div class="g1-lab" id="curve-lab" hidden>
+        <div class="g1-lab-title"><h3 id="cv-title">Training run</h3><span>202M steps</span></div>
+        <figure class="g1-chart">
+          <div class="g1-tools"><fieldset class="g1-choice"><legend>Plot</legend>
+            <label><input type="radio" name="cv-metric" value="reward" checked><span>Episode reward</span></label>
+            <label><input type="radio" name="cv-metric" value="length"><span>Episode length</span></label></fieldset></div>
+          <div class="g1-chart-body" id="cv-chart"></div>
+          <ul class="g1-key"><li class="s1">Mean of 128 test episodes</li><li class="s1 band">± one standard deviation</li></ul>
+        </figure>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="cv-eval">Evaluation <output id="cv-eval-value" for="cv-eval"></output></label><input id="cv-eval" type="range" min="0" max="19" step="1" value="19"></div>
+          <fieldset class="g1-choice"><legend>Reward terms</legend>
+            <label><input type="radio" name="cv-per" value="episode" checked><span>Per episode</span></label>
+            <label><input type="radio" name="cv-per" value="second"><span>Per second walked</span></label></fieldset>
+        </div>
+        <div class="g1-readout full">
+          <h4 id="cv-heading"></h4>
+          <dl><div><dt>Training time</dt><dd id="cv-time"></dd></div><div><dt>Episode reward</dt><dd id="cv-reward"></dd></div>
+            <div><dt>Episode length</dt><dd id="cv-length"></dd></div><div><dt>Episodes ended early</dt><dd id="cv-falls"></dd></div></dl>
+          <div class="g1-bars" id="cv-bars"></div>
+          <p id="cv-reading"></p>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to explore the run. The evaluation reward rose from −5.7 at the start to 2.6 at 43M steps, 10.1 at 96M, a peak of 17.0 at 170M, and 15.5 at the end. The average episode grew from 39 steps to 766 of 1,000.</p></noscript>
+      <p>Things to notice:</p>
+      <ol class="teaching-steps">
+        <li><strong>First, stop falling.</strong> For the first 21M steps the reward barely moves and episodes last about a second. Then episode length jumps, to 460 steps by 43M, while the reward is still low. Survival comes before walking.</li>
+        <li><strong>Costs grow with success.</strong> After the first evaluation, most cost terms get <em>more</em> negative, because a robot that survives longer collects more of every term. Switch to “Per second walked” to compare fairly.</li>
+        <li><strong>The last 60M steps are a plateau.</strong> The best evaluation, 17.0, came at 170M steps. The final checkpoint, 15.5, is within the noise: the spread between episodes is about ±9.</li>
+        <li><strong>Many test episodes still end early.</strong> At the end, about 47% stop before 20 s. Tests include hard starts and shoves of up to 2 m/s. On flat ground with no pushes, the policy didn’t fall in any of lesson 5’s tests.</li>
+      </ol>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run it.</h2>
+      <pre><code>./scripts/pg_train_g1.sh                               # flat ground, 200M steps
+./scripts/pg_train_g1.sh flat --num_timesteps=50000000 # a shorter run
+./scripts/pg_train_g1.sh rough                         # uneven ground</code></pre>
+      <p>Any flag of Playground’s <code>learning/train_jax_ppo.py</code> can follow the terrain. What to expect on an 8 GB RTX 5060 Ti:</p>
+      <ul>
+        <li><strong>About 3 minutes of silence first.</strong> JAX compiles the whole simulation and training step for the GPU (166 s here). Nothing is wrong.</li>
+        <li><strong>About 26,800 steps per second</strong>, so 200M steps take about 2 h 10 min. That is about 540 times faster than real time.</li>
+        <li><strong>6.3 GB of GPU memory.</strong> JAX reserves 75% of it up front. Don’t run other GPU jobs at the same time.</li>
+        <li><strong>A checkpoint at each evaluation</strong> in <code>runs/playground/&lt;run&gt;/checkpoints/</code>, and a short video, <code>rollout0.mp4</code>, at the end. Its camera doesn’t follow the robot, so use lesson 5’s <code>--record</code> instead.</li>
+      </ul>
+      <details class="method-note"><summary>Why Playground v0.2.0 and not the latest?</summary><p>Playground 1.x moved to MuJoCo Warp and PyTorch and dropped the G1 walking task. v0.2.0 is the last release that has it. The setup script installs v0.2.0 from its own lock file (JAX 0.6.2, MuJoCo 3.6.0, Brax 0.14.2), which runs on RTX 50-series cards.</p></details>
+    </section>
+
+    <section id="monitor"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Watch and resume.</h2>
+      <p>While training runs, start TensorBoard in another terminal and open <code>http://localhost:6006</code>. The curves on this page are its <code>eval/episode_reward</code> and <code>eval/avg_episode_length</code>.</p>
+      <pre><code>mujoco_playground/.venv/bin/tensorboard --logdir runs/playground</code></pre>
+      <p>You don’t have to wait for the end to see the robot. The player runs on the CPU, so it can load the newest checkpoint while the GPU keeps training:</p>
+      <pre><code>./scripts/pg_play_g1.sh --checkpoint runs/playground --vx 0.5</code></pre>
+      <p>To continue a stopped run, point the trainer at its checkpoints. It starts a new run folder from the latest one:</p>
+      <pre><code>./scripts/pg_train_g1.sh flat --load_checkpoint_path=runs/playground/&lt;run&gt;/checkpoints</code></pre>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Change the recipe.</h2>
+      <p>Change any task setting without editing code with <code>--playground_config_overrides</code>. It takes JSON with dotted names. 50M-step runs take about 35 minutes and are enough to compare.</p>
+      <ol class="teaching-steps">
+        <li><strong>Higher steps.</strong> Lesson 3 found the feet rising only 5 cm. Double the clock reward and see if they rise higher:
+          <pre><code>./scripts/pg_train_g1.sh flat --num_timesteps=50000000 \
+  --playground_config_overrides='{"reward_config.scales.feet_phase": 2.0}'</code></pre></li>
+        <li><strong>No shoves.</strong> Set <code>"push_config.enable": false</code>. Does it learn faster? Then shove it in the viewer: how does it cope?</li>
+        <li><strong>Turn better.</strong> Lesson 5 shows the policy turning at about 40% of the commanded rate. Raise <code>reward_config.scales.tracking_ang_vel</code> or narrow <code>reward_config.tracking_sigma</code>, and test with <code>--yaw 0.8</code>.</li>
+        <li><strong>Randomize the physics.</strong> Add <code>--domain_randomization</code>. Compare the final reward and the walk on rough ground.</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>The task is a score: fifteen weighted terms per step, summed over an episode of up to 20 s.</li>
+        <li>PPO collects 163,840 steps from 8,192 parallel robots, then improves the policy a little, about 1,235 times.</li>
+        <li>The critic sees privileged information during training. The policy sees only what a robot could sense.</li>
+        <li>Survival comes first, then walking, then refinement. Most of the gain came in the first 100M steps.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./walking-policy.html" rel="prev"><span>Previous</span>A walking policy</a>
+  <a href="./testing.html" rel="next"><span>Next</span>Test and go further</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

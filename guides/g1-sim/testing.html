@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Test a trained G1 walking policy: headless scorecards, top-down paths for eight commands against Playground's pretrained policy, tracking videos, what the policy gets wrong, and what a real-robot port would need.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Test and go further · G1 in Simulation">
+  <meta property="og:description" content="Test a trained G1 walking policy: headless scorecards, top-down paths for eight commands against Playground's pretrained policy, tracking videos, what the policy gets wrong, and what a real-robot port would need.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/testing.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/trained-turn.webp">
+  <title>Test and go further · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./testing.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#check">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="#top" aria-current="page">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="#paths">Compare walking paths</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 5 · Test and go further</p>
+    <h1>Does it<br>really walk<span>?</span></h1>
+    <p class="hero-lead">A rising reward curve isn’t proof. Give the trained policy eight commands, measure where it actually goes, and compare it with Playground’s pretrained policy. Then look at what it gets wrong, and at what a real robot would need.</p>
+    <div class="hero-actions"><a class="primary" href="#paths">Compare the paths</a><a class="secondary" href="#videos">Watch the videos</a></div>
+  </div>
+  <div class="signal-card" aria-label="Test results">
+    <div class="signal-caption"><span class="eyebrow">Your policy, 20 s tests</span><span>Final checkpoint</span></div>
+    <div class="signal-row"><strong>0</strong><div><b>Falls on flat ground</b><span>Seven commands, 20 s each.</span></div></div>
+    <div class="signal-row"><strong>0.49</strong><div><b>m/s for 0.5 asked</b><span>Close on speed, but the heading drifts 39°.</span></div></div>
+    <div class="signal-row"><strong>41%</strong><div><b>Of the turn rate asked</b><span>0.33 rad/s for a 0.8 rad/s command.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 5 sections">
+    <div><p class="eyebrow">Measure</p>
+      <a href="#check">Headless checks</a><a href="#paths">Where it went</a><a href="#videos">Videos</a></div>
+    <div><p class="eyebrow">Understand</p>
+      <a href="#limits">What it gets wrong</a><a href="#rough">Rough ground</a></div>
+    <div><p class="eyebrow">Go further</p>
+      <a href="#real">Toward the real robot</a><a href="#next">Next steps</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="check"><p class="eyebrow chapter-label">Measure</p>
+      <h2>A test you can repeat.</h2>
+      <p>Watching the viewer is a good start, but it’s hard to compare two policies by eye. The player has a headless mode: no window, a fixed command, a fixed duration, and a one-line scorecard at the end. Every run starts from the same pose and gives the same numbers.</p>
+      <pre><code>./scripts/pg_play_g1.sh --checkpoint runs/playground --vx 0.5 --headless 20</code></pre>
+      <pre><code>20 s: moved x=+9.05 m, y=+3.63 m (planar 9.75 m), turned +39 deg; pelvis height min 0.75 m, final 0.76 m</code></pre>
+      <p>Add <code>--record</code> to also save a video from a camera that follows the pelvis:</p>
+      <pre><code>./scripts/pg_play_g1.sh --checkpoint runs/playground --vx 0.5 --headless 15 \
+  --record runs/playground/videos/walk.mp4</code></pre>
+      <p>The paths and videos on this page come from <code>scripts/export_guide_data.py</code>, which runs these same rollouts for eight commands and both policies, and saves the pelvis position ten times a second.</p>
+    </section>
+
+    <section id="paths"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Where it went.</h2>
+      <p>Seen from above, each line is the pelvis over 20 s. The dashed line is where a perfect walker would go: the command, followed exactly. Your policy is orange. Playground’s pretrained policy, trained on the same task, is teal. Pick a command, then drag the time.</p>
+      <div class="g1-lab" id="paths-lab" hidden>
+        <div class="g1-lab-title"><h3 id="pa-title">Paths</h3><span>Top view, 20 s</span></div>
+        <div class="g1-tools">
+          <fieldset class="g1-choice" id="pa-commands"><legend>Command</legend></fieldset>
+        </div>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="pa-time">Time <output id="pa-time-value" for="pa-time"></output></label><input id="pa-time" type="range" min="0" max="200" step="1" value="200"></div>
+          <div class="g1-buttons"><button type="button" class="g1-btn" id="pa-play">Play</button></div>
+        </div>
+        <figure class="g1-paths"><svg id="pa-svg" viewBox="0 0 640 420" role="img" aria-label="Top view of the walked paths"></svg>
+          <ul class="g1-key"><li class="s1">Your policy</li><li class="s2">Pretrained policy</li><li class="s4 dash">Command, followed exactly</li></ul></figure>
+        <div class="g1-readout full">
+          <h4 id="pa-heading"></h4>
+          <div class="g1-scroll"><table class="g1-compare"><thead><tr><th scope="col"></th><th scope="col" class="g1-num">Asked</th><th scope="col" class="g1-num">Yours</th><th scope="col" class="g1-num">Pretrained</th></tr></thead>
+            <tbody id="pa-table"></tbody></table></div>
+          <p id="pa-reading"></p>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to compare the paths. Over 20 s at 0.5 m/s forward, your policy covered 9.75 m and turned 39°; the pretrained policy covered 11.8 m and turned 19°. Turning in place at 0.8 rad/s, yours turned 381° and the pretrained policy 587°, out of 917° asked.</p></noscript>
+    </section>
+
+    <section id="videos"><p class="eyebrow chapter-label">Watch</p>
+      <h2>Videos.</h2>
+      <p>Each clip is the full 20 s test, from a camera that follows the pelvis, recorded with <code>--record</code>. They load only when you press play.</p>
+      <div class="g1-videos">
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/trained-forward.webp" width="640" height="480"><source src="media/trained-forward.mp4" type="video/mp4"></video><figcaption>Your policy, forward 0.5 m/s</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/pretrained-forward.webp" width="640" height="480"><source src="media/pretrained-forward.mp4" type="video/mp4"></video><figcaption>Pretrained policy, forward 0.5 m/s</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/trained-fast.webp" width="640" height="480"><source src="media/trained-fast.mp4" type="video/mp4"></video><figcaption>Your policy, forward 1.0 m/s</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/trained-sideways.webp" width="640" height="480"><source src="media/trained-sideways.mp4" type="video/mp4"></video><figcaption>Your policy, sideways 0.4 m/s</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/trained-turn.webp" width="640" height="480"><source src="media/trained-turn.mp4" type="video/mp4"></video><figcaption>Your policy, turning 0.8 rad/s</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/trained-rough.webp" width="640" height="480"><source src="media/trained-rough.mp4" type="video/mp4"></video><figcaption>Your policy on rough ground, 0.5 m/s</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="limits"><p class="eyebrow chapter-label">Understand</p>
+      <h2>What it gets wrong, and why.</h2>
+      <p>Neither policy fell on flat ground. But the paths show three clear flaws, and the training recipe explains each one.</p>
+      <h3>1. The heading drifts</h3>
+      <p>Asked to walk straight, your policy curved 39° to the left in 20 s, and the pretrained one 19°. The command is a <em>velocity in the robot’s own frame</em>. Nothing in the task ever says “keep facing north”, so a small turn costs very little reward: walking at the right speed in a slightly wrong direction still scores well. On a real robot, a person or a navigation layer would steer it back.</p>
+      <h3>2. Sideways and turning are weak</h3>
+      <p>Asked to step sideways at 0.4 m/s, your policy managed about 0.2 m/s. That still earns <code>exp(−0.2²/0.25)</code> = 85% of the speed-tracking reward, so the incentive to do better is small. Turning is worse: 0.33 rad/s for 0.8 asked earns only <code>exp(−0.47²/0.25)</code> = 41% of the turn reward. Something pulls against it. A likely cause is the hip-deviation cost, because turning in place needs the hip yaw joints to move. You could test this by lowering <code>reward_config.scales.joint_deviation_hip</code> in a short training run.</p>
+      <h3>3. It can’t stand still</h3>
+      <p>Given a zero command, both policies kept stepping and drifted about 2.5 m in 20 s. Lesson 3 showed why: the gait clock keeps turning, and the reward for following it keeps paying while the robot moves. The <code>stand_still</code> cost only applies when the command is zero, and it competes with the clock.</p>
+      <details class="method-note"><summary>Is the pretrained policy simply better?</summary><p>It is different. It walks forward faster (11.8 m against 9.75 m) and turns more, but it walks backward at half the speed of yours (4.7 m against 9.2 m) and its stand-still test turned 90°. Training runs with different random seeds can differ this much. To claim one policy is better, test several runs of each.</p></details>
+    </section>
+
+    <section id="rough"><p class="eyebrow chapter-label">Understand</p>
+      <h2>Rough ground.</h2>
+      <p>The player can drop either policy onto Playground’s rough terrain, a height field with bumps up to 5 cm high:</p>
+      <pre><code>./scripts/pg_play_g1.sh --checkpoint runs/playground --terrain rough --vx 0.5</code></pre>
+      <p>Neither policy has ever seen uneven ground. In the 20 s test, yours fell at 19.5 s and the pretrained one at 12.3 s, after wandering off course. Choose “rough” in the lab above to see the paths. A single test like this says more about luck than skill. To walk on rough ground, train on it: <code>./scripts/pg_train_g1.sh rough</code>.</p>
+    </section>
+
+    <section id="real"><p class="eyebrow chapter-label">Go further</p>
+      <h2>Toward the real robot.</h2>
+      <p class="g1-warn"><strong>Not done in this course.</strong> Everything on this page ran in simulation. A walking policy on real hardware can fall hard and damage the robot. Test with the robot on a gantry or hoist, with someone at the emergency stop.</p>
+      <p>The policy has the same 29 joints in the same order as the G1 in lessons 1 and 2, so the next step is to run it through the SDK. The DDS simulator from lesson 1 is the place to try this first, because it uses the same messages as the robot. You would need to:</p>
+      <ol class="teaching-steps">
+        <li><strong>Build the observation from <code>LowState</code>.</strong> Gravity from the IMU quaternion, the gyroscope, joint angles and velocities from <code>motor_state</code>. The gait clock and the last action are kept by your program.</li>
+        <li><strong>Replace the velocity input.</strong> Inputs 0–2 come from a perfect sensor in simulation. A real robot must estimate them, or the policy must be retrained without them.</li>
+        <li><strong>Match the motors.</strong> Training used position actuators with stiffness 75 and joint damping 2 for most joints, 20 and 1 for ankle pitch, 2 and 0.2 for ankle roll and wrists. Send those as <code>kp</code> and <code>kd</code> in <code>LowCmd</code>, with <code>q</code> = default + 0.5 × action. The training model also differs in details such as hip roll torque limits and joint friction.</li>
+        <li><strong>Keep the timing.</strong> Run the policy at 50 Hz, and keep publishing the latest <code>LowCmd</code> at 500 Hz, as lesson 2’s controller does.</li>
+        <li><strong>Release the built-in controller.</strong> On the real G1, switch off its sport mode with <code>MotionSwitcherClient</code> before sending low-level commands, as lesson 2 explains.</li>
+      </ol>
+      <p>Training with <code>--domain_randomization</code> (lesson 4) is the usual first step before any real test, since real masses and friction never match the model.</p>
+    </section>
+
+    <section id="next"><p class="eyebrow chapter-label">Go further</p>
+      <h2>Next steps.</h2>
+      <ul>
+        <li><strong>Fix a flaw.</strong> Pick one from “What it gets wrong”, change the reward with <code>--playground_config_overrides</code>, train 50M steps, and rerun the headless test.</li>
+        <li><strong>Hold a heading.</strong> Add a turn-rate correction in the player that steers back toward a target heading, the way a joystick user would.</li>
+        <li><strong>Sim-to-sim through DDS.</strong> Port the player’s observation code to <code>rt/lowstate</code> and run the policy against the lesson 1 simulator. It is the last step before hardware.</li>
+        <li><strong>Other robots.</strong> Playground v0.2.0 has walking tasks for other humanoids too, such as <code>T1JoystickFlatTerrain</code>, <code>BerkeleyHumanoidJoystickFlatTerrain</code> and <code>H1JoystickGaitTracking</code>. Train one with <code>learning/train_jax_ppo.py --env_name=…</code>.</li>
+      </ul>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Pick the best checkpoint.</strong> The best evaluation in lesson 4 came at 170M steps, not at the end. Point <code>--checkpoint</code> at <code>checkpoints/000170393600</code> and rerun the forward and turn tests. Is it better on these tests?</li>
+        <li><strong>Speed sweep.</strong> Run the headless test at forward speeds 0.2, 0.5, 0.8 and 1.0 m/s. Plot achieved against commanded speed. Where does it stop keeping up?</li>
+        <li><strong>Explain the arc.</strong> In the lab, the “arc” command asks for 0.8 m/s while turning at 0.4 rad/s, a circle of radius 2 m. Which policy comes closer, and which flaw explains the miss?</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>Test policies with fixed, repeatable commands and numbers, not only by watching.</li>
+        <li>Each flaw traces back to the task: body-frame commands, forgiving tracking rewards and a clock that never stops.</li>
+        <li>Moving to hardware means rebuilding the observation from real sensors, matching the motor gains, and testing safely.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./training.html" rel="prev"><span>Previous</span>Train your own</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

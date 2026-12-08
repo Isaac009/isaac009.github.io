@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Control the simulated G1 exactly like the real one: DDS topics, the LowCmd and LowState messages, and the PD law that turns joint targets into torque. Tune a PD controller on the G1's elbow, then make the robot stand and wave.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Commanding the motors · G1 in Simulation">
+  <meta property="og:description" content="Control the simulated G1 exactly like the real one: DDS topics, the LowCmd and LowState messages, and the PD law that turns joint targets into torque. Tune a PD controller on the G1's elbow, then make the robot stand and wave.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/low-level.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/g1-front.webp">
+  <title>Commanding the motors · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./low-level.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#dds">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="#top" aria-current="page">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 2 · Commanding the motors</p>
+    <h1>Talk to the<br>motors<span>.</span></h1>
+    <p class="hero-lead">On the real G1 and in this simulator, you control the robot the same way. Publish a message with a target for each of the 29 motors, 500 times a second, and read back what the joints did. Learn the two messages, tune the controller that turns targets into torque, then make the robot stand up and wave.</p>
+    <div class="hero-actions"><a class="primary" href="#pd-lab">Tune a controller</a><a class="secondary" href="#run">Run the code</a></div>
+  </div>
+  <div class="signal-card" aria-label="One motor command">
+    <div class="signal-caption"><span class="eyebrow">One command message</span><span>rt/lowcmd</span></div>
+    <div class="signal-row"><strong>29</strong><div><b>Motors per message</b><span>All of them, every time, in the fixed order.</span></div></div>
+    <div class="signal-row"><strong>2</strong><div><b>Milliseconds apart</b><span>The example publishes 500 messages a second.</span></div></div>
+    <div class="signal-row"><strong>5</strong><div><b>Numbers per motor</b><span>Target angle and velocity, extra torque, two gains.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 2 sections">
+    <div><p class="eyebrow">Messages</p>
+      <a href="#dds">Publish and subscribe</a><a href="#lowcmd">The motor command</a><a href="#lowstate">The robot’s state</a></div>
+    <div><p class="eyebrow">Control</p>
+      <a href="#pd">From target to torque</a><a href="#pd-lab">Tune a PD controller</a><a href="#example">Stand up, then wave</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#real">Simulator versus robot</a><a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="dds"><p class="eyebrow chapter-label">Messaging</p>
+      <h2>Publish and subscribe.</h2>
+      <p>The G1’s computers talk over <strong>DDS</strong> (Data Distribution Service), a publish-subscribe system used in many robots. A program <strong>publishes</strong> messages to a named <strong>topic</strong>. Every program <strong>subscribed</strong> to that topic receives them. Nobody calls anybody directly, so the simulator can stand in for the robot without your code noticing.</p>
+      <p>Low-level control uses two topics:</p>
+      <table><caption>The two topics of low-level control</caption>
+        <thead><tr><th scope="col">Topic</th><th scope="col">Message</th><th scope="col">Direction</th></tr></thead>
+        <tbody><tr><th scope="row"><code>rt/lowcmd</code></th><td><code>LowCmd_</code></td><td>Your controller → robot: what every motor should do</td></tr>
+          <tr><th scope="row"><code>rt/lowstate</code></th><td><code>LowState_</code></td><td>Robot → your controller: what every motor and the IMU measured</td></tr></tbody>
+      </table>
+      <p>With Unitree’s Python SDK, connecting takes four lines. The first picks a <strong>DDS domain</strong> (a number that separates independent networks) and a network interface. The simulator uses domain 1 on the loopback interface <code>lo</code>, so it never reaches a real robot by accident.</p>
+      <pre><code>from unitree_sdk2py.core.channel import ChannelFactoryInitialize, ChannelPublisher, ChannelSubscriber
+from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_, LowState_
+
+ChannelFactoryInitialize(1, "lo")                  # domain 1, loopback: the simulator
+pub = ChannelPublisher("rt/lowcmd", LowCmd_);   pub.Init()
+sub = ChannelSubscriber("rt/lowstate", LowState_); sub.Init(on_state, 10)  # on_state(msg) runs per message</code></pre>
+    </section>
+
+    <section id="lowcmd"><p class="eyebrow chapter-label">LowCmd</p>
+      <h2>What one motor command says.</h2>
+      <p>A <code>LowCmd_</code> holds 35 motor slots, the first 29 of which are the G1’s motors in the order from <a class="text-link" href="./simulator.html#joints">lesson 1</a>. Each slot has six fields:</p>
+      <ul class="g1-msg">
+        <li><code>mode</code><p>1 to enable the motor, 0 to let it go limp.</p></li>
+        <li><code>q</code><p>Target angle, in radians.</p></li>
+        <li><code>dq</code><p>Target velocity, in rad/s. Usually 0.</p></li>
+        <li><code>tau</code><p>Extra torque added on top, in N·m: the feed-forward term.</p></li>
+        <li><code>kp</code><p>Stiffness: torque per radian of error.</p></li>
+        <li><code>kd</code><p>Damping: torque per rad/s of velocity error.</p></li>
+      </ul>
+      <p>The message also carries <code>mode_pr</code> (how the ankle joints are interpreted) and <code>mode_machine</code> (the robot type, copied from the state message), and ends with a <strong>CRC checksum</strong>. The robot drops any command whose checksum doesn’t match, which protects the motors from corrupted packets.</p>
+      <pre><code>cmd = unitree_hg_msg_dds__LowCmd_()
+for i in range(29):
+    m = cmd.motor_cmd[i]
+    m.mode, m.q, m.dq, m.tau, m.kp, m.kd = 1, q_target[i], 0.0, 0.0, KP[i], KD[i]
+cmd.mode_machine = state.mode_machine
+cmd.crc = CRC().Crc(cmd)       # checksum over the whole message
+pub.Write(cmd)</code></pre>
+      <p>Notice what you do <em>not</em> send: a torque for each motor. You send a target and two gains, and the motor driver computes the torque itself, thousands of times a second. On the real robot that loop runs inside each motor’s driver board. In the simulator the bridge runs it.</p>
+    </section>
+
+    <section id="lowstate"><p class="eyebrow chapter-label">LowState</p>
+      <h2>What comes back.</h2>
+      <p>Each <code>LowState_</code> reports, for every motor, the measured angle <code>q</code>, velocity <code>dq</code> and estimated torque <code>tau_est</code>. It also carries the IMU in <code>imu_state</code>: the pelvis orientation as a quaternion and as roll, pitch and yaw, the angular velocity from the gyroscope and the acceleration. Joint angles plus the IMU are everything a balance or walking controller gets to know about its body.</p>
+      <pre><code>def on_state(msg: LowState_):
+    elbow = msg.motor_state[25].q                  # right elbow, radians
+    roll, pitch, yaw = msg.imu_state.rpy           # pelvis orientation
+    gyro = msg.imu_state.gyroscope                 # rad/s</code></pre>
+    </section>
+
+    <section id="pd"><p class="eyebrow chapter-label">PD control</p>
+      <h2>From a target to a torque.</h2>
+      <p>For every motor, the driver (here, the simulator’s bridge) turns your five numbers into a torque:</p>
+      <p class="formula">τ = tau + kp (q<sub>target</sub> − q) + kd (dq<sub>target</sub> − dq)     then clipped to the motor’s limit</p>
+      <p>The <strong>kp</strong> term acts like a spring between the joint and its target: the further away, the harder it pulls. The <strong>kd</strong> term acts like a shock absorber that resists motion, which stops the spring from bouncing. Together they make a <strong>PD controller</strong> (proportional-derivative).</p>
+      <p>A spring alone never quite reaches the target against a steady load. To hold the forearm up against gravity torque τ<sub>g</sub>, the joint has to sit τ<sub>g</sub> / kp radians short of its target. The <code>tau</code> field fixes that: send the gravity torque as feed-forward and the spring only has to handle the rest.</p>
+    </section>
+
+    <section id="pd-lab"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Tune a PD controller.</h2>
+      <p>This lab simulates the G1’s right elbow, as the simulator does. The upper arm hangs down, and the elbow starts at 0.3 rad, the standing pose from the example below. You command a new target, and the lab steps the physics every 5 ms. It uses the forearm’s real inertia (0.0445 kg·m², including the motor’s rotor) and gravity torque from the model, and clips the torque at the elbow’s 25 N·m limit.</p>
+      <div class="g1-lab" id="pd-lab-box" hidden>
+        <div class="g1-lab-title"><h3>Step the right elbow</h3><span>τ = kp·error − kd·dq + tau</span></div>
+        <div class="g1-tools">
+          <label class="g1-field g1-select"><span>Preset</span><select id="pd-preset">
+            <option value="40,1">Lesson 2 example: kp 40, kd 1</option>
+            <option value="10,0.5">Soft: kp 10, kd 0.5</option>
+            <option value="150,3">Stiff: kp 150, kd 3</option>
+            <option value="40,0">No damping: kp 40, kd 0</option>
+            <option value="40,20">Too much damping: kp 40, kd 20</option>
+            <option value="custom">Custom</option></select></label>
+          <div class="g1-range"><label for="pd-kp">Stiffness kp <output id="pd-kp-value" for="pd-kp"></output></label><input id="pd-kp" type="range" min="0" max="200" step="1" value="40"></div>
+          <div class="g1-range"><label for="pd-kd">Damping kd <output id="pd-kd-value" for="pd-kd"></output></label><input id="pd-kd" type="range" min="0" max="25" step="0.5" value="1"></div>
+          <div class="g1-range"><label for="pd-target">Target <output id="pd-target-value" for="pd-target"></output></label><input id="pd-target" type="range" min="-0.8" max="1.8" step="0.05" value="0.9"></div>
+          <fieldset class="g1-choice"><legend>Feed-forward tau</legend>
+            <label><input type="radio" name="pd-ff" value="0" checked><span>None</span></label>
+            <label><input type="radio" name="pd-ff" value="1"><span>Gravity at the target</span></label></fieldset>
+        </div>
+        <figure class="g1-chart inset">
+          <div class="g1-tools"><fieldset class="g1-choice"><legend>Plot</legend>
+            <label><input type="radio" name="pd-view" value="angle" checked><span>Elbow angle</span></label>
+            <label><input type="radio" name="pd-view" value="torque"><span>Motor torque</span></label></fieldset></div>
+          <div class="g1-chart-body" id="pd-chart"></div>
+          <ul class="g1-key" id="pd-key"></ul>
+        </figure>
+        <div class="g1-readout full">
+          <h4 id="pd-verdict"></h4>
+          <dl><div><dt>Time to 90% of the move</dt><dd id="pd-rise"></dd></div><div><dt>Overshoot</dt><dd id="pd-over"></dd></div>
+            <div><dt>Error after 1.5 s</dt><dd id="pd-error"></dd></div><div><dt>Peak torque</dt><dd id="pd-peak"></dd></div></dl>
+          <p id="pd-reading" aria-live="polite"></p>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to use the PD lab. With kp 40 and kd 1 the elbow covers 90% of the move in about 60 ms, swings about 9° past where it settles, and settles about 1.5° off the target because gravity pulls the forearm down.</p></noscript>
+      <p>Things to try:</p>
+      <ol class="teaching-steps">
+        <li><strong>Stiffness sets speed and accuracy.</strong> Compare Soft and Stiff. The stiffer spring moves faster and sags far less under gravity: 0.4° instead of 5°. But it asks for more torque than the motor has and runs into the 25 N·m limit.</li>
+        <li><strong>Damping removes the bounce.</strong> Choose No damping. The forearm rings around the target, and only the joint’s small built-in friction calms it down.</li>
+        <li><strong>Too much damping can go unstable.</strong> Choose Too much damping and plot the motor torque. A real elbow with kd 20 would simply move slowly. Here the damper is evaluated once per 5 ms step, and each correction overshoots: it reverses the velocity instead of shrinking it. The torque flips between +25 and −25 N·m every step. The rule of thumb is kd·dt/I &lt; 2, which here means kd below about 17.8. Try 17 and 18. This is one reason stiff, well-damped robots are simulated with small time steps.</li>
+        <li><strong>Feed-forward fixes the sag.</strong> Choose Soft, then add the gravity feed-forward. The final error almost disappears without stiffening the spring.</li>
+      </ol>
+    </section>
+
+    <section id="example"><p class="eyebrow chapter-label">The example controller</p>
+      <h2>Stand up, then wave.</h2>
+      <p><code>scripts/g1_sim_lowlevel.py</code> is a complete low-level controller in about 150 lines. It runs a loop every 2 ms that computes 29 targets and publishes them with fixed gains.</p>
+      <pre><code>KP = [60, 60, 60, 100, 40, 40,  60, 60, 60, 100, 40, 40,  60, 40, 40] + [40] * 14
+KD = [1, 1, 1, 2, 1, 1,  1, 1, 1, 2, 1, 1,  1, 1, 1] + [1] * 14
+
+def target(self):
+    if self.t &lt; self.blend_time:                   # stage 1: 3 s blend to the stand pose
+        a = self.t / self.blend_time
+        return [(1 - a) * q0 + a * qs for q0, qs in zip(self.q_start, STAND)]
+    s = self.t - self.blend_time                   # stage 2: wave forever
+    q = list(STAND)
+    ramp = min(1.0, s / 1.0)
+    q[R_SHOULDER_ROLL] = STAND[R_SHOULDER_ROLL] + ramp * (-1.2)   # arm out to the side
+    q[R_SHOULDER_PITCH] = ramp * (-0.6)
+    q[R_ELBOW] = 0.9 + ramp * 0.5 * sin(2π · 1.0 · s)             # wave at 1 Hz
+    q[R_WRIST_ROLL] = ramp * 0.5 * sin(2π · 1.0 · s)
+    q[WAIST_YAW] = ramp * 0.4 * sin(2π · 0.2 · s)                 # look around
+    return q</code></pre>
+      <ol class="teaching-steps">
+        <li><strong>Blend, don’t jump.</strong> The first command starts from wherever the joints are, read from <code>rt/lowstate</code>, and moves linearly to the stand pose over 3 s. Jumping straight to a distant target would put full stiffness on a large error and slam the joints.</li>
+        <li><strong>Gains follow load.</strong> Knees get kp 100 and kd 2, the most, because they carry the robot. Arms get 40 and 1.</li>
+        <li><strong>Ramp in new motion.</strong> The wave’s amplitude grows over the first second for the same reason.</li>
+        <li><strong>Exit cleanly.</strong> DDS threads keep Python alive, so on Ctrl+C the script stops its loop and exits hard with <code>os._exit(0)</code>.</li>
+      </ol>
+      <p>Hanging in the band, the robot cannot fall, so the legs only hold the stand pose. Lowering it onto the floor with key <kbd>8</kbd> shows why balance is the hard part: fixed joint targets cannot react when the body starts to tip. That is the job of the walking policy in lesson 3.</p>
+    </section>
+
+    <section id="real"><p class="eyebrow chapter-label">Toward the real robot</p>
+      <h2>Simulator versus the real G1.</h2>
+      <table><caption>What changes when the same code drives the real robot</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Simulator</th><th scope="col">Real G1</th></tr></thead>
+        <tbody><tr><th scope="row">DDS setup</th><td><code>ChannelFactoryInitialize(1, "lo")</code></td><td><code>ChannelFactoryInitialize(0, "&lt;network interface wired to the robot&gt;")</code></td></tr>
+          <tr><th scope="row">Built-in controller</th><td>None</td><td>The robot boots into Unitree’s own locomotion service. Release it with <code>MotionSwitcherClient</code> before sending low-level commands.</td></tr>
+          <tr><th scope="row">Holding it up</th><td>The elastic band</td><td>A gantry or hoist, with the emergency stop in reach</td></tr>
+          <tr><th scope="row">Torque</th><td>Exactly the PD law, every 5 ms</td><td>Motor drivers with their own delays, friction and heating</td></tr></tbody>
+      </table>
+      <div class="g1-warn"><p><strong>Low-level control switches off the robot’s own balance.</strong> Only run it on hardware with the robot hanging from a gantry, a second person at the emergency stop and gains you have already tried in simulation. Start with lower gains than the simulator needed.</p></div>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <p>Start the simulator in one terminal, then the controller in a second one:</p>
+      <pre><code>./scripts/run_sim.sh                                   # terminal A
+.venv/bin/python scripts/g1_sim_lowlevel.py            # terminal B</code></pre>
+      <p>As soon as the first state message arrives, the controller prints <code>Connected to simulated G1</code>. Over 3 s the robot moves into a relaxed stand: knees slightly bent, arms at its sides. Then it raises its right arm and waves while its upper body turns slowly. Four times a second, terminal B prints the right elbow’s target and measured angle. From the reference run:</p>
+      <pre><code>t=   0.3s  right elbow  target=+1.22  measured=+1.25 rad    ← blending from the limp pose
+t=   2.8s  right elbow  target=+0.38  measured=+0.44 rad
+t=   4.3s  right elbow  target=+1.40  measured=+1.42 rad    ← waving
+t=   4.5s  right elbow  target=+0.88  measured=+1.01 rad
+t=   4.8s  right elbow  target=+0.40  measured=+0.42 rad</code></pre>
+      <p>The limp forearm starts hanging at 1.25 rad. During the wave the measured angle trails the target by up to 0.14 rad while it swings, and gets within 0.02 rad at the turning points. That is the PD lab’s lag and sag, at 1 Hz. If the controller says it received no <code>rt/lowstate</code>, the simulator isn’t running. If the readings jump around, two simulators are fighting over the same DDS domain: close the extra window.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Weak knees.</strong> Set the knee gains to kp 30 and lower the robot onto the floor with <kbd>8</kbd>. How far do the knees sag? Predict it from the PD lab first.</li>
+        <li><strong>Gravity feed-forward.</strong> Make the waving elbow sag less without raising kp, using the <code>tau</code> field. Hint: the sag in the printout is your error signal.</li>
+        <li><strong>Squat.</strong> Add a stage that bends hips, knees and ankles together so the pelvis drops 10 cm. Which signs must match between hip, knee and ankle pitch?</li>
+        <li><strong>Read the IMU.</strong> Print <code>imu_state.rpy</code> while you push the hanging robot with Ctrl + right drag. Which angle changes when you push it forward?</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>Low-level control is two DDS topics: commands on <code>rt/lowcmd</code>, measurements on <code>rt/lowstate</code>.</li>
+        <li>You send targets and gains, not torques. A PD law next to the motor turns them into torque.</li>
+        <li>kp sets stiffness, kd damping and <code>tau</code> feed-forward. Blend into new targets, and respect the time step.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./simulator.html" rel="prev"><span>Previous</span>The simulated robot</a>
+  <a href="./walking-policy.html" rel="next"><span>Next</span>A walking policy</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

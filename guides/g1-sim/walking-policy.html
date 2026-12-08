@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="How a neural network walks the G1: 103 observations in, 29 joint targets out, 50 times a second. Step through a real recording of the trained policy, watch the gait clock, then run two pretrained walking policies.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="A walking policy · G1 in Simulation">
+  <meta property="og:description" content="How a neural network walks the G1: 103 observations in, 29 joint targets out, 50 times a second. Step through a real recording of the trained policy, watch the gait clock, then run two pretrained walking policies.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/walking-policy.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/trained-forward.webp">
+  <title>A walking policy · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./walking-policy.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#loop">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="#top" aria-current="page">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 3 · A walking policy</p>
+    <h1>Learned<br>walking<span>.</span></h1>
+    <p class="hero-lead">A walking policy is a small neural network that runs 50 times a second. Each time, it reads 103 numbers about the robot and writes 29 joint targets. Step through a real recording of the trained policy, watch the clock that paces its steps, then run two pretrained walkers yourself.</p>
+    <div class="hero-actions"><a class="primary" href="#inside">Step through the policy</a><a class="secondary" href="#run">Run a walker</a></div>
+  </div>
+  <div class="signal-card" aria-label="One control step">
+    <div class="signal-caption"><span class="eyebrow">One control step</span><span>Playground G1 policy</span></div>
+    <div class="signal-row"><strong>103</strong><div><b>Numbers in</b><span>Body motion, the command, joints, the last action and a clock.</span></div></div>
+    <div class="signal-row"><strong>29</strong><div><b>Numbers out</b><span>One target offset per joint.</span></div></div>
+    <div class="signal-row"><strong>20</strong><div><b>Milliseconds per step</b><span>Ten 2 ms physics steps run on each set of targets.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 3 sections">
+    <div><p class="eyebrow">The loop</p>
+      <a href="#loop">Sense, decide, act</a><a href="#obs">The 103 inputs</a><a href="#inside">Inside one control step</a><a href="#clock">The gait clock</a></div>
+    <div><p class="eyebrow">Pretrained walkers</p>
+      <a href="#unitree">Unitree’s demo</a><a href="#playground">Playground’s policy</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run it</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="loop"><p class="eyebrow chapter-label">The control loop</p>
+      <h2>Sense, decide, act. Fifty times a second.</h2>
+      <p>Lesson 2’s controller replayed fixed targets. A walking controller can’t: where each foot should go depends on how the body is moving right now. A <strong>policy</strong> closes that loop. Every 20 ms it reads the robot’s sensors and decides new joint targets, and the physics runs ten 2 ms steps before it is asked again.</p>
+      <pre><code>for each control step (every 20 ms):
+    obs = controller.obs(data)                          # 103 numbers, see below
+    action = policy(obs)                                # 29 numbers, roughly −1 … 1
+    data.ctrl[:] = default_pose + 0.5 * action          # joint targets, radians
+    for _ in range(10):
+        mujoco.mj_step(model, data)                     # 10 × 2 ms of physics</code></pre>
+      <p>Three choices in these lines do a lot of work:</p>
+      <ol class="teaching-steps">
+        <li><strong>Targets, not torques.</strong> The policy outputs joint <em>targets</em>, and stiff position actuators in the model turn them into torque, much like the PD law in lesson 2. Big joints use stiffness 75 N·m/rad, ankle pitch 20, ankle roll and wrists 2. Learning “where to put the leg” is much easier than learning raw torques.</li>
+        <li><strong>Offsets from a pose.</strong> An action of zero means “stand in the default pose”, with the knees bent to 0.67 rad. The policy only learns deviations from that pose.</li>
+        <li><strong>A small action scale.</strong> Multiplying by 0.5 keeps targets within about ±0.5 rad of the pose, so even an untrained network can’t ask for anything wild.</li>
+      </ol>
+      <p>The network itself is small: three hidden layers of 512, 256 and 128 units, about 225,000 weights. On a CPU it takes well under a millisecond, so real-time control is easy.</p>
+    </section>
+
+    <section id="obs"><p class="eyebrow chapter-label">Observations</p>
+      <h2>What the policy gets to know.</h2>
+      <table><caption>The 103 inputs, in order, as built by <code>Controller.obs()</code> in <code>scripts/pg_play_g1.py</code></caption>
+        <thead><tr><th scope="col">Inputs</th><th scope="col">What</th><th scope="col">From</th></tr></thead>
+        <tbody><tr><th scope="row">0–2</th><td>Pelvis velocity in its own frame (forward, left, up), m/s</td><td>Velocity sensor in the pelvis</td></tr>
+          <tr><th scope="row">3–5</th><td>Pelvis rotation rate (roll, pitch, yaw), rad/s</td><td>Gyroscope</td></tr>
+          <tr><th scope="row">6–8</th><td>Which way is down, seen from the pelvis</td><td>IMU orientation</td></tr>
+          <tr><th scope="row">9–11</th><td>The command: forward speed, sideways speed, turn rate</td><td>You (joystick, keys or flags)</td></tr>
+          <tr><th scope="row">12–40</th><td>Joint angles minus the default pose, rad</td><td>Joint encoders</td></tr>
+          <tr><th scope="row">41–69</th><td>Joint velocities, rad/s</td><td>Joint encoders</td></tr>
+          <tr><th scope="row">70–98</th><td>The policy’s own previous action</td><td>Memory</td></tr>
+          <tr><th scope="row">99–102</th><td>Gait clock: cos and sin of each foot’s phase</td><td>A timer</td></tr></tbody>
+      </table>
+      <p>There are no cameras and no foot contact sensors. The policy must infer contact and balance from joint motion and the IMU. During training, every sensor reading also gets random noise, for example ±0.03 rad on joint angles and ±1.5 rad/s on joint velocities, so the policy learns not to trust any single number too much.</p>
+      <details class="method-note"><summary>One input here is not available on the real robot. Which one?</summary><p>The pelvis velocity, inputs 0–2. The simulator reads it from a velocity sensor that measures exactly. A real robot has no such sensor. It must estimate velocity from the IMU and the legs, or the policy must be trained without it. Lesson 5 comes back to this.</p></details>
+    </section>
+
+    <section id="inside"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Inside one control step.</h2>
+      <p>This is a real recording of the policy you train in lesson 4, walking at a commanded 0.5 m/s, from 4 to 7 seconds into the walk. Each cell of the strip is one of the 103 inputs at the chosen step, and the bottom row is the 29 outputs. Orange is positive, blue negative. The joint rows are lined up, so one column is one joint: its angle, its velocity, its last action and its new output. Click any cell to read it. The chart follows one joint: where the policy asked it to be, and where it was.</p>
+      <div class="g1-lab" id="inside-lab" hidden>
+        <div class="g1-lab-title"><h3 id="in-title">Control step</h3><span>Your policy, 0.5 m/s</span></div>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="in-step">Time <output id="in-step-value" for="in-step"></output></label><input id="in-step" type="range" min="0" max="149" step="1" value="0"></div>
+          <div class="g1-buttons"><button type="button" class="g1-btn" id="in-play">Play</button></div>
+          <label class="g1-field g1-select"><span>Joint to follow</span><select id="in-joint"></select></label>
+        </div>
+        <div class="g1-obs"><svg id="in-strip" viewBox="0 0 760 256" role="img" aria-label="The 103 inputs and 29 outputs at the chosen control step"></svg></div>
+        <div class="g1-scale"><span>−</span><i></i><span>+</span><span id="in-scale-note">Each group is scaled to its own typical range.</span></div>
+        <div class="g1-readout full">
+          <h4 id="in-cell-title"></h4>
+          <p id="in-cell-text"></p>
+          <dl><div><dt>Forward speed (input 0)</dt><dd id="in-vx"></dd></div><div><dt>Turn rate (input 5)</dt><dd id="in-wz"></dd></div>
+            <div><dt>Left foot phase</dt><dd id="in-phase"></dd></div><div><dt>Biggest output</dt><dd id="in-max"></dd></div></dl>
+        </div>
+        <figure class="g1-chart inset"><figcaption id="in-chart-title"></figcaption><div class="g1-chart-body" id="in-chart"></div>
+          <ul class="g1-key"><li class="s1">Target: pose + 0.5 × action</li><li class="s2">Measured angle</li></ul></figure>
+      </div>
+      <noscript><p>Enable JavaScript to step through the recording. In it the gait clock repeats every 0.67 s, the left knee target swings between 0.33 and 0.94 rad, and the measured knee angle swings only between 0.60 and 0.87 rad, about 80 ms behind.</p></noscript>
+      <p>Things to notice:</p>
+      <ol class="teaching-steps">
+        <li><strong>The measured angle lags the target.</strong> Follow the left knee. The position actuators act like springs, so the joint chases its target and arrives about 80 ms late and well short: the target swings 0.33–0.94 rad, the knee only 0.60–0.87 rad. The policy has learned to ask for more than it needs.</li>
+        <li><strong>The clock repeats every 0.67 s.</strong> Inputs 99–102 rotate steadily, and the whole strip repeats with them. Walking is a cycle, and the clock tells the network where in it the robot is.</li>
+        <li><strong>The last action is half the story.</strong> Inputs 70–98 are the previous outputs. They let the policy keep its motion smooth from one step to the next.</li>
+        <li><strong>Down is almost straight down.</strong> Inputs 6–8 stay near (0.03, 0.01, −1.00): the pelvis leans forward by under 2° and barely rocks.</li>
+      </ol>
+    </section>
+
+    <section id="clock"><p class="eyebrow chapter-label">The gait clock</p>
+      <h2>A metronome for the feet.</h2>
+      <p>The walking task gives each foot a <strong>phase</strong>, an angle φ that advances 2π × 1.5 Hz × 20 ms ≈ 0.19 rad every control step. The two feet are half a cycle apart. From the phase, the task computes a reference height for each foot: it lifts smoothly to a 15 cm peak at φ = 0 and comes back down by φ = ±π. During training, a reward term pays the policy for keeping its feet near that reference.</p>
+      <div class="g1-lab" id="clock-lab" hidden>
+        <div class="g1-lab-title"><h3>Reference and reality</h3><span>Gait clock, 1.5 Hz</span></div>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="clk-step">Time <output id="clk-step-value" for="clk-step"></output></label><input id="clk-step" type="range" min="0" max="149" step="1" value="0"></div>
+          <div class="g1-buttons"><button type="button" class="g1-btn" id="clk-play">Play</button></div>
+        </div>
+        <div class="g1-stage">
+          <figure class="g1-clock"><svg id="clk-dial" viewBox="0 0 300 260" role="img" aria-label="Clock dial with one hand per foot"></svg><figcaption>Each hand is one foot’s phase. The ring is brighter where the reference holds that foot higher.</figcaption></figure>
+          <div class="g1-readout">
+            <h4 id="clk-heading"></h4>
+            <dl><div><dt>Left foot reference</dt><dd id="clk-ref-l"></dd></div><div><dt>Left foot actual</dt><dd id="clk-act-l"></dd></div>
+              <div><dt>Right foot reference</dt><dd id="clk-ref-r"></dd></div><div><dt>Right foot actual</dt><dd id="clk-act-r"></dd></div></dl>
+            <p id="clk-reading"></p>
+          </div>
+        </div>
+        <figure class="g1-chart inset"><figcaption>Foot height over the 3 s recording (foot sensor point, about 3.5 cm above the sole)</figcaption><div class="g1-chart-body" id="clk-chart"></div>
+          <ul class="g1-key"><li class="s1">Left foot</li><li class="s2">Right foot</li><li class="s1 dash">Left reference</li><li class="s2 dash">Right reference</li></ul></figure>
+      </div>
+      <p>The policy keeps the clock’s timing almost exactly, but it doesn’t copy the reference. The reference never rests: a foot touches the floor only at the instant its phase passes ±π. A real foot has to stand to carry the body, and in the recording each foot is flat for about 62% of the cycle, with both down 24% of the time. Each foot rises only about 5 cm above its standing height, a third of the 15 cm the reference asks for, and peaks about 0.08 s early. The foot-height reward is soft: it pays e<sup>−error/0.01</sup>, where the error is the summed squared height miss of both feet, so near misses still earn a lot. Over this recording the policy collects 63% of the maximum. It is also one of fifteen reward terms pulling at once, and the optimizer settled on low steps.</p>
+      <p>The clock has a side effect you will meet in lesson 5. It never stops. Even with a zero command the phase keeps turning, so the policy keeps stepping in place, and it drifts. The task’s code contains a commented-out line that freezes the clock at zero command, for exactly this reason.</p>
+    </section>
+
+    <section id="unitree"><p class="eyebrow chapter-label">Pretrained walker 1</p>
+      <h2>Unitree’s walking demo.</h2>
+      <p>Unitree’s <code>unitree_rl_gym</code> repository ships a trained G1 walking policy, <code>motion.pt</code>, and a short script that runs it in MuJoCo. It’s a different design from this course’s policy: it controls only the 12 leg joints (the upper body is fixed), reads 47 inputs, and is a TorchScript file. Running a policy trained in one simulator, Isaac Gym, inside another, MuJoCo, is the <strong>sim-to-sim</strong> test from the start page.</p>
+      <pre><code>./scripts/run_walk_demo.sh</code></pre>
+      <p>It walks forward at the command in <code>unitree_rl_gym/deploy/deploy_mujoco/configs/g1.yaml</code> (<code>cmd_init: [0.5, 0, 0]</code>) for 60 s. In the reference run it covered 4.6 m in 10 s with the pelvis steady at 0.77 m. The same file sets its PD gains: 100 to 150 for hips and knees, 40 for ankles.</p>
+      <details class="method-note"><summary>Why does the course patch <code>deploy_mujoco.py</code>?</summary><p>The script crashed with a segmentation fault every time a run ended. Python’s exit cleanup shut down the window system while MuJoCo’s viewer thread was still closing the window. It is the same race the simulator patch fixes in lesson 1. The patch waits for the viewer thread before exiting. The walk itself was never affected.</p></details>
+    </section>
+
+    <section id="playground"><p class="eyebrow chapter-label">Pretrained walker 2</p>
+      <h2>Playground’s policy, in plain MuJoCo.</h2>
+      <p>MuJoCo Playground ships a trained 29-joint G1 policy as an ONNX file. It was trained on exactly the task you will train in lesson 4, so it is the fair comparison for your own policy. The course’s player loads it, or any checkpoint of yours, and runs the loop above in a MuJoCo viewer on the CPU:</p>
+      <pre><code>./scripts/pg_play_g1.sh --vx 0.5                 # Playground's pretrained policy
+./scripts/pg_play_g1.sh --vx 0.8 --yaw 0.4       # walk a circle</code></pre>
+      <p>In the viewer, arrow Up and Down change the forward speed by 0.1 m/s, and Left and Right change the turn rate by 0.2 rad/s. The terminal prints each new command. Commands are clipped to what the policy trained on: forward −1 to 1 m/s, sideways −0.5 to 0.5 m/s, turning −1 to 1 rad/s. To shove the robot, double-click its pelvis, then Ctrl + right drag.</p>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run it.</h2>
+      <p>Start with Unitree’s demo, then Playground’s policy. Neither needs the simulator from lesson 1, and both run on the CPU:</p>
+      <pre><code>./scripts/run_walk_demo.sh
+./scripts/pg_play_g1.sh --vx 0.5
+./scripts/pg_play_g1.sh --vx 0.5 --headless 20       # no window: print distance, turn and height</code></pre>
+      <p>The last command prints a one-line scorecard. For Playground’s pretrained policy:</p>
+      <pre><code>20 s: moved x=+11.77 m, y=+0.83 m (planar 11.80 m), turned +19 deg; pelvis height min 0.71 m, final 0.76 m</code></pre>
+      <p>That is 0.59 m/s for a 0.5 m/s command, with its heading wandering 19° over 20 s. Lesson 5 uses this scorecard to test your own policy.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Change the beat.</strong> In <code>scripts/pg_play_g1.py</code>, set <code>GAIT_FREQ = 1.25</code>, then <code>2.0</code>. The policy trained on 1.25–1.5 Hz. What happens outside that range?</li>
+        <li><strong>A broken gyroscope.</strong> In <code>Controller.obs()</code>, replace the gyroscope reading with zeros. Does it still walk? What about the joint velocities?</li>
+        <li><strong>Smaller steps.</strong> Halve <code>ACTION_SCALE</code>. Predict first: will it walk slower, fall, or not change?</li>
+        <li><strong>Push recovery.</strong> In the viewer, double-click the pelvis of the walking robot, then shove it sideways with Ctrl + right drag. How hard a push can it take? Which joints react first?</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>A walking policy maps 103 observations to 29 joint targets every 20 ms. Position actuators turn the targets into torque.</li>
+        <li>Actions are small offsets from a bent-knee pose, which makes them easy to learn and safe at first.</li>
+        <li>A gait clock in the observations paces the steps. The policy follows its timing more closely than its foot heights.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./low-level.html" rel="prev"><span>Previous</span>Commanding the motors</a>
+  <a href="./training.html" rel="next"><span>Next</span>Train your own</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

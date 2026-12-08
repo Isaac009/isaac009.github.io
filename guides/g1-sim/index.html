@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="A hands-on course on the Unitree G1 humanoid in MuJoCo. Command its 29 motors through the same messages as the real robot, then train a walking policy with PPO on one GPU and test what it learned.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="G1 in Simulation">
+  <meta property="og:description" content="A hands-on course on the Unitree G1 humanoid in MuJoCo. Command its 29 motors through the same messages as the real robot, then train a walking policy with PPO on one GPU and test what it learned.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/trained-forward.webp">
+  <title>G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#why">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="#top" aria-current="page">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Humanoid robots, in simulation</p>
+    <h1>G1 in<br>simulation<span>.</span></h1>
+    <p class="hero-lead">A Unitree G1 humanoid has 29 motors and weighs 35 kg. Before you send one command to the real robot, you can rehearse on a desktop computer. Use the same messages and the same control loop, and train a walking policy yourself. This course follows one complete setup, from an empty folder to a robot that walks where you point it.</p>
+    <div class="hero-actions"><a class="primary" href="./simulator.html">Start with lesson 1</a><a class="secondary" href="./testing.html#videos">Watch it walk</a></div>
+  </div>
+  <figure class="g1-hero-figure robot"><figcaption>Unitree G1 · 29 joints · 35 kg</figcaption>
+    <img src="./media/g1-front.webp" width="485" height="1315" alt="Front view of the Unitree G1 humanoid robot standing with straight legs and its forearms pointing forward.">
+    <figcaption>Rendered from the 29-joint MuJoCo model used in lessons 1 and 2.</figcaption>
+  </figure>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Start page sections">
+    <div><p class="eyebrow">The idea</p>
+      <a href="#why">Why rehearse in simulation?</a><a href="#stack">Three layers</a><a href="#two-setups">Two simulators</a></div>
+    <div><p class="eyebrow">The course</p>
+      <a href="#course">Five lessons</a><a href="#code">Set it up</a><a href="#results">Results to expect</a><a href="#words">Vocabulary</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="why"><p class="eyebrow chapter-label">The big picture</p>
+      <h2>Why rehearse in simulation?</h2>
+      <p>A humanoid that falls can break a motor, a gearbox or whatever it lands on. A bug in a controller sends real torque to real joints. And learning to walk by trial and error means falling thousands of times.</p>
+      <p>A <strong>simulator</strong> is a program that computes how the robot’s bodies move under gravity, contact and motor torque, a few hundred small time steps per second of robot time. It can reset a fallen robot instantly, run faster than real time and run thousands of copies at once. This course uses <strong>MuJoCo</strong>, the open-source physics engine from Google DeepMind, for all of it.</p>
+      <p>A simulator is still a model. Friction, motor behaviour and sensor delays are approximations, so a policy that walks in simulation can stumble on the real robot. That difference is called the <strong>sim-to-real gap</strong>. A cheap first test is <strong>sim-to-sim</strong>: train in one simulator setup, then check the policy in another. You will do that in lessons 3 and 5.</p>
+    </section>
+
+    <section id="stack"><p class="eyebrow chapter-label">How the pieces fit</p>
+      <h2>Three layers between you and the motors.</h2>
+      <p>Every controller in this course, from a waving arm to a learned walk, sits in the same stack. On the real robot only the bottom layer changes.</p>
+      <ol class="g1-stack" aria-label="The control stack, from your code down to the physics">
+        <li class="policy"><b>Your controller</b><span>Decides a target angle for each joint, 50 to 500 times a second. Hand-written in lesson 2, a neural network from lesson 3 on.</span></li>
+        <li class="arrow" aria-hidden="true">↓ joint targets and gains · ↑ joint angles, velocities, IMU</li>
+        <li class="bridge"><b>Robot interface</b><span>Messages on two DDS topics, <code>rt/lowcmd</code> and <code>rt/lowstate</code>. The same message types and topic names as the real G1.</span></li>
+        <li class="arrow" aria-hidden="true">↓ motor torques · ↑ measured state</li>
+        <li class="sim"><b>Physics</b><span>MuJoCo plays the robot: 29 motors, 35 kg of links and the floor. On the real G1 this layer is the hardware.</span></li>
+      </ol>
+      <p>Because the middle layer is identical, code you write against the simulator in lesson 2 is the code you would run on the robot. You would change two settings and add the safety steps in <a class="text-link" href="./low-level.html#real">lesson 2</a>.</p>
+    </section>
+
+    <section id="two-setups"><p class="eyebrow chapter-label">Two simulators, two jobs</p>
+      <h2>One for commanding, one for learning.</h2>
+      <p>The course uses MuJoCo in two ways. Each is built for a different job.</p>
+      <table><caption>The two simulator setups in this course</caption>
+        <thead><tr><th scope="col"></th><th scope="col">Unitree’s simulator</th><th scope="col">MuJoCo Playground</th></tr></thead>
+        <tbody><tr><th scope="row">Used in</th><td>Lessons 1–2</td><td>Lessons 3–5</td></tr>
+          <tr><th scope="row">Job</th><td>Rehearse the real robot’s interface</td><td>Train and test walking policies</td></tr>
+          <tr><th scope="row">How you control it</th><td>DDS messages through <code>unitree_sdk2_python</code></td><td>Direct calls from Python</td></tr>
+          <tr><th scope="row">Robot copies</th><td>One, in a viewer window</td><td>8,192 at once on the GPU (MJX), or one on the CPU for playback</td></tr>
+          <tr><th scope="row">Motors</th><td>Torque motors. The PD law runs in the bridge.</td><td>Position actuators with built-in stiffness</td></tr>
+          <tr><th scope="row">Physics step</th><td>5 ms</td><td>2 ms</td></tr></tbody>
+      </table>
+      <p>Both load the same 29-joint G1, with joints in the same order. A policy trained in Playground could in principle drive Unitree’s simulator through DDS. <a class="text-link" href="./testing.html#real">Lesson 5</a> explains what that port would take.</p>
+    </section>
+
+    <section id="course"><p class="eyebrow chapter-label">The course</p>
+      <h2>Five lessons, one humanoid.</h2>
+      <ol class="g1-course">
+        <li><a href="./index.html#why">The big picture</a><p>Why simulate, the three-layer stack and the two simulators.</p><p class="g1-build">You are here</p></li>
+        <li><a href="./simulator.html">The simulated robot</a><p>The MuJoCo model, the 29 joints and their limits, the physics step and the elastic band.</p><p class="g1-build">You build: a running G1 simulator you can push around</p></li>
+        <li><a href="./low-level.html">Commanding the motors</a><p>DDS topics, the motor command and state messages, and PD control.</p><p class="g1-build">You build: a controller that stands the robot up and waves</p></li>
+        <li><a href="./walking-policy.html">A walking policy</a><p>Observations, actions, the gait clock, and two pretrained walkers.</p><p class="g1-build">You build: a walking G1, driven by someone else’s policy</p></li>
+        <li><a href="./training.html">Train your own</a><p>MuJoCo Playground, the reward recipe, randomization and PPO on 8,192 robots.</p><p class="g1-build">You build: your own walking policy, in about two hours</p></li>
+        <li><a href="./testing.html">Test and go further</a><p>Headless tests, walking paths, failure modes and the road to the real robot.</p><p class="g1-build">You build: a scorecard for your policy</p></li>
+      </ol>
+      <p>Each lesson explains the idea in plain words, ties it to the lines of code that do it, shows numbers from a real run and ends with exercises. The interactive labs replay data recorded from that run.</p>
+    </section>
+
+    <section id="code"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Set it up.</h2>
+      <p>You need Linux with Python tooling (<a class="text-link" href="https://docs.astral.sh/uv/">uv</a> and git). Lessons 1–3 and 5 run on the CPU. Training in lesson 4 needs an NVIDIA GPU with at least 8 GB of memory. The reference run used an RTX 5060 Ti.</p>
+      <div class="g1-downloads"><a class="primary" href="./g1-sim-code.zip" download>Download the course code (ZIP)</a></div>
+      <p>Unzip it, then run the setup script. It downloads the official repositories, builds two Python environments and applies three small patches.</p>
+      <pre><code>unzip g1-sim-code.zip &amp;&amp; cd g1-sim
+./setup.sh</code></pre>
+      <ol class="teaching-steps">
+        <li><strong>Unitree’s repositories.</strong> It clones <code>unitree_mujoco</code> (the simulator and its DDS bridge), <code>unitree_sdk2_python</code> (the SDK) and <code>unitree_rl_gym</code> (for its pretrained walking policy).</li>
+        <li><strong>A Python 3.10 environment</strong> in <code>.venv/</code> with MuJoCo, PyTorch for the CPU and the SDK. Why 3.10? The SDK pins <code>cyclonedds==0.10.2</code>, whose prebuilt wheels stop at Python 3.10. Newer versions would have to compile it.</li>
+        <li><strong>MuJoCo Playground v0.2.0</strong> with its own locked environment in <code>mujoco_playground/.venv/</code>: JAX with CUDA, MJX and Brax, about 5 GB. Version 0.2.0 is the last release with the G1 walking task.</li>
+        <li><strong>The G1 meshes</strong> from MuJoCo Menagerie, which Playground’s G1 model uses.</li>
+        <li><strong>Three patches.</strong> They set the simulator to load the G1 without a gamepad, and fix two crashes on exit. Each lesson points out the one it needs.</li>
+      </ol>
+      <p class="run-note">Setup downloads about 7 GB, mostly CUDA libraries, so allow 10 minutes or more. Running it again skips the finished steps. Every command in the lessons runs from the <code>g1-sim</code> folder.</p>
+    </section>
+
+    <section id="results"><p class="eyebrow chapter-label">Reference run</p>
+      <h2>What should you expect?</h2>
+      <table><caption>Measured on the reference machine: RTX 5060 Ti 8 GB, 20-second tests on flat ground unless noted</caption>
+        <thead><tr><th scope="col">Lesson</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+        <tbody><tr><th scope="row">3</th><td>Unitree’s pretrained 12-joint policy, 0.5 m/s command</td><td>4.6 m in 10 s</td></tr>
+          <tr><th scope="row">3</th><td>Playground’s pretrained 29-joint policy, 0.5 m/s command</td><td>11.8 m</td></tr>
+          <tr><th scope="row">4</th><td>Training 200 million steps on 8,192 robots</td><td>3 min to compile, then 2 h 6 min at about 26,800 steps/s, using 6.3 GB of GPU memory</td></tr>
+          <tr><th scope="row">4</th><td>Evaluation reward during training</td><td>−5.7 at the start → 17.0 at its peak → <strong>15.5</strong> at the end</td></tr>
+          <tr><th scope="row">5</th><td>Your policy at 0.5 / 1.0 m/s</td><td>9.8 m / <strong>18.2 m</strong>, no falls</td></tr>
+          <tr><th scope="row">5</th><td>Your policy, told to turn on the spot at 0.8 rad/s</td><td>Turns at about 0.33 rad/s and stays within 6 cm of its start</td></tr>
+          <tr><th scope="row">5</th><td>Your policy on rough ground it never trained on</td><td>Falls after 19.5 s</td></tr></tbody>
+      </table>
+      <p>Your numbers will differ. Training is random, and a different GPU changes the speed. The patterns are what matter.</p>
+    </section>
+
+    <section id="words"><p class="eyebrow chapter-label">Vocabulary</p>
+      <h2>Words you will meet.</h2>
+      <dl class="g1-defs">
+        <dt>Joint, degree of freedom (DoF)</dt><dd>One way the robot can move. Each G1 joint is a hinge driven by one motor, so “29 DoF” means 29 motors.</dd>
+        <dt>MJCF</dt><dd>MuJoCo’s XML format for describing a robot: bodies, joints, masses, shapes and motors.</dd>
+        <dt>MJX</dt><dd>MuJoCo rewritten in JAX so thousands of simulations can run in parallel on a GPU.</dd>
+        <dt>DDS, topic</dt><dd>Publish-subscribe messaging. Programs publish messages to a named topic, and anyone subscribed receives them. The G1 uses it for all motor traffic.</dd>
+        <dt>LowCmd, LowState</dt><dd>The low-level command (targets and gains for every motor) and state (measured angles, velocities and the IMU) messages.</dd>
+        <dt>PD control</dt><dd>Torque from a spring toward the target (gain kp) plus a damper on velocity (gain kd).</dd>
+        <dt>IMU</dt><dd>Inertial measurement unit: measures the body’s rotation rate and acceleration, which tells the robot which way is down.</dd>
+        <dt>Policy</dt><dd>The function that maps what the robot senses to what it does. Here, a neural network with 103 inputs and 29 outputs.</dd>
+        <dt>Observation, action</dt><dd>The policy’s input and output at one control step.</dd>
+        <dt>Reward, episode</dt><dd>The score the robot earns each step, and one attempt from a reset until a fall or a time limit.</dd>
+        <dt>PPO</dt><dd>Proximal Policy Optimization, the reinforcement learning algorithm used to train the walking policy.</dd>
+        <dt>Checkpoint</dt><dd>The policy’s weights saved at one point in training.</dd>
+        <dt>Sim-to-sim, sim-to-real</dt><dd>Moving a policy to a different simulator, or to the physical robot.</dd>
+      </dl>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./simulator.html" rel="next"><span>Next</span>The simulated robot</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

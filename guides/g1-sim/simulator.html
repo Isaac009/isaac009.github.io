@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Explore the Unitree G1 joint by joint: motor order, ranges and torque limits from the MuJoCo model. Then learn how the physics step works and why the simulated robot hangs from an elastic band.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="The simulated robot · G1 in Simulation">
+  <meta property="og:description" content="Explore the Unitree G1 joint by joint: motor order, ranges and torque limits from the MuJoCo model. Then learn how the physics step works and why the simulated robot hangs from an elastic band.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/simulator.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/g1-front.webp">
+  <title>The simulated robot · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./simulator.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#model">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="#top" aria-current="page">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 1 · The simulated robot</p>
+    <h1>Meet the<br>robot<span>.</span></h1>
+    <p class="hero-lead">Before a simulator can move a robot, it needs a description of it: how long each limb is, how heavy, which way each joint turns and how hard each motor can push. Explore the G1 joint by joint, see how MuJoCo advances time, then start the simulator and give the robot a shove.</p>
+    <div class="hero-actions"><a class="primary" href="#joints">Explore the joints</a><a class="secondary" href="#run">Run the simulator</a></div>
+  </div>
+  <div class="signal-card" aria-label="The G1 in numbers">
+    <div class="signal-caption"><span class="eyebrow">The G1 in numbers</span><span>29-DoF model</span></div>
+    <div class="signal-row"><strong>29</strong><div><b>Motors</b><span>12 in the legs, 3 in the waist, 14 in the arms.</span></div></div>
+    <div class="signal-row"><strong>35</strong><div><b>Kilograms</b><span>35.1 kg in total, across 30 rigid links.</span></div></div>
+    <div class="signal-row"><strong>139</strong><div><b>N·m at each knee</b><span>The strongest motors. The weakest wrist joints get 5.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 1 sections">
+    <div><p class="eyebrow">The model</p>
+      <a href="#model">Describe a robot</a><a href="#joints">Explore the 29 joints</a><a href="#step">One physics step</a></div>
+    <div><p class="eyebrow">The simulator</p>
+      <a href="#band">The elastic band</a><a href="#run">Run it</a><a href="#viewer">Push it around</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="model"><p class="eyebrow chapter-label">The robot description</p>
+      <h2>What does the simulator need to know?</h2>
+      <p>MuJoCo reads a robot from an XML file in its own format, <strong>MJCF</strong>. Unitree publishes one for the G1: <code>unitree_mujoco/unitree_robots/g1/g1_29dof.xml</code>. It describes a tree of rigid <strong>bodies</strong> (pelvis, thighs, shins, torso, arms), connected by <strong>joints</strong>, with a <strong>motor</strong> on each joint. Here is the left knee:</p>
+      <pre><code>&lt;body name="left_knee_link" pos="-0.078273 0.0021489 -0.17734" quat="0.996179 0 0.0873386 0"&gt;
+  &lt;inertial pos="0.005457 0.003964 -0.12074" mass="1.932" diaginertia="0.0113804 0.0112778 0.00146458" … /&gt;
+  &lt;joint name="left_knee_joint" axis="0 1 0" range="-0.087267 2.8798" … /&gt;
+  &lt;geom type="mesh" mesh="left_knee_link" … /&gt;
+&lt;/body&gt;
+…
+&lt;motor name="left_knee" joint="left_knee_joint" ctrlrange="-139 139" /&gt;</code></pre>
+      <table><caption>What each part of the knee’s description tells the physics engine</caption>
+        <thead><tr><th scope="col">Element</th><th scope="col">Means</th></tr></thead>
+        <tbody><tr><th scope="row"><code>body pos, quat</code></th><td>Where the shin attaches to the thigh, and at what angle.</td></tr>
+          <tr><th scope="row"><code>inertial</code></th><td>The shin weighs 1.93 kg. Its centre of mass sits 12 cm below the knee. Its inertia says how hard it is to spin.</td></tr>
+          <tr><th scope="row"><code>joint axis, range</code></th><td>A hinge about the shin’s y axis that bends from −5° to 165°.</td></tr>
+          <tr><th scope="row"><code>geom mesh</code></th><td>The 3D shape, used for drawing and for collisions.</td></tr>
+          <tr><th scope="row"><code>motor ctrlrange</code></th><td>A torque motor on that joint, limited to ±139 N·m.</td></tr></tbody>
+      </table>
+      <p>MuJoCo stores the robot’s whole pose in one vector, <code>qpos</code>. The G1 has 36 numbers: 7 for the floating pelvis (x, y, z position and a 4-number quaternion for its orientation), then 29 joint angles in radians. Velocities live in <code>qvel</code>, which has 35 entries, because a rotation rate needs only 3 numbers where its quaternion needs 4.</p>
+    </section>
+
+    <section id="joints"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Explore the 29 joints.</h2>
+      <p>Every message to the robot lists its motors in a fixed order. That order is the robot’s vocabulary, so learn it once. Click a joint, or pick one from the list. The ranges and torque limits come straight from the MJCF file.</p>
+      <div class="g1-lab" id="joint-lab" hidden>
+        <div class="g1-lab-title"><h3 id="jl-title">Joint map</h3><span>Unitree G1, 29 motors</span></div>
+        <div class="g1-tools">
+          <fieldset class="g1-choice"><legend>Show</legend>
+            <label><input type="radio" name="jl-group" value="all" checked><span>All 29</span></label>
+            <label><input type="radio" name="jl-group" value="leg"><span>Legs 0–11</span></label>
+            <label><input type="radio" name="jl-group" value="waist"><span>Waist 12–14</span></label>
+            <label><input type="radio" name="jl-group" value="arm"><span>Arms 15–28</span></label></fieldset>
+          <label class="g1-field g1-select"><span>Joint</span><select id="jl-select"></select></label>
+        </div>
+        <div class="g1-stage">
+          <figure class="g1-robot"><svg id="jl-robot" role="group" aria-label="Front view of the G1 with one numbered marker per joint"></svg>
+            <figcaption>Front view: the robot’s left side is on your right. Numbers are motor indices.</figcaption></figure>
+          <div class="g1-readout">
+            <h4 id="jl-name"></h4>
+            <p id="jl-desc"></p>
+            <dl><div><dt>Motor index</dt><dd id="jl-index"></dd></div><div><dt>Range</dt><dd id="jl-range"></dd></div>
+              <div><dt>Torque limit</dt><dd id="jl-torque"></dd></div><div><dt>Walking pose</dt><dd id="jl-default"></dd></div>
+              <div><dt>Gains in lesson 2</dt><dd id="jl-sdk"></dd></div><div><dt>Stiffness in lessons 3–5</dt><dd id="jl-kp"></dd></div></dl>
+            <figure class="g1-limits"><svg id="jl-dial" viewBox="0 0 260 176" role="img" aria-label="Joint range dial"></svg></figure>
+            <p id="jl-dial-note"></p>
+          </div>
+        </div>
+      </div>
+      <noscript><p>Enable JavaScript to use the joint map. The motor order is: 0–5 left leg (hip pitch, hip roll, hip yaw, knee, ankle pitch, ankle roll), 6–11 right leg in the same order, 12–14 waist (yaw, roll, pitch), 15–21 left arm (shoulder pitch, shoulder roll, shoulder yaw, elbow, wrist roll, wrist pitch, wrist yaw) and 22–28 right arm in the same order.</p></noscript>
+      <p>Things to notice:</p>
+      <ol class="teaching-steps">
+        <li><strong>Hips and shoulders are three joints each.</strong> A human hip is a ball joint. The G1 builds one from three hinges in a row, pitch then roll then yaw, each with its own motor. That is why their markers crowd together.</li>
+        <li><strong>Torque follows load.</strong> Knees get 139 N·m and hips 88, because they carry the body. Ankles get 50, shoulders and elbows 25, and two of each wrist’s three joints only 5.</li>
+        <li><strong>Left and right mirror each other.</strong> The left hip roll moves from −30° to 170°, the right one from −170° to 30°. The same command sent to both sides does not give a symmetric pose, so controllers flip signs for roll and yaw joints.</li>
+        <li><strong>The walking pose bends the knees.</strong> The walking policies in lessons 3–5 stand with knees at 0.67 rad (38°), hips at −0.31 and ankles at −0.36, so the robot can absorb steps.</li>
+      </ol>
+    </section>
+
+    <section id="step"><p class="eyebrow chapter-label">Physics</p>
+      <h2>Time moves in small steps.</h2>
+      <p>A simulator does not compute motion continuously. It repeats one update, <code>mj_step</code>, over and over. Each call adds up every force acting on the robot: gravity, contact with the floor, joint damping and the 29 motor torques. It then works out the resulting accelerations and advances the pose and velocities by one <strong>time step</strong>.</p>
+      <pre><code>import mujoco
+model = mujoco.MjModel.from_xml_path("unitree_mujoco/unitree_robots/g1/scene.xml")
+data = mujoco.MjData(model)        # qpos, qvel, ctrl, sensor readings …
+model.opt.timestep = 0.005         # 5 ms, as in Unitree's simulator
+
+while True:
+    data.ctrl[:] = torques         # 29 numbers, N·m, one per motor
+    mujoco.mj_step(model, data)    # advance the world by 5 ms</code></pre>
+      <p>Smaller steps are more accurate but cost more computation. Unitree’s simulator uses 5 ms, 200 steps per second of robot time. MuJoCo Playground, which trains the walking policy, uses 2 ms. Stiff contacts and high motor gains need small steps. You will see a step size become unstable in <a class="text-link" href="./low-level.html#pd-lab">lesson 2’s PD lab</a>.</p>
+      <p>In this simulator the torques come from the SDK bridge. Every motor command that arrives over DDS is turned into a torque by a PD law, which is the subject of lesson 2.</p>
+    </section>
+
+    <section id="band"><p class="eyebrow chapter-label">Holding it up</p>
+      <h2>Why is the robot hanging?</h2>
+      <p>With its motors off, the G1 crumples to the floor. Until you write a balance controller, Unitree’s simulator hangs the robot from a virtual <strong>elastic band</strong>, like a gantry for a real humanoid. Every physics step it pulls the torso toward a point 3 m above the floor with a spring force:</p>
+      <p class="formula">F = k (d − L) − c v     k = 200 N/m, c = 100 N·s/m<br>d = distance from the torso to the anchor, L = band length, v = speed along the band</p>
+      <p>At rest the spring must hold the robot’s weight, 35.1 kg × 9.81 m/s² = 344 N, so it stretches 344 / 200 = 1.72 m past its length. In the viewer, key <kbd>8</kbd> lengthens the band by 10 cm, <kbd>7</kbd> shortens it and <kbd>9</kbd> switches it off. How far must you lower the robot before its feet reach the floor?</p>
+      <div class="g1-lab" id="band-lab" hidden>
+        <div class="g1-lab-title"><h3>Lower the robot</h3><span>Elastic band at rest</span></div>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="band-length">Band length L <output id="band-length-value" for="band-length"></output></label><input id="band-length" type="range" min="0" max="1" step="0.1" value="0"></div>
+          <div class="g1-buttons"><button type="button" class="g1-btn quiet" id="band-7">Press 7 (shorter)</button><button type="button" class="g1-btn quiet" id="band-8">Press 8 (longer)</button></div>
+        </div>
+        <div class="g1-stage">
+          <figure><svg id="band-svg" viewBox="0 0 320 340" role="img" aria-label="The robot hanging under the anchor point"></svg><figcaption id="band-caption"></figcaption></figure>
+          <div class="g1-readout">
+            <h4 id="band-heading"></h4>
+            <dl><div><dt>Presses of 8 from the start</dt><dd id="band-presses"></dd></div><div><dt>Spring force</dt><dd id="band-force"></dd></div>
+              <div><dt>Torso height</dt><dd id="band-torso"></dd></div><div><dt>Feet above the floor</dt><dd id="band-feet"></dd></div></dl>
+            <p id="band-reading" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <details class="method-note"><summary>Where do these numbers come from?</summary><p>The spring constants and the 3 m anchor are in <code>ElasticBand</code> in <code>unitree_mujoco/simulate_python/unitree_sdk2py_bridge.py</code>, and the band pulls on <code>torso_link</code>. In the standing pose with straight legs the torso link sits 0.846 m above the soles, which is what this calculator assumes for a hanging robot. Once the feet touch, the floor carries part of the weight and the band stretches less. The calculator ignores that.</p></details>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the simulator.</h2>
+      <p>From the course folder (<a class="text-link" href="./index.html#code">set it up first</a>):</p>
+      <pre><code>./scripts/run_sim.sh</code></pre>
+      <p>A MuJoCo window opens with the G1 hanging in the band and its motors limp. Nothing commands them yet. The simulator also starts the <strong>SDK bridge</strong>, which publishes the robot’s state on <code>rt/lowstate</code> and listens for commands on <code>rt/lowcmd</code>. Lesson 2 connects to it.</p>
+      <p>Its settings live in <code>unitree_mujoco/simulate_python/config.py</code>. The setup script changes three of them:</p>
+      <table><caption>Changes from Unitree’s default <code>config.py</code></caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Why</th></tr></thead>
+        <tbody><tr><th scope="row"><code>ROBOT</code></th><td><code>"g1"</code></td><td>The default is another robot. The scene loads the 29-joint G1.</td></tr>
+          <tr><th scope="row"><code>USE_JOYSTICK</code></th><td><code>0</code></td><td>The default expects a gamepad and exits without one.</td></tr>
+          <tr><th scope="row"><code>ENABLE_ELASTIC_BAND</code></th><td><code>True</code></td><td>Hang the robot so it doesn’t fall before you control it.</td></tr></tbody>
+      </table>
+      <details class="method-note"><summary>Why does the course patch <code>unitree_mujoco.py</code>?</summary><p>The stock script crashed with a segmentation fault every time it was stopped with Ctrl+C. MuJoCo’s viewer runs in its own thread, and at exit Python’s cleanup closed the window system while that thread was still tearing the window down. The patch closes the viewer and waits for its thread before exiting. Stop the simulator with Ctrl+C or by closing the window.</p></details>
+    </section>
+
+    <section id="viewer"><p class="eyebrow chapter-label">The viewer</p>
+      <h2>Push it around.</h2>
+      <table><caption>MuJoCo viewer controls that are useful here</caption>
+        <thead><tr><th scope="col">Input</th><th scope="col">Does</th></tr></thead>
+        <tbody><tr><th scope="row">Left drag / right drag / scroll</th><td>Rotate, move and zoom the camera.</td></tr>
+          <tr><th scope="row">Double-click a body</th><td>Select it for pushing.</td></tr>
+          <tr><th scope="row">Ctrl + right drag</th><td>Push the selected body with a force.</td></tr>
+          <tr><th scope="row">Ctrl + left drag</th><td>Twist the selected body with a torque.</td></tr>
+          <tr><th scope="row"><kbd>9</kbd> / <kbd>7</kbd> / <kbd>8</kbd></th><td>Band on and off, shorter, longer.</td></tr>
+          <tr><th scope="row">Left panel → Rendering</th><td>Show contact points and forces, joint axes and the centre of mass.</td></tr></tbody>
+      </table>
+      <p>The viewer is MuJoCo’s <em>passive</em> viewer: the script runs the physics and the window only draws it. The pause, reset and actuator sliders in the panels therefore have little effect.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Lower the robot.</strong> In the viewer, press <kbd>8</kbd> until the feet touch the floor. Does it match the calculator? What happens if you keep pressing?</li>
+        <li><strong>Pendulum.</strong> While it hangs, push the pelvis sideways with Ctrl + right drag and let go. Count the swings before it settles. Which band constant controls how fast it settles?</li>
+        <li><strong>Fewer joints.</strong> Point <code>ROBOT_SCENE</code> in <code>config.py</code> at <code>../unitree_robots/g1/scene_23dof.xml</code>. Which six joints are missing, and how does that change the motor order?</li>
+        <li><strong>Read the file.</strong> Open <code>g1_29dof.xml</code> and find the heaviest link. Is it where you expected?</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>A simulator needs a model: bodies with mass, hinge joints with ranges, and a motor on each joint.</li>
+        <li>The 29 motors have a fixed order: left leg, right leg, waist, left arm, right arm. Every message uses it.</li>
+        <li>Physics advances in fixed steps of a few milliseconds. Unitree’s simulator hangs the robot from a spring until something can balance it.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./index.html" rel="prev"><span>Previous</span>Start the course</a>
+  <a href="./low-level.html" rel="next"><span>Next</span>Commanding the motors</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>
