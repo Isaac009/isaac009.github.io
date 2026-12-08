@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Map the course onto OpenVLA, SimpleVLA-RL, RL4VLA and π*0.6, and plan what to learn next.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="The real world · RL for VLAs">
+  <meta property="og:description" content="Map the course onto OpenVLA, SimpleVLA-RL, RL4VLA and π*0.6, and plan what to learn next.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/real-world.html">
+  <title>The real world · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#pipeline">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="#top" aria-current="page">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 6 · The real world</p>
+    <h1>From TinyVLA<br>to robots<span>.</span></h1>
+    <p class="hero-lead">The loop you built is the loop research teams run: roll out, reward, estimate advantages, take a clipped step. What changes is scale, and with scale come new engineering problems. Map the course onto real systems and plan what to learn next.</p>
+    <div class="hero-actions"><a class="primary" href="#papers">Read the key papers</a><a class="secondary" href="#roadmap">See the roadmap</a></div>
+  </div>
+  <div class="signal-card" aria-label="Scale comparison">
+    <div class="signal-caption"><span class="eyebrow">TinyVLA versus OpenVLA</span><span>Same loop</span></div>
+    <div class="signal-row"><strong>240,000×</strong><div><b>More parameters</b><span>29 thousand versus 7 billion.</span></div></div>
+    <div class="signal-row"><strong>7 × 256</strong><div><b>Action tokens and bins</b><span>Versus our 2 tokens × 3 bins.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 6 sections">
+    <div><p class="eyebrow">The landscape</p>
+      <a href="#pipeline">Course versus real pipeline</a><a href="#papers">Key papers</a><a href="#scale">What gets hard at scale</a><a href="#map">Concept map</a></div>
+    <div><p class="eyebrow">Next steps</p>
+      <a href="#roadmap">Your roadmap</a><a href="#reading">Reading list</a><a href="#questions">Questions to ask a paper</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="pipeline"><p class="eyebrow chapter-label">Side by side</p>
+      <h2>Your pipeline and the real one.</h2>
+      <table><caption>This course against VLA + RL work in 2025–26</caption>
+        <thead><tr><th scope="col">Piece</th><th scope="col">This course</th><th scope="col">Real systems</th></tr></thead>
+        <tbody><tr><th scope="row">Environment</th><td>LangGrid: 8 × 8, NumPy, thousands of episodes a second</td><td>Simulators such as LIBERO, ManiSkill3 and RoboTwin with GPU physics and rendering, or a real robot</td></tr>
+          <tr><th scope="row">Observation</th><td>32 × 32 image and a 5-word instruction</td><td>One or more camera images, for example 224 × 224, a free-form instruction and often the robot’s joint state</td></tr>
+          <tr><th scope="row">Model</th><td>TinyVLA, 29,000 parameters</td><td>OpenVLA (7B), OpenVLA-OFT, π₀ and its successors, with billions of parameters</td></tr>
+          <tr><th scope="row">Actions</th><td>2 tokens × 3 bins</td><td>7 tokens × 256 bins, or continuous action chunks from a diffusion or flow-matching head</td></tr>
+          <tr><th scope="row">Imitation data</th><td>300 planner demonstrations</td><td>Tens of thousands to about a million teleoperated episodes, such as Open X-Embodiment</td></tr>
+          <tr><th scope="row">Reward</th><td>1 if the named object is touched</td><td>1 if the task succeeded (a simulator check), a learned success model, or human labels</td></tr>
+          <tr><th scope="row">RL algorithm</th><td>PPO with a value head, GRPO with dynamic sampling</td><td>The same families: PPO (RL4VLA, VLA-RL), GRPO-style (SimpleVLA-RL), advantage-conditioned policies (π*0.6)</td></tr>
+          <tr><th scope="row">Compute</th><td>A laptop CPU, minutes</td><td>Clusters of large GPUs, hours to days</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="papers"><p class="eyebrow chapter-label">Key papers</p>
+      <h2>What each paper teaches.</h2>
+      <h3>RL for token-based VLAs, in simulation</h3>
+      <p><strong>SimpleVLA-RL</strong> (2025). GRPO-style online RL for OpenVLA-OFT on LIBERO and RoboTwin, built on the language-model RL library veRL, with a binary success reward and exploration tricks like those in lesson 5: dynamic sampling and a higher sampling temperature. It reports large gains when demonstrations are scarce and a “pushcut” effect, where the policy finds strategies that never appeared in the demonstrations. Your GRPO script is a miniature of it. <a class="text-link" href="https://arxiv.org/abs/2509.09674">arXiv:2509.09674</a></p>
+      <p><strong>RL4VLA</strong>, “What Can RL Bring to VLA Generalization? An Empirical Study” (NeurIPS 2025). A careful comparison in which RL, especially PPO, improved semantic understanding and execution robustness over supervised fine-tuning, and PPO beat GRPO and DPO. Its recipe uses a shared actor-critic backbone, a warm-up and few PPO epochs, the same ideas as your PPO script. <a class="text-link" href="https://arxiv.org/abs/2505.19789">arXiv:2505.19789</a></p>
+      <p><strong>VLA-RL</strong> (2025). PPO on OpenVLA-7B in LIBERO. It treats a manipulation episode as a multi-turn conversation and fine-tunes a vision-language model as a process reward model to fight sparse rewards. <a class="text-link" href="https://arxiv.org/abs/2505.18719">arXiv:2505.18719</a></p>
+      <p><strong>RLinf-VLA</strong> (2025). Open infrastructure for VLA + RL at scale across simulators (ManiSkill, LIBERO, RoboTwin), model families (OpenVLA, OpenVLA-OFT) and algorithms (PPO, GRPO), including the GPU-scheduling problem of running simulators and a large model together. <a class="text-link" href="https://arxiv.org/abs/2510.06710">arXiv:2510.06710</a></p>
+      <h3>RL in the real world</h3>
+      <p><strong>HIL-SERL</strong> (2024). Not a VLA, but the reference for real-robot RL. Sample-efficient off-policy RL plus human corrections during training reached near-perfect success on precise tasks within a few hours of real-world training. <a class="text-link" href="https://arxiv.org/abs/2410.21845">arXiv:2410.21845</a></p>
+      <p><strong>π*0.6 with RECAP</strong> (Physical Intelligence, 2025). A large VLA improved with real-world experience: demonstrations, autonomous rollouts and expert corrections. Instead of PPO it trains an advantage-conditioned policy, “act like the better-than-average version of yourself”, on top of a learned value function. It reports large throughput gains on tasks such as making espresso and folding laundry. <a class="text-link" href="https://arxiv.org/abs/2511.14759">arXiv:2511.14759</a></p>
+      <h3>RL for continuous-action VLAs</h3>
+      <p>TinyVLA outputs tokens, so log π(a) is a simple sum and PPO and GRPO apply directly. Many modern VLAs, such as π₀ and Octo’s diffusion head, generate continuous actions by iterative denoising, where log π(a) is hard to compute. One workaround is <strong>DSRL</strong> (2025): leave the policy’s weights alone and run RL on the noise fed into the diffusion policy, steering it. <a class="text-link" href="https://arxiv.org/abs/2506.15799">arXiv:2506.15799</a> Others include advantage conditioning (RECAP above), value-guided action selection and residual RL, which learns a small correction on top of the VLA. The <a class="text-link" href="../flow-matching.html#rl-with-both-policies">Flow Matching guide</a> shows where reward can enter a diffusion or flow policy.</p>
+    </section>
+
+    <section id="scale"><p class="eyebrow chapter-label">Engineering</p>
+      <h2>What gets hard at scale?</h2>
+      <ol class="teaching-steps">
+        <li><strong>Rollouts are the bottleneck.</strong> A 7B model has to act at every step of thousands of episodes. Real systems run many simulator instances in parallel, batch the model’s forward passes and borrow language-model serving tricks for rollouts.</li>
+        <li><strong>Rewards outside simulation.</strong> A simulator knows whether the cup is in the sink; the real world doesn’t. People can label success, a vision-language model can act as a success detector, or a learned reward or value model can stand in.</li>
+        <li><strong>Resets and safety.</strong> Someone or something has to reset the scene after each episode, and an exploring robot can break things. Hence human-in-the-loop corrections, safety-limited controllers and conservative updates.</li>
+        <li><strong>Exploration versus forgetting.</strong> RL needs exploration (temperature, entropy), but a large pretrained model can drift and forget. Clipping, KL penalties to the supervised model and small learning rates keep it close. You watched the KL to the start policy in lesson 5.</li>
+        <li><strong>Sim-to-real.</strong> A policy that is perfect in simulation may fail on a real robot because of lighting, physics or camera placement.</li>
+      </ol>
+    </section>
+
+    <section id="map"><p class="eyebrow chapter-label">Concept map</p>
+      <h2>Where each idea lives in real code.</h2>
+      <table><caption>From this course to VLA RL code</caption>
+        <thead><tr><th scope="col">Concept</th><th scope="col">Where you met it</th><th scope="col">In real VLA RL code</th></tr></thead>
+        <tbody><tr><th scope="row">Rollout loop</th><td><code>collect_episodes</code> in <code>common/rollout.py</code></td><td>Parallel simulator workers and batched VLA inference</td></tr>
+          <tr><th scope="row">log π(action) = Σ token log-probs</th><td><code>TinyVLA.evaluate_actions</code></td><td>Log-probabilities of the 7 action tokens in the model’s output</td></tr>
+          <tr><th scope="row">PPO clipped loss</th><td><code>ppo.py</code>, <code>finetune_ppo.py</code></td><td>The identical formula</td></tr>
+          <tr><th scope="row">GAE and critic</th><td><code>compute_gae</code>, the VALUE token</td><td>A value head on the VLA backbone</td></tr>
+          <tr><th scope="row">Critic warm-up</th><td><code>--critic_warmup</code></td><td>The warm-up in RL4VLA’s recipe</td></tr>
+          <tr><th scope="row">GRPO group advantage</th><td><code>finetune_grpo.py</code></td><td>The identical formula (SimpleVLA-RL, from DeepSeekMath)</td></tr>
+          <tr><th scope="row">Dynamic sampling</th><td><code>finetune_grpo.py</code></td><td>From DAPO, used in VLA RL</td></tr>
+          <tr><th scope="row">Temperature</th><td><code>--temperature</code></td><td>A higher rollout temperature in SimpleVLA-RL-style training</td></tr>
+          <tr><th scope="row">KL to the reference</th><td><code>--kl_coef</code>, “KL to start”</td><td>A KL penalty to the supervised policy, often small or zero</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="roadmap"><p class="eyebrow chapter-label">Your roadmap</p>
+      <h2>What should you do next?</h2>
+      <ol class="teaching-steps">
+        <li><strong>Consolidate, 1–2 weeks.</strong> Do the exercises in lessons 1–5. Then rewrite PPO from memory, without looking. It is the single best test of understanding.</li>
+        <li><strong>Standard RL tools, 1–2 weeks.</strong> Read OpenAI’s <a class="text-link" href="https://spinningup.openai.com">Spinning Up in Deep RL</a>, the introduction and the VPG and PPO pages. Read <a class="text-link" href="https://github.com/vwxyzjn/cleanrl">CleanRL</a>’s single-file <code>ppo.py</code> and run it on Gymnasium’s CartPole and an Atari game. Keep Sutton and Barto’s <a class="text-link" href="http://incompleteideas.net/book/the-book-2nd.html"><cite>Reinforcement Learning: An Introduction</cite></a> nearby, chapters 1–6 and 13.</li>
+        <li><strong>Real VLAs, with a GPU.</strong> Install <a class="text-link" href="https://arxiv.org/abs/2306.03310">LIBERO</a> or <a class="text-link" href="https://arxiv.org/abs/2410.00425">ManiSkill3</a> and evaluate a released OpenVLA or OpenVLA-OFT checkpoint on one task suite. Watching a 7B model fail and succeed is very instructive. Then fine-tune it with LoRA on a few demonstrations, as in lesson 4.</li>
+        <li><strong>VLA + RL, with several GPUs.</strong> Read the code of <a class="text-link" href="https://github.com/PRIME-RL/SimpleVLA-RL">SimpleVLA-RL</a> or <a class="text-link" href="https://github.com/RLinf/RLinf">RLinf</a>. Find their versions of <code>collect_episodes</code>, the advantage computation and the clipped loss, and run their smallest configuration.</li>
+      </ol>
+    </section>
+
+    <section id="reading"><p class="eyebrow chapter-label">Reading list</p>
+      <h2>Papers behind the course.</h2>
+      <h3>Foundations</h3>
+      <ul class="rlv-reading">
+        <li>PPO: Schulman et al., 2017. <a class="text-link" href="https://arxiv.org/abs/1707.06347">arXiv:1707.06347</a></li>
+        <li>GAE: Schulman et al., 2015. <a class="text-link" href="https://arxiv.org/abs/1506.02438">arXiv:1506.02438</a></li>
+        <li>DAgger, fixing compounding errors in imitation: Ross, Gordon and Bagnell, 2011. <a class="text-link" href="https://arxiv.org/abs/1011.0686">arXiv:1011.0686</a></li>
+        <li>GRPO, in DeepSeekMath: Shao et al., 2024. <a class="text-link" href="https://arxiv.org/abs/2402.03300">arXiv:2402.03300</a></li>
+        <li>DAPO, dynamic sampling and other GRPO fixes, 2025. <a class="text-link" href="https://arxiv.org/abs/2503.14476">arXiv:2503.14476</a></li></ul>
+      <h3>VLAs</h3>
+      <ul class="rlv-reading">
+        <li>RT-1 <a class="text-link" href="https://arxiv.org/abs/2212.06817">arXiv:2212.06817</a> · RT-2 <a class="text-link" href="https://arxiv.org/abs/2307.15818">arXiv:2307.15818</a></li>
+        <li>OpenVLA <a class="text-link" href="https://arxiv.org/abs/2406.09246">arXiv:2406.09246</a> · OpenVLA-OFT <a class="text-link" href="https://arxiv.org/abs/2502.19645">arXiv:2502.19645</a></li>
+        <li>Octo <a class="text-link" href="https://arxiv.org/abs/2405.12213">arXiv:2405.12213</a> · π₀ <a class="text-link" href="https://arxiv.org/abs/2410.24164">arXiv:2410.24164</a></li></ul>
+      <h3>VLA + RL</h3>
+      <ul class="rlv-reading">
+        <li>SimpleVLA-RL <a class="text-link" href="https://arxiv.org/abs/2509.09674">arXiv:2509.09674</a></li>
+        <li>RL4VLA <a class="text-link" href="https://arxiv.org/abs/2505.19789">arXiv:2505.19789</a> · VLA-RL <a class="text-link" href="https://arxiv.org/abs/2505.18719">arXiv:2505.18719</a></li>
+        <li>RLinf-VLA <a class="text-link" href="https://arxiv.org/abs/2510.06710">arXiv:2510.06710</a> · π*0.6 and RECAP <a class="text-link" href="https://arxiv.org/abs/2511.14759">arXiv:2511.14759</a></li>
+        <li>HIL-SERL <a class="text-link" href="https://arxiv.org/abs/2410.21845">arXiv:2410.21845</a> · DSRL <a class="text-link" href="https://arxiv.org/abs/2506.15799">arXiv:2506.15799</a></li></ul>
+    </section>
+
+    <section id="questions"><p class="eyebrow chapter-label">A habit to keep</p>
+      <h2>Five questions to ask any VLA + RL paper.</h2>
+      <p>The field moves fast. When you read a new paper, ask the questions this course trained you to ask:</p>
+      <ol class="teaching-steps">
+        <li>What is the policy, and how is log π computed?</li>
+        <li>Where do the rewards come from?</li>
+        <li>How are advantages estimated?</li>
+        <li>What keeps the policy close to where it started?</li>
+        <li>How does it explore?</li>
+      </ol>
+    </section>
+  </article>
+</div>
+<section class="sources"><div class="wrap"><p class="eyebrow">Go further</p><h2>Keep building.</h2>
+  <div class="resource-grid">
+    <a href="./rl-for-vla-code.zip" download><strong>The course code</strong><span>All five lessons with code, as a ZIP. Runs on a laptop CPU.</span></a>
+    <a href="https://spinningup.openai.com"><strong>Spinning Up in Deep RL</strong><span>The clearest next step for policy gradients and PPO.</span></a>
+    <a href="https://github.com/PRIME-RL/SimpleVLA-RL"><strong>SimpleVLA-RL code</strong><span>GRPO for a real VLA, the large version of lesson 5.</span></a>
+  </div>
+  <p class="credit">This course was built for beginners connecting reinforcement learning with vision-language-action models. Results come from one reference run on an 8-core laptop CPU.</p>
+</div></section>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./rl-finetune.html" rel="prev"><span>Previous</span>RL fine-tuning</a>
+  <a href="../../#guides"><span>More guides</span>Explore the portfolio</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

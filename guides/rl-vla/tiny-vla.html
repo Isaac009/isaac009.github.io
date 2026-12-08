@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Turn actions into tokens, build a 29,000-parameter VLA and run the trained model in your browser.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="A VLA from scratch · RL for VLAs">
+  <meta property="og:description" content="Turn actions into tokens, build a 29,000-parameter VLA and run the trained model in your browser.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/tiny-vla.html">
+  <title>A VLA from scratch · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./vla.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#anatomy">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="#top" aria-current="page">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 4 · A VLA from scratch</p>
+    <h1>Build a<br>tiny VLA<span>.</span></h1>
+    <p class="hero-lead">Cut the camera image into patches, turn the words into vectors, and let a transformer write two action tokens. Then train it the way every real VLA starts: by copying an expert. From here on there is no hand-made state. The model sees only pixels and words.</p>
+    <div class="hero-actions"><a class="primary" href="#live">Run the trained model</a><a class="secondary" href="#tokens">Turn actions into tokens</a></div>
+  </div>
+  <div class="signal-card" aria-label="Facts about TinyVLA">
+    <div class="signal-caption"><span class="eyebrow">TinyVLA</span><span>After imitation</span></div>
+    <div class="signal-row"><strong>29k</strong><div><b>Parameters</b><span>OpenVLA has about 240,000 times more.</span></div></div>
+    <div class="signal-row"><strong>48%</strong><div><b>Greedy success</b><span>500 test tasks, after copying 300 demonstrations.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 4 sections">
+    <div><p class="eyebrow">The model</p>
+      <a href="#anatomy">Anatomy of a VLA</a><a href="#tokens">Actions as tokens</a><a href="#model">TinyVLA, line by line</a><a href="#live">Run it in your browser</a></div>
+    <div><p class="eyebrow">Imitation</p>
+      <a href="#bc">Behavior cloning</a><a href="#limits">Why imitation isn’t enough</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="anatomy"><p class="eyebrow chapter-label">Real VLAs</p>
+      <h2>What is inside a VLA?</h2>
+      <p>OpenVLA (2024) is a typical vision-language model turned into a VLA. A camera image goes through two image encoders, SigLIP and DINOv2, which produce image patch tokens. The instruction goes through a tokenizer, which produces word tokens. Llama 2 (7B) reads both in one sequence and writes seven action tokens.</p>
+      <ol class="architecture">
+        <li><strong>Vision encoder.</strong><p>A vision transformer (ViT) cuts the image into patches, for example 14 × 14 pixels each, and turns each patch into a vector. Pre-trained on internet images, its vectors already mean something: edges, objects, colours.</p></li>
+        <li><strong>Language backbone.</strong><p>Reads the patch vectors and the instruction’s word vectors together. Attention lets every token look at every other one, so “red” can find the red pixels.</p></li>
+        <li><strong>Action decoding.</strong><p>Instead of a word, the model emits action tokens.</p></li>
+      </ol>
+      <p>Other designs change step 3. π₀ uses a separate action expert trained with flow matching to output chunks of 50 continuous future actions. OpenVLA-OFT predicts all action dimensions in parallel. The vision-and-language backbone is common to all of them.</p>
+    </section>
+
+    <section id="tokens"><p class="eyebrow chapter-label">Actions as tokens</p>
+      <h2>How does a language model write a movement?</h2>
+      <p>RT-2 and OpenVLA cut each continuous action dimension into <strong>256 bins</strong>. A value becomes the index of its bin, a token. To execute a token, the robot uses the centre of its bin. OpenVLA picks each dimension’s range from the 1st and 99th percentiles of the training data, so rare outliers don’t waste bins, and reuses the 256 least-used tokens of Llama’s vocabulary as the action “words”.</p>
+      <div class="rlv-lab" id="tok-lab" hidden>
+        <div class="rlv-lab-title"><h3>Turn a hand movement into a token.</h3><span>Vertical hand movement dz</span></div>
+        <div class="rlv-tools">
+          <div class="rlv-range"><label for="tok-value">Movement dz <output id="tok-value-out" for="tok-value"></output></label><input id="tok-value" type="range" min="-15" max="15" step="0.01" value="3.20"></div>
+          <fieldset class="rlv-choice"><legend>Bins</legend>
+            <label><input type="radio" name="tok-bins" value="3"><span>3</span></label>
+            <label><input type="radio" name="tok-bins" value="16"><span>16</span></label>
+            <label><input type="radio" name="tok-bins" value="64"><span>64</span></label>
+            <label><input type="radio" name="tok-bins" value="256" checked><span>256</span></label>
+            <label><input type="radio" name="tok-bins" value="1024"><span>1,024</span></label></fieldset>
+        </div>
+        <svg class="rlv-strip" id="tok-strip" viewBox="0 0 640 96" role="img" aria-label="The dz range cut into bins, with the chosen value and its bin"></svg>
+        <div class="rlv-readout full">
+          <dl><div><dt>Token (bin index)</dt><dd id="tok-bin"></dd></div><div><dt>Executed value (bin centre)</dt><dd id="tok-centre"></dd></div>
+            <div><dt>Rounding error</dt><dd id="tok-error"></dd></div><div><dt>As an OpenVLA-style vocabulary id</dt><dd id="tok-llm"></dd></div></dl>
+          <p id="tok-reading" aria-live="polite"></p>
+        </div>
+      </div>
+      <p>The range here, −11.69 to +11.74 mm, comes from the 1st and 99th percentiles of the 10,000 made-up robot actions in <code>action_tokenizer.py</code>. More bins give finer control but more classes to predict. On the six arm dimensions of that dataset, the mean rounding error shrinks about 85-fold between 3 bins and 256.</p>
+      <p>TinyVLA does the same with 2 dimensions, dx and dy, and 3 bins each, for the moves −1, 0 and +1. An action is now several tokens, and its probability is the product of theirs:</p>
+      <p class="formula">π(action | s) = Π<sub>d</sub> p(token<sub>d</sub> | s)   ⇒   log π(action | s) = Σ<sub>d</sub> log p(token<sub>d</sub> | s)</p>
+      <p>This one line, <code>dist.log_prob(tokens).sum(-1)</code> in <code>tiny_vla.py</code>, is how lesson 5 computes log π for a VLA.</p>
+    </section>
+
+    <section id="model"><p class="eyebrow chapter-label">TinyVLA</p>
+      <h2>Seventy-two tokens, two layers.</h2>
+      <p>TinyVLA in <code>common/tiny_vla.py</code> has about 29,000 parameters. It turns the picture and the sentence into one sequence of 72 tokens:</p>
+      <ul class="rlv-seq" aria-label="The token sequence">
+        <li class="q">ACT_dx</li><li class="q">ACT_dy</li><li class="q">VALUE</li><li class="w">go</li><li class="w">to</li><li class="w">the</li><li class="w">red</li><li class="w">ball</li>
+        <li class="p">patch 0</li><li class="p">patch 1</li><li class="p">patch 2</li><li class="gap">…</li><li class="p">patch 63</li></ul>
+      <p class="rlv-seq-key"><span class="q">3 learned query tokens</span><span class="w">5 word tokens</span><span class="p">64 image patch tokens</span></p>
+      <ol class="architecture">
+        <li><strong>Patchify the image.</strong><p>A convolution with kernel size = stride = 4 cuts the 32 × 32 image into 8 × 8 = 64 patches of 4 × 4 pixels and maps each to a 32-number vector: a ViT patch embedding. Here one patch is exactly one cell of the table.</p></li>
+        <li><strong>Add positions.</strong><p>Attention by itself doesn’t know where a token is. We add a vector computed from each patch’s (x, y) coordinates, so a patch knows where it sits. Without it the model can’t tell left from right.</p></li>
+        <li><strong>Embed the words.</strong><p>Each word id maps to a learned vector, plus a vector for its position in the sentence.</p></li>
+        <li><strong>Mix with attention.</strong><p>Two transformer layers. Each token makes a <em>query</em> (what am I looking for?), a <em>key</em> (what do I contain?) and a <em>value</em> (what will I hand over?). A token’s output averages all values, weighted by how well its query matches their keys.</p></li>
+        <li><strong>Read the answers.</strong><p>One shared action head turns the outputs at ACT_dx and ACT_dy into 3 logits each, like OpenVLA’s shared action vocabulary. A value head reads VALUE, used only by PPO in lesson 5.</p></li>
+      </ol>
+      <p>For our task the action tokens must read “red” and “ball”, find the patch that looks red and round, find the robot’s patch and compare the two positions. Octo and ACT use the same idea of learned readout tokens. An attention mask stops other tokens from attending to VALUE, so the value head can never change the actions. Lesson 5 relies on that.</p>
+    </section>
+
+    <section id="live"><p class="eyebrow chapter-label">Try the real model</p>
+      <h2>Run the trained TinyVLA in your browser.</h2>
+      <p>This page loads the checkpoints from the course run and computes the same forward pass as PyTorch, in JavaScript. Change the instruction without changing the picture. Click any empty cell to move the robot. Turn on attention to see which cells the action tokens read.</p>
+      <div class="rlv-lab" id="live-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="live-title"></h3><span id="live-status">Loading weights…</span></div>
+        <div class="rlv-tools">
+          <label class="rlv-field rlv-select"><span>Task</span><select id="live-task"></select></label>
+          <label class="rlv-field rlv-select"><span>Checkpoint</span><select id="live-model">
+            <option value="vla_bc">Imitation only (lesson 4)</option>
+            <option value="vla_ppo_from_bc">Imitation + PPO (lesson 5)</option>
+            <option value="vla_grpo_from_bc">Imitation + GRPO (lesson 5)</option>
+            <option value="vla_ppo_from_scratch">PPO from scratch (lesson 5)</option></select></label>
+          <fieldset class="rlv-choice" id="live-instr"><legend>Instruction names the</legend></fieldset>
+          <fieldset class="rlv-choice"><legend>Attention</legend>
+            <label><input type="radio" name="live-att" value="-1" checked><span>Off</span></label>
+            <label><input type="radio" name="live-att" value="0"><span>Layer 1</span></label>
+            <label><input type="radio" name="live-att" value="1"><span>Layer 2</span></label></fieldset>
+        </div>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world clickable" id="live-world" role="img" aria-label="The table as TinyVLA sees it"></svg><figcaption id="live-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <h4 id="live-next"></h4>
+            <div class="rlv-bars" id="live-dx" aria-label="Probabilities of the dx token"></div>
+            <div class="rlv-bars" id="live-dy" aria-label="Probabilities of the dy token"></div>
+            <dl><div><dt>log π(action)</dt><dd id="live-logp"></dd></div><div><dt>Value head V(s)</dt><dd id="live-value"></dd></div>
+              <div><dt>Move</dt><dd id="live-t"></dd></div><div><dt>Attention on the image</dt><dd id="live-att-share"></dd></div></dl>
+            <div class="rlv-buttons"><button type="button" class="rlv-btn" id="live-step">Take this move</button><button type="button" class="rlv-btn quiet" id="live-play">Play the episode</button><button type="button" class="rlv-btn quiet" id="live-reset">Reset</button></div>
+            <p id="live-reading" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <details class="method-note"><summary>How do we know the browser matches PyTorch?</summary>
+        <p>The export script saves the logits and values of all four checkpoints for eight observations. The JavaScript model reproduces them to within 0.00002. Greedy episodes on the first 48 of the course’s 500 test tasks follow the same cells as the Python run for every checkpoint. <a class="text-link" href="./data/export_guide_data.py" download>Download the export script</a></p></details>
+    </section>
+
+    <section id="bc"><p class="eyebrow chapter-label">Behavior cloning</p>
+      <h2>Copy the expert, token by token.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Collect demonstrations.</strong> A shortest-path planner, standing in for a human teleoperator, solves 300 random tasks. At every step we record the image, the instruction and the expert’s action tokens: about 1,130 samples.</li>
+        <li><strong>Train with cross-entropy</strong> on each action token, exactly like next-word prediction, for 3,000 steps with AdamW and a cosine learning-rate schedule.</li>
+      </ol>
+      <pre><code>logits, _ = model(images, instrs)                        # (B, 2 tokens, 3 bins)
+loss = F.cross_entropy(logits.reshape(-1, 3), expert_tokens.reshape(-1))</code></pre>
+      <figure class="rlv-chart" id="bc-chart-fig" hidden><figcaption>Cross-entropy loss during imitation training, 300 demonstrations
+        <ul class="rlv-key"><li class="s1">Training loss</li><li class="s2">Validation loss</li></ul></figcaption>
+        <div class="rlv-chart-body" id="bc-chart"></div><p class="rlv-chart-note" id="bc-chart-note"></p></figure>
+      <ul class="takeaways">
+        <li><strong>Overfitting.</strong> Training loss falls to about 0.04 while validation loss starts rising after about 1,000 steps. The model memorizes its 1,130 samples instead of learning the rule. With 1,000 demonstrations both losses fall together.</li>
+        <li><strong>Accuracy can’t reach 100%.</strong> When the target is diagonally away, several moves are equally short and the expert breaks ties at random. No model can predict a coin flip, so 60–70% token accuracy can still mean 90% task success.</li>
+        <li><strong>Task success is what matters, and it isn’t the loss.</strong> A model can match the expert on most steps and still fail the episode.</li>
+      </ul>
+      <table><caption>Imitation results on the reference machine</caption>
+        <thead><tr><th scope="col">Demonstrations</th><th scope="col">Samples</th><th scope="col">Final validation loss</th><th scope="col">Greedy success</th><th scope="col">Sampled success</th></tr></thead>
+        <tbody><tr><th scope="row">300 (default)</th><td>1,130</td><td>Rising, 0.67 → 1.27</td><td><strong>48%</strong></td><td>57%</td></tr>
+          <tr><th scope="row">500</th><td>1,886</td><td>Rising, 0.68 → 1.03</td><td>53%</td><td>66%</td></tr>
+          <tr><th scope="row">1,000</th><td>3,811</td><td>0.34, still falling</td><td>89%</td><td>89%</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="limits"><p class="eyebrow chapter-label">The limits of copying</p>
+      <h2>Why isn’t imitation enough?</h2>
+      <p><strong>Compounding errors.</strong> The model only trained on states the expert visited. After one mistake the robot is somewhere no demonstration covers, where the model is more likely to err again. With a per-step error rate ε over T steps, the expected number of mistakes can grow like εT² rather than εT (Ross and Bagnell, 2010). Try task 37 in the lab with the imitation checkpoint: the robot steps down and back up, over and over, until it times out. On task 13 it stops moving altogether.</p>
+      <p><strong>Limited demonstrations.</strong> 300 demonstrations weren’t enough to learn the rule: find the object named by both words, go there, avoid the others. Real demonstrations cost hours of teleoperation.</p>
+      <p><strong>The wrong objective.</strong> Cross-entropy asks “do you look like the expert?” We care about “did you succeed?”</p>
+      <p>Three fixes: more demonstrations, which are expensive; <strong>DAgger</strong>, where the policy drives and an expert labels the states it actually visits, which needs an expert on call; and <strong>reinforcement learning</strong>, which needs no expert, optimizes the real objective and trains on the policy’s own states. That is lesson 5. The checkpoint <code>outputs/checkpoints/vla_bc.pt</code> is its starting point, just as a real VLA’s supervised checkpoint is.</p>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <pre><code>python lessons/04_vla_from_scratch/action_tokenizer.py
+python lessons/04_vla_from_scratch/train_bc.py</code></pre>
+      <p>The tokenizer demo prints one 7-dimensional action as 7 tokens and the bins-versus-error trade-off. Imitation training takes 3–6 minutes on a laptop CPU. It prints training and validation loss, validation token accuracy and task success on 300 new tasks, then saves <code>bc_loss.png</code>, <code>bc_policy.gif</code> and <code>attention.png</code> to <code>outputs/04_vla_from_scratch/</code>.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Data scaling.</strong> Run <code>--num_demos 1000 --out outputs/checkpoints/vla_bc_1000.pt</code>, a separate file so lesson 5’s default checkpoint stays. Plot success against 100, 300, 1,000 and 2,000 demonstrations.</li>
+        <li><strong>Overfitting.</strong> With 300 demonstrations, stop at <code>--steps 1000</code>. Is the validation loss better? Is task success better?</li>
+        <li><strong>No positions.</strong> In <code>tiny_vla.py</code>, comment out the line that adds <code>self.pos_embed(...)</code>. What happens, and why?</li>
+        <li><strong>Language matters.</strong> Evaluate the model with a fixed, wrong instruction such as “go to the red ball” on every task. How often does it still succeed? Hint: how many of the three objects match “red ball”? The lab above lets you try single tasks.</li>
+        <li><strong>Bigger model.</strong> Use <code>TinyVLA(d_model=64, n_layers=3)</code> in <code>train_bc.py</code> with a different <code>--out</code>. Is it data or capacity that limits us?</li>
+      </ol>
+      <h3>Key takeaways</h3>
+      <ul class="takeaways">
+        <li>A VLA is a vision encoder, a language backbone and action tokens. Image patches and words become one token sequence.</li>
+        <li>Continuous actions become bins, and bins become tokens. log π(action) is the sum of the token log-probabilities.</li>
+        <li>Behavior cloning is cross-entropy on expert action tokens, the supervised stage of every VLA.</li>
+        <li>Imitation suffers from compounding errors, limited data and the wrong objective. Ours reaches 48% with 300 demonstrations.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./ppo.html" rel="prev"><span>Previous</span>PPO</a>
+  <a href="./rl-finetune.html" rel="next"><span>Next</span>RL fine-tuning</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

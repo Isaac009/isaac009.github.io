@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="A beginner course that connects reinforcement learning with vision-language-action models. Build a tiny VLA, train it by imitation, then improve it with PPO and GRPO on a laptop CPU.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="RL for VLAs">
+  <meta property="og:description" content="A beginner course that connects reinforcement learning with vision-language-action models. Build a tiny VLA, train it by imitation, then improve it with PPO and GRPO on a laptop CPU.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/">
+  <title>RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./start.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#vla">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="#top" aria-current="page">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Robot learning, from scratch</p>
+    <h1>RL for<br>VLAs<span>.</span></h1>
+    <p class="hero-lead">A robot reads “go to the red ball” and looks through its camera. How does a neural network turn that into a move? And how can the robot get better by trying? Build a tiny vision-language-action model, teach it by imitation, then improve it with reinforcement learning. Everything runs on a laptop CPU.</p>
+    <div class="hero-actions"><a class="primary" href="./rl-basics.html">Start with lesson 1</a><a class="secondary" href="./tiny-vla.html#live">Run TinyVLA in your browser</a></div>
+  </div>
+  <figure class="rlv-hero-world"><figcaption>“go to the red ball”</figcaption>
+    <svg viewBox="0 0 320 320" role="img" aria-label="An 8 by 8 table. The robot is on the left. A red ball sits three cells below it, a red box is at the upper right and a green ball is near the bottom."><rect width="320" height="320" class="rlv-table"/><rect x="0.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="0.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="40.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="80.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="120.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="160.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="200.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="240.5" width="39" height="39" class="rlv-cell"/><rect x="0.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="40.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="80.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="120.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="160.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="200.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="240.5" y="280.5" width="39" height="39" class="rlv-cell"/><rect x="280.5" y="280.5" width="39" height="39" class="rlv-cell"/><circle cx="100" cy="300" r="13" fill="#eb4034"/><rect x="248" y="88" width="24" height="24" rx="2" fill="#eb4034"/><circle cx="180" cy="260" r="13" fill="#3cc85a"/><circle cx="60" cy="180" r="14" class="rlv-robot"/></svg>
+    <figcaption>The white ring is the robot. The red box and the green ball are decoys. Touching one ends the try with no reward.</figcaption>
+  </figure>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Start page sections">
+    <div><p class="eyebrow">The idea</p>
+      <a href="#vla">What a VLA does</a><a href="#imitation">Learning by imitation</a><a href="#rl">What RL adds</a><a href="#exploration">Why not RL alone?</a></div>
+    <div><p class="eyebrow">The course</p>
+      <a href="#course">Seven lessons</a><a href="#code">Get the code</a><a href="#results">Results to expect</a><a href="#words">Vocabulary</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="vla"><p class="eyebrow chapter-label">The big picture</p>
+      <h2>What turns words and pixels into a move?</h2>
+      <p>A <strong>vision-language-action model</strong> (VLA) is a neural network that controls a robot from two inputs: a camera image and an instruction. Its output is the robot’s next action, such as “move the hand 2 cm left” or “close the gripper”.</p>
+      <p>Modern VLAs start from a <strong>vision-language model</strong>, the kind of model behind a chatbot that can read images. It has already seen billions of captioned pictures, so it knows what a red cup or a sink looks like. The VLA keeps that knowledge and learns one new skill: writing robot actions instead of words.</p>
+      <p>How can a language model write an action? Cut the range of each action dimension into 256 bins and give every bin a token. A seven-number arm command becomes seven tokens, predicted one after another like the words of a sentence.</p>
+      <p class="formula">action: [+0.012, −0.003, +0.020, 0.0, 0.0, +0.05, 1.0]<br>tokens: [161, 120, 178, 128, 128, 140, 255]   256 bins per dimension</p>
+      <table><caption>Four VLAs that shaped the field</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Year</th><th scope="col">Idea</th></tr></thead>
+        <tbody><tr><th scope="row">RT-1</th><td>2022</td><td>A transformer turns images and an instruction into discretized action tokens.</td></tr>
+          <tr><th scope="row">RT-2</th><td>2023</td><td>A large vision-language model writes actions as text tokens. The first widely known VLA.</td></tr>
+          <tr><th scope="row">OpenVLA</th><td>2024</td><td>An open 7-billion-parameter VLA: Llama 2 plus image encoders, 256 bins per action dimension.</td></tr>
+          <tr><th scope="row">π₀ and π0.5</th><td>2024–25</td><td>A vision-language model plus a flow-matching “action expert” that outputs smooth chunks of continuous actions.</td></tr></tbody>
+      </table>
+      <p>π₀ generates actions the way the <a class="text-link" href="../flow-matching.html">Flow Matching guide</a> explains. This course follows the token route of RT-2 and OpenVLA, because it makes reinforcement learning easy to write down.</p>
+    </section>
+
+    <section id="imitation"><p class="eyebrow chapter-label">How VLAs learn today</p>
+      <h2>Copy the human first.</h2>
+      <p>Almost every VLA is trained in two stages, like a chatbot. <strong>Pre-training</strong> on internet images and text teaches what things are called and how they look. Then comes <strong>imitation learning</strong>, also called behavior cloning or supervised fine-tuning (SFT). People drive the robot by teleoperation, often for thousands of hours. At every moment we record the image, the instruction and the human’s action, and train the model to predict that action.</p>
+      <p>Imitation works surprisingly well, but it has hard limits.</p>
+      <table><caption>Where imitation runs out</caption>
+        <thead><tr><th scope="col">Limit</th><th scope="col">What it means</th></tr></thead>
+        <tbody><tr><th scope="row">Only as good as the teacher</th><td>The model copies the demonstrations, mistakes and hesitation included.</td></tr>
+          <tr><th scope="row">Compounding errors</th><td>A small mistake puts the robot somewhere no demonstration went. There it is more likely to make another mistake.</td></tr>
+          <tr><th scope="row">Demonstrations are expensive</th><td>Each one costs a person’s time on a real robot. Nobody can demonstrate every situation.</td></tr>
+          <tr><th scope="row">No notion of success</th><td>The training loss rewards looking like the demonstration, not finishing the job.</td></tr></tbody>
+      </table>
+      <p>The <a class="text-link" href="../behavior-cloning.html">Behavior cloning guide</a> follows one imitation update in detail. <a class="text-link" href="./tiny-vla.html#bc">Lesson 4</a> trains our own VLA this way.</p>
+    </section>
+
+    <section id="rl"><p class="eyebrow chapter-label">Reinforcement learning</p>
+      <h2>What does trial and error add?</h2>
+      <p><strong>Reinforcement learning</strong> (RL) learns from a <strong>reward</strong>. In this course the reward is simply 1 when the task succeeds and 0 otherwise.</p>
+      <ol class="teaching-steps">
+        <li><strong>Try.</strong> The VLA attempts the task, sampling its actions with a little randomness.</li>
+        <li><strong>Score.</strong> Did it succeed? The reward is 1 or 0.</li>
+        <li><strong>Adjust.</strong> Make the actions from successful tries more likely and the actions from failed tries less likely. Repeat.</li>
+      </ol>
+      <p>RL optimizes what we care about, success. It practises in the situations the robot actually reaches, including the ones its own mistakes lead to, so it can learn to recover. And it can end up better than the demonstrations.</p>
+      <table><caption>The same three stages train chatbots and VLAs</caption>
+        <thead><tr><th scope="col">Stage</th><th scope="col">Chatbots</th><th scope="col">VLAs</th></tr></thead>
+        <tbody><tr><th scope="row">Pre-training</th><td>Internet text</td><td>Internet images and text</td></tr>
+          <tr><th scope="row">Supervised fine-tuning</th><td>Human-written answers</td><td>Human robot demonstrations</td></tr>
+          <tr><th scope="row">RL</th><td>PPO from human feedback, or GRPO with a reward</td><td>PPO or GRPO, with task success as the reward</td></tr></tbody>
+      </table>
+      <p>The algorithms carry over almost unchanged. Lesson 5 fine-tunes our VLA with <strong>PPO</strong>, as RL4VLA and VLA-RL do for OpenVLA, and with <strong>GRPO</strong>, the critic-free method SimpleVLA-RL brought from language models to OpenVLA-OFT.</p>
+    </section>
+
+    <section id="exploration"><p class="eyebrow chapter-label">Exploration</p>
+      <h2>Why not start with RL alone?</h2>
+      <p>RL only learns when something succeeds. A robot acting at random must stumble on success first. How likely is that? Change the size of the action space and see.</p>
+      <div class="rlv-lab" id="explore-lab" hidden>
+        <div class="rlv-lab-title"><h3>How many choices does a random robot face?</h3><span>Action space calculator</span></div>
+        <div class="rlv-tools">
+          <div class="rlv-range"><label for="ex-dims">Action dimensions <output id="ex-dims-value" for="ex-dims"></output></label><input id="ex-dims" type="range" min="1" max="7" step="1" value="7"></div>
+          <fieldset class="rlv-choice"><legend>Bins per dimension</legend>
+            <label><input type="radio" name="ex-bins" value="3"><span>3</span></label>
+            <label><input type="radio" name="ex-bins" value="16"><span>16</span></label>
+            <label><input type="radio" name="ex-bins" value="256" checked><span>256</span></label></fieldset>
+          <div class="rlv-range"><label for="ex-steps">Steps in the task <output id="ex-steps-value" for="ex-steps"></output></label><input id="ex-steps" type="range" min="1" max="30" step="1" value="10"></div>
+        </div>
+        <div class="rlv-readout full">
+          <dl><div><dt>Possible actions per step</dt><dd id="ex-actions"></dd></div>
+            <div><dt>Chance one random step is the right one</dt><dd id="ex-step-chance"></dd></div>
+            <div><dt>Chance a random try gets every step right</dt><dd id="ex-try-chance"></dd></div>
+            <div><dt>Tries needed for one lucky success</dt><dd id="ex-tries"></dd></div></dl>
+          <p id="ex-reading" aria-live="polite"></p>
+        </div>
+      </div>
+      <p>OpenVLA has 7 dimensions with 256 bins each: 256⁷, about 7 × 10¹⁶ actions per step. Real tasks allow more than one good action, so the true odds are better than this calculator’s. They are still hopeless. A random policy practically never puts the cup in the sink, so it never sees a reward and never learns.</p>
+      <p>Imitation gives RL a starting point that already succeeds sometimes. RL turns “sometimes” into “reliably”. <strong>Imitation gives the starting point; RL does the improving.</strong> <a class="text-link" href="./rl-finetune.html#why-imitation">Lesson 5 measures this.</a></p>
+    </section>
+
+    <section id="course"><p class="eyebrow chapter-label">The course</p>
+      <h2>Seven lessons, one tiny robot.</h2>
+      <p>Everything happens in <strong>LangGrid</strong>, an 8 × 8 table seen through a 32 × 32 pixel camera. Each scene holds three objects: the one the instruction names, a decoy with the same colour and a decoy with the same shape. Neither the picture nor the words alone say where to go. The robot needs both, which is the core VLA problem in miniature.</p>
+      <ol class="rlv-course">
+        <li><a href="./index.html#vla">The big picture</a><p>What VLAs are, how they learn today and why RL helps.</p><p class="rlv-build">You are here</p></li>
+        <li><a href="./rl-basics.html">RL basics</a><p>Agents, rewards, returns, values, Q-learning and exploration.</p><p class="rlv-build">You build: a Q-table that solves one fixed layout</p></li>
+        <li><a href="./policy-gradients.html">Policy gradients</a><p>Policies as probability distributions, REINFORCE and baselines.</p><p class="rlv-build">You build: a neural policy trained with REINFORCE</p></li>
+        <li><a href="./ppo.html">PPO</a><p>Critics, advantages, GAE and clipped updates.</p><p class="rlv-build">You build: PPO, the workhorse algorithm</p></li>
+        <li><a href="./tiny-vla.html">A VLA from scratch</a><p>Image patches, word vectors, action tokens and behavior cloning.</p><p class="rlv-build">You build: TinyVLA, trained by imitation</p></li>
+        <li><a href="./rl-finetune.html">RL fine-tuning</a><p>Success rewards, PPO with a value head, GRPO and staying close to the start.</p><p class="rlv-build">You build: TinyVLA improved by RL</p></li>
+        <li><a href="./real-world.html">The real world</a><p>OpenVLA, LIBERO, SimpleVLA-RL, RL4VLA, π*0.6 and what to read next.</p><p class="rlv-build">You build: a roadmap</p></li>
+      </ol>
+      <p>Each lesson explains the idea in plain words, ties every equation to lines of code, lists the results to expect and ends with exercises. Read this page once now and again after lesson 5.</p>
+    </section>
+
+    <section id="code"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Get the code and run it.</h2>
+      <p>The course is 14 short Python files. You need Python 3.10 or newer with PyTorch, NumPy, Matplotlib and Pillow. A GPU is not needed.</p>
+      <div class="rlv-downloads"><a class="primary" href="./rl-for-vla-code.zip" download>Download the course code (ZIP)</a></div>
+      <p>Unzip it, open a terminal in the folder and set up an environment:</p>
+      <pre><code>python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt</code></pre>
+      <p>Then run the lessons in order. Plots, logs and checkpoints go to <code>outputs/</code>.</p>
+      <pre><code>python lessons/01_rl_basics/explore_env.py
+python lessons/01_rl_basics/q_learning.py
+python lessons/02_policy_gradients/reinforce.py
+python lessons/03_ppo/ppo.py
+python lessons/04_vla_from_scratch/action_tokenizer.py
+python lessons/04_vla_from_scratch/train_bc.py
+python lessons/05_rl_finetune_vla/finetune_ppo.py
+python lessons/05_rl_finetune_vla/finetune_grpo.py
+python lessons/05_rl_finetune_vla/finetune_ppo.py --init scratch --name ppo_from_scratch
+python lessons/05_rl_finetune_vla/compare.py</code></pre>
+      <p class="run-note">Lessons 1–3 take seconds to about 1.5 minutes each. Imitation training takes 3–6 minutes and each lesson 5 run 8–10 minutes on an 8-core laptop CPU.</p>
+    </section>
+
+    <section id="results"><p class="eyebrow chapter-label">Reference run</p>
+      <h2>What should you expect?</h2>
+      <table><caption>Greedy success on 500 test tasks, 8-core laptop CPU, no GPU</caption>
+        <thead><tr><th scope="col">Lesson</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+        <tbody><tr><th scope="row">1</th><td>Random agent / expert planner</td><td>15% / 100%</td></tr>
+          <tr><th scope="row">1</th><td>Q-table: its own layout / new layouts</td><td>100% / 7%</td></tr>
+          <tr><th scope="row">2</th><td>REINFORCE without / with a baseline</td><td>78% / 96%</td></tr>
+          <tr><th scope="row">3</th><td>PPO</td><td>99%, about 6× fewer episodes than REINFORCE</td></tr>
+          <tr><th scope="row">4</th><td>TinyVLA by imitation, 300 / 1,000 demonstrations</td><td>48% / 89%</td></tr>
+          <tr><th scope="row">5</th><td>PPO fine-tuning of the 300-demonstration VLA</td><td><strong>48% → 80%</strong>, timeouts 39% → 11%</td></tr>
+          <tr><th scope="row">5</th><td>GRPO fine-tuning of the same VLA</td><td>48% → 61%, with twice the episodes</td></tr>
+          <tr><th scope="row">5</th><td>PPO on a randomly initialized VLA</td><td>7% → 9%</td></tr></tbody>
+      </table>
+      <p>Your numbers will differ a little. The patterns are what matter.</p>
+    </section>
+
+    <section id="words"><p class="eyebrow chapter-label">Vocabulary</p>
+      <h2>Words you will meet.</h2>
+      <dl class="rlv-defs">
+        <dt>Agent, policy π</dt><dd>The decision maker. π(a | s) is the probability of action a in state s. Our VLA is a policy.</dd>
+        <dt>Environment</dt><dd>The world the agent acts in: LangGrid here, a simulator such as LIBERO, or the real world.</dd>
+        <dt>Observation, state s</dt><dd>What the agent sees: here a camera image and an instruction.</dd>
+        <dt>Action a</dt><dd>What the agent does: here two tokens (dx, dy). OpenVLA writes seven.</dd>
+        <dt>Reward r</dt><dd>A number from the environment after each action: here 1 for success, otherwise 0.</dd>
+        <dt>Episode</dt><dd>One attempt at a task, from reset until success, failure or timeout.</dd>
+        <dt>Return G</dt><dd>The discounted sum of rewards in an episode. RL maximizes its expected value.</dd>
+        <dt>Value V(s)</dt><dd>The expected return from state s: how good is this situation?</dd>
+        <dt>Advantage A(s, a)</dt><dd>How much better action a turned out than the policy’s average in state s.</dd>
+        <dt>Behavior cloning, SFT</dt><dd>Supervised learning that copies expert actions.</dd>
+        <dt>Rollout</dt><dd>Running the policy in the environment to collect experience.</dd>
+        <dt>On-policy</dt><dd>Learning only from data the current policy collected. REINFORCE, PPO and GRPO are on-policy.</dd>
+      </dl>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./rl-basics.html" rel="next"><span>Next</span>RL basics</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

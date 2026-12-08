@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Learn PPO through a critic, GAE advantages on a real episode and an interactive plot of the clipped objective.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="PPO · RL for VLAs">
+  <meta property="og:description" content="Learn PPO through a critic, GAE advantages on a real episode and an interactive plot of the clipped objective.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/ppo.html">
+  <title>PPO · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./ppo.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#critic">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="#top" aria-current="page">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 3 · PPO</p>
+    <h1>PPO<span>.</span></h1>
+    <p class="hero-lead">REINFORCE judges each move by a noisy whole-episode score, uses each batch once and can wreck a good policy with one unlucky step. Proximal Policy Optimization adds a critic, reuses every batch and limits how far one update can move.</p>
+    <div class="hero-actions"><a class="primary" href="#gae">Compute an advantage</a><a class="secondary" href="#clip">See the clip</a></div>
+  </div>
+  <div class="signal-card" aria-label="Results from this lesson">
+    <div class="signal-caption"><span class="eyebrow">PPO on the 16-number state</span><span>3 seeds</span></div>
+    <div class="signal-row"><strong>99%</strong><div><b>Greedy test success</b><span>All seeds between 98.8% and 99.4%.</span></div></div>
+    <div class="signal-row"><strong>6×</strong><div><b>Fewer episodes</b><span>To reach 90% training success: about 1,500 versus 9,000 for REINFORCE.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 3 sections">
+    <div><p class="eyebrow">Better advantages</p>
+      <a href="#critic">The critic</a><a href="#gae">Advantages and GAE</a></div>
+    <div><p class="eyebrow">Safe updates</p>
+      <a href="#clip">Ratios and clipping</a><a href="#loss">The full loss</a><a href="#results">PPO against REINFORCE</a><a href="#vla">From here to VLAs</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="critic"><p class="eyebrow chapter-label">Actor and critic</p>
+      <h2>A baseline that knows where you are.</h2>
+      <p>In lesson 2 the baseline was one number, the batch’s average return. But some states are easier than others. One move from the target almost any policy succeeds. Far away, behind a decoy, success is rarer. A better baseline is the <strong>value of the current state</strong>:</p>
+      <p class="formula">b(s<sub>t</sub>) = V(s<sub>t</sub>) ≈ E[ G<sub>t</sub> | s<sub>t</sub> ]</p>
+      <p>A second network, the <strong>critic</strong>, learns V by plain regression: value_loss = (V(s) − target)². Now there is an <strong>actor</strong>, the policy that chooses actions, and a critic that judges states.</p>
+      <pre><code>class ActorCritic(nn.Module):
+    def forward(self, state):
+        return self.actor(state), self.critic(state)   # logits, V(s)</code></pre>
+    </section>
+
+    <section id="gae"><p class="eyebrow chapter-label">Advantages</p>
+      <h2>Which move deserves the credit?</h2>
+      <p>The <strong>advantage</strong> says how much better an action turned out than the critic expected. The simplest estimate takes one real step and then trusts the critic. This one-step surprise is the <strong>TD error</strong> (temporal difference):</p>
+      <p class="formula">δ<sub>t</sub> = r<sub>t</sub> + γ V(s<sub>t+1</sub>) − V(s<sub>t</sub>)</p>
+      <p>It has low variance, but it is biased when the critic is wrong. The other extreme uses the whole real return, A<sub>t</sub> = G<sub>t</sub> − V(s<sub>t</sub>): unbiased, but noisy. <strong>Generalized advantage estimation</strong> (GAE) blends them with a knob λ (lambda) between 0 and 1:</p>
+      <p class="formula">A<sub>t</sub> = δ<sub>t</sub> + (γλ) δ<sub>t+1</sub> + (γλ)² δ<sub>t+2</sub> + …</p>
+      <p>λ = 0 is pure TD. λ = 1 is the full return minus V. λ = 0.95 is the usual choice. Try it on two real episodes from the PPO-fine-tuned TinyVLA of lesson 5, using its own value estimates.</p>
+      <div class="rlv-lab" id="gae-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="gae-title"></h3><span>γ = 0.95</span></div>
+        <div class="rlv-tools">
+          <fieldset class="rlv-choice"><legend>Episode</legend>
+            <label><input type="radio" name="gae-ep" value="0" checked><span>Success</span></label>
+            <label><input type="radio" name="gae-ep" value="1"><span>Wrong object</span></label></fieldset>
+          <div class="rlv-range"><label for="gae-lambda">λ <output id="gae-lambda-value" for="gae-lambda"></output></label><input id="gae-lambda" type="range" min="0" max="1" step="0.05" value="0.95"></div>
+        </div>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world" id="gae-world" role="img" aria-label="The episode's path on the table"></svg><figcaption id="gae-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <div class="rlv-scroll"><table id="gae-table"><thead><tr><th scope="col">t</th><th scope="col">Move</th><th scope="col" class="rlv-num">r</th><th scope="col" class="rlv-num">V(s<sub>t</sub>)</th><th scope="col" class="rlv-num">δ<sub>t</sub></th><th scope="col" class="rlv-num">A<sub>t</sub></th></tr></thead><tbody></tbody></table></div>
+            <p id="gae-reading" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <p>The code computes GAE backward in one loop. <code>next_alive</code> is 0 after the last step, so the episode’s end contributes no future value:</p>
+      <pre><code>delta   = rewards[t] + gamma * next_value * next_alive - values[t]
+running = delta + gamma * lam * next_alive * running
+adv[t]  = running</code></pre>
+      <p>The critic’s training target is then <code>returns = adv + values</code>.</p>
+    </section>
+
+    <section id="clip"><p class="eyebrow chapter-label">Reusing data safely</p>
+      <h2>How far may one update move?</h2>
+      <p>REINFORCE uses each batch once. PPO takes several gradient steps on the same batch, so it learns more from every episode played. After the first step, though, the data comes from a slightly older policy. PPO corrects for that with the <strong>probability ratio</strong>:</p>
+      <p class="formula">ρ<sub>t</sub>(θ) = π<sub>θ</sub>(a<sub>t</sub> | s<sub>t</sub>) / π<sub>old</sub>(a<sub>t</sub> | s<sub>t</sub>) = exp(log π<sub>θ</sub> − log π<sub>old</sub>)</p>
+      <p>That is why <code>collect_episodes</code> stores <code>logp</code> while sampling: it is log π<sub>old</sub>. Left alone, the optimizer would chase huge ratios and wreck the policy. PPO <strong>clips</strong> the ratio to [1 − ε, 1 + ε] with ε = 0.2 and keeps the more pessimistic of the two versions:</p>
+      <p class="formula">L<sup>CLIP</sup> = E[ min( ρ<sub>t</sub> A<sub>t</sub>, clip(ρ<sub>t</sub>, 1 − ε, 1 + ε) A<sub>t</sub> ) ]</p>
+      <div class="rlv-lab" id="clip-lab" hidden>
+        <div class="rlv-lab-title"><h3>Where does the gradient stop?</h3><span>The clipped objective for one action</span></div>
+        <div class="rlv-tools">
+          <fieldset class="rlv-choice"><legend>This action was</legend>
+            <label><input type="radio" name="clip-sign" value="1" checked><span>Better than expected (A = +1)</span></label>
+            <label><input type="radio" name="clip-sign" value="-1"><span>Worse (A = −1)</span></label></fieldset>
+          <div class="rlv-range"><label for="clip-eps">Clip range ε <output id="clip-eps-value" for="clip-eps"></output></label><input id="clip-eps" type="range" min="0.05" max="0.5" step="0.05" value="0.2"></div>
+          <div class="rlv-range"><label for="clip-rho">Ratio ρ = π<sub>θ</sub> / π<sub>old</sub> <output id="clip-rho-value" for="clip-rho"></output></label><input id="clip-rho" type="range" min="0" max="2" step="0.01" value="1.35"></div>
+        </div>
+        <figure class="rlv-chart inset"><figcaption>Objective against the ratio. The shaded band is [1 − ε, 1 + ε].
+          <ul class="rlv-key"><li class="s1">Clipped objective</li><li class="s4 dash">Unclipped ρA</li></ul></figcaption><div class="rlv-chart-body" id="clip-chart"></div></figure>
+        <div class="rlv-summary" id="clip-summary" aria-live="polite"></div>
+      </div>
+      <table><caption>What the clip does, case by case</caption>
+        <thead><tr><th scope="col">Situation</th><th scope="col">Effect</th></tr></thead>
+        <tbody><tr><th scope="row">A &gt; 0 and ρ &gt; 1 + ε</th><td>The gradient stops: this good action is already likely enough for this batch.</td></tr>
+          <tr><th scope="row">A &lt; 0 and ρ &lt; 1 − ε</th><td>The gradient stops: this bad action is already unlikely enough.</td></tr>
+          <tr><th scope="row">Otherwise</th><td>An ordinary policy gradient.</td></tr></tbody>
+      </table>
+      <p>Each update can move each action’s probability by only about ±20%. That is the “proximal” in PPO. The same two lines appear in lessons 3 and 5:</p>
+      <pre><code>ratio = torch.exp(logp - old_logp)
+policy_loss = -torch.min(ratio * adv, torch.clamp(ratio, 1 - CLIP, 1 + CLIP) * adv).mean()</code></pre>
+    </section>
+
+    <section id="loss"><p class="eyebrow chapter-label">Putting it together</p>
+      <h2>The full PPO loss.</h2>
+      <p class="formula">L = − L<sup>CLIP</sup> + c<sub>v</sub> (V<sub>θ</sub>(s) − G<sup>target</sup>)² − c<sub>e</sub> H[π<sub>θ</sub>(· | s)]</p>
+      <p>The first term trains the actor and the second the critic. The third is an <strong>entropy bonus</strong>, a small reward for staying a little random that keeps the agent exploring. Two cheap stability tricks complete it: normalize the advantages in each batch to mean 0 and standard deviation 1, and clip the gradient norm.</p>
+      <ol class="teaching-steps">
+        <li><strong>Collect</strong> a batch of episodes, storing log π<sub>old</sub> and V(s).</li>
+        <li><strong>Compute</strong> GAE advantages and critic targets.</li>
+        <li><strong>Update</strong> for 4 epochs over shuffled minibatches, minimizing clipped policy loss + value loss − entropy bonus.</li>
+      </ol>
+    </section>
+
+    <section id="results"><p class="eyebrow chapter-label">Course run</p>
+      <h2>PPO against REINFORCE.</h2>
+      <p>Same task, same 16-number state, same number of episodes. Both curves are the mean of three seeds, averaged over 10 updates.</p>
+      <figure class="rlv-chart" id="ppo-chart-fig" hidden><figcaption>Training success against episodes played
+        <ul class="rlv-key"><li class="s1">PPO</li><li class="s2">REINFORCE with mean baseline</li></ul></figcaption>
+        <div class="rlv-chart-body" id="ppo-chart"></div><p class="rlv-chart-note" id="ppo-chart-note"></p></figure>
+      <p>PPO reaches <strong>99% greedy success</strong> on the 500 test tasks. It is roughly <strong>6× more sample-efficient</strong>, thanks to better advantages from the critic and to reusing each batch for 4 epochs. Sample efficiency is the currency of robotics: every episode costs simulator time or real robot time.</p>
+      <p>Why does PPO’s training curve level off just below 100% when greedy success is 99%? Training success is measured while sampling, and an occasional unlucky sample still touches a decoy.</p>
+    </section>
+
+    <section id="vla"><p class="eyebrow chapter-label">Looking ahead</p>
+      <h2>From here to VLAs.</h2>
+      <table><caption>The algorithm stays; the network and the reward change</caption>
+        <thead><tr><th scope="col">Piece</th><th scope="col">Lesson 3</th><th scope="col">Lesson 5, TinyVLA</th><th scope="col">Real VLAs and RLHF</th></tr></thead>
+        <tbody><tr><th scope="row">Actor</th><td>Small network → 9 logits</td><td>Transformer → 2 action tokens</td><td>7B model → 7 action tokens, or text</td></tr>
+          <tr><th scope="row">Critic</th><td>Separate small network</td><td>Value head on the same transformer</td><td>Value head on the backbone</td></tr>
+          <tr><th scope="row">log π(a)</th><td>Log-probability of 1 of 9 moves</td><td>Sum of 2 token log-probabilities</td><td>Sum over the action’s tokens</td></tr>
+          <tr><th scope="row">Reward</th><td>1 on success</td><td>1 on success</td><td>Task success or a learned reward model</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <pre><code>python lessons/03_ppo/ppo.py</code></pre>
+      <p>It takes about a minute. The GAE and rollout helpers it uses live in <code>common/rollout.py</code>. If you ran lesson 2 first, <code>outputs/03_ppo/ppo_vs_reinforce.png</code> includes REINFORCE for comparison.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>λ.</strong> Run with <code>LAM = 0.0</code> and <code>LAM = 1.0</code>. Which learns faster? Which is noisier?</li>
+        <li><strong>No clipping.</strong> Set <code>CLIP = 100</code>, effectively off, and <code>EPOCHS = 10</code>. What happens to stability?</li>
+        <li><strong>Epochs.</strong> Try <code>EPOCHS = 1</code>. How much of PPO’s advantage over REINFORCE comes from reusing data?</li>
+        <li><strong>Entropy.</strong> Set <code>ENT_COEF = 0.0</code>, then <code>0.1</code>. Watch the printed entropy. What happens to exploration and final success?</li>
+        <li><strong>Read the curve.</strong> Explain the gap between PPO’s training success and its 99% greedy success.</li>
+      </ol>
+      <h3>Key takeaways</h3>
+      <ul class="takeaways">
+        <li>The critic V(s) is a learned, state-dependent baseline. It gives lower-variance advantages.</li>
+        <li>GAE trades bias against variance with λ.</li>
+        <li>The ratio and the clip let PPO reuse each batch for several epochs without destructive updates.</li>
+        <li>PPO was about 6× more sample-efficient than REINFORCE here. It is the workhorse of RLHF and VLA fine-tuning.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./policy-gradients.html" rel="prev"><span>Previous</span>Policy gradients</a>
+  <a href="./tiny-vla.html" rel="next"><span>Next</span>A VLA from scratch</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Drive a robot in a tiny grid world, then watch tabular Q-learning fill in a value table from a 0/1 reward.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="RL basics · RL for VLAs">
+  <meta property="og:description" content="Drive a robot in a tiny grid world, then watch tabular Q-learning fill in a value table from a 0/1 reward.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/rl-basics.html">
+  <title>RL basics · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./basics.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#loop">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="#top" aria-current="page">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 1 · RL basics</p>
+    <h1>Rewards and<br>values<span>.</span></h1>
+    <p class="hero-lead">The robot earns one point for touching the right object and nothing otherwise. How can it work out which of its moves led to that point? Drive the robot yourself, then watch a table of values fill in, one try at a time.</p>
+    <div class="hero-actions"><a class="primary" href="#play">Drive the robot</a><a class="secondary" href="#replay">Watch Q-learning</a></div>
+  </div>
+  <div class="signal-card" aria-label="Results from this lesson">
+    <div class="signal-caption"><span class="eyebrow">Success on 1,000 tasks</span><span>LangGrid</span></div>
+    <div class="signal-row"><strong>15%</strong><div><b>Random agent</b><span>Picks one of 9 moves at random.</span></div></div>
+    <div class="signal-row"><strong>100%</strong><div><b>Expert planner</b><span>Shortest safe path, 3.8 moves on average.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 1 sections">
+    <div><p class="eyebrow">The loop</p>
+      <a href="#loop">See, act, get a reward</a><a href="#play">Drive the robot</a><a href="#return">Return and discount</a><a href="#values">Values and Bellman</a></div>
+    <div><p class="eyebrow">Q-learning</p>
+      <a href="#q-learning">Learn by trial and error</a><a href="#replay">Watch the table learn</a><a href="#generalize">Try a new layout</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="loop"><p class="eyebrow chapter-label">The agent and its world</p>
+      <h2>See, act, get a reward.</h2>
+      <p>Every reinforcement learning problem, from chess to chatbots to robots, has the same shape. An <strong>agent</strong> observes the world, chooses an <strong>action</strong>, and the <strong>environment</strong> answers with a new observation and a <strong>reward</strong>. The rule the agent uses to choose is its <strong>policy</strong>.</p>
+      <pre><code>obs = env.reset()                               # start an episode
+while not done:
+    action = policy(obs)                        # the agent decides
+    obs, reward, done, info = env.step(action)  # the world responds</code></pre>
+      <table><caption>The pieces in LangGrid</caption>
+        <thead><tr><th scope="col">Piece</th><th scope="col">In LangGrid</th></tr></thead>
+        <tbody><tr><th scope="row">Observation</th><td>A 32 × 32 colour image of the table and an instruction such as “go to the red ball”.</td></tr>
+          <tr><th scope="row">Action</th><td>(dx, dy), each −1, 0 or +1: eight directions or “stay”, nine actions in all.</td></tr>
+          <tr><th scope="row">Reward</th><td>+1 when the robot touches the named object, otherwise 0.</td></tr>
+          <tr><th scope="row">End of an episode</th><td>The named object is touched (success), a decoy is touched (wrong object) or 20 moves pass (timeout).</td></tr></tbody>
+      </table>
+      <p>This reward is <strong>sparse</strong>: nothing arrives until the very end, and only after a success. Robot tasks work the same way. Did the cup end up in the sink? This is exactly the reward used to fine-tune real VLAs.</p>
+    </section>
+
+    <section id="play"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Be the policy.</h2>
+      <p>Read the instruction, look at the table and choose moves with the arrow pad. Watch the reward column. Then let a random agent and the expert planner take the same task.</p>
+      <div class="rlv-lab" id="play-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="play-instr"></h3><span>You are the policy</span></div>
+        <div class="rlv-tools">
+          <label class="rlv-field rlv-select"><span>Task</span><select id="play-task"></select></label>
+          <div class="rlv-buttons"><button type="button" class="rlv-btn quiet" id="play-reset">Restart</button><button type="button" class="rlv-btn quiet" id="play-random">Watch a random agent</button><button type="button" class="rlv-btn quiet" id="play-expert">Watch the expert</button></div>
+        </div>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world" id="play-world" role="img" aria-label="The LangGrid table"></svg><figcaption id="play-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <h4>Choose the next move</h4>
+            <div class="rlv-pad" id="play-pad" role="group" aria-label="Moves"></div>
+            <dl><div><dt>Move</dt><dd id="play-t"></dd></div><div><dt>Return so far</dt><dd id="play-return"></dd></div></dl>
+            <p id="play-status" aria-live="polite"></p>
+            <ol class="rlv-log" id="play-log" aria-label="Moves and rewards"></ol>
+          </div>
+        </div>
+      </div>
+      <p>Run the random agent a few times. On the course’s 1,000 test tasks it succeeds about <strong>15%</strong> of the time and touches a decoy about 28% of the time. The expert planner finds the shortest path that avoids both decoys. It always succeeds, in 3.8 moves on average. Reinforcement learning has to close that gap using only the reward.</p>
+    </section>
+
+    <section id="return"><p class="eyebrow chapter-label">What the agent maximizes</p>
+      <h2>Why is a quick success worth more?</h2>
+      <p>The <strong>return</strong> adds up the rewards from now on, shrinking each future reward by a <strong>discount</strong> γ (gamma) per step:</p>
+      <p class="formula">G<sub>t</sub> = r<sub>t</sub> + γ r<sub>t+1</sub> + γ² r<sub>t+2</sub> + …     0 ≤ γ ≤ 1</p>
+      <p>With γ = 0.9, touching the target on the next move is worth 1, one move later 0.9, two moves later 0.81. Discounting makes the agent prefer short paths. The goal of RL is a policy that makes the <em>expected</em> return as large as possible.</p>
+      <details class="method-note"><summary>A path takes five moves. What is its return at the start, with γ = 0.9?</summary>
+        <p>The only reward is the +1 on the fifth move, four steps after the first. G₀ = 0.9⁴ × 1 ≈ <strong>0.656</strong>. A three-move path to the same object would return 0.9² = 0.81.</p></details>
+    </section>
+
+    <section id="values"><p class="eyebrow chapter-label">Value functions</p>
+      <h2>How good is this situation?</h2>
+      <p>The <strong>state value</strong> V(s) is the return the agent expects from state s if it follows its policy. The <strong>action value</strong> Q(s, a) is the return it expects if it takes action a first and then follows its policy. If we knew the best possible Q, acting well would be easy: in every state, pick the action with the highest Q.</p>
+      <p>The <strong>Bellman equation</strong> links neighbouring values. The value of an action is the reward it earns now plus the discounted value of where it lands:</p>
+      <p class="formula">Q*(s, a) = r + γ max<sub>a′</sub> Q*(s′, a′)</p>
+      <p>It is recursive. A cell next to the target is worth 1. A cell two moves away is worth 0.9 × 1, three moves away 0.81. Value flows backward from the reward.</p>
+    </section>
+
+    <section id="q-learning"><p class="eyebrow chapter-label">Q-learning</p>
+      <h2>Learn the values by trial and error.</h2>
+      <p>We don’t know Q*, so we keep a table Q[state, action] with 64 cells × 9 actions, start every entry at 0, and after each move nudge one entry toward the Bellman target. The learning rate α (alpha) says how far to move.</p>
+      <p class="formula">Q(s, a) ← Q(s, a) + α [ r + γ max<sub>a′</sub> Q(s′, a′) − Q(s, a) ]</p>
+      <pre><code>target = r if done else r + GAMMA * Q[s_next].max()   # no future after the end
+Q[s, a] += ALPHA * (target - Q[s, a])</code></pre>
+      <details class="method-note"><summary>Work through one real update from the course run</summary>
+        <p>In episode 53, the robot stood at column 5, row 2 (counting from 0 at the top left) and moved up and to the right (↗). No reward yet: r = 0. The best value in the cell it reached was <strong>0.833</strong>, and the old Q for this move was <strong>0.450</strong>.</p>
+        <p>The target is 0 + 0.9 × 0.833 = <strong>0.750</strong>. With α = 0.5 the entry moves halfway there: 0.450 + 0.5 × (0.750 − 0.450) = <strong>0.600</strong>.</p></details>
+      <h3>Explore or exploit?</h3>
+      <p>If the agent always took the best-looking action, it would never discover anything better. At the start every Q is 0, so it would wander forever. <strong>ε-greedy</strong> exploration fixes this. With probability ε (epsilon) take a random action to <strong>explore</strong>. Otherwise take the best one to <strong>exploit</strong>. The course starts with ε = 1, fully random, and lowers it to 0.05 over the first 1,800 episodes.</p>
+      <p>Exploration is one of the deepest problems in RL. It returns in lesson 5 as the reason VLAs need imitation before RL.</p>
+    </section>
+
+    <section id="replay"><p class="eyebrow chapter-label">Replay the course run</p>
+      <h2>Watch the table learn.</h2>
+      <p>These are snapshots of the real run from <code>q_learning.py</code>: one fixed layout, 3,000 episodes, α = 0.5 and γ = 0.9. Slide through training. Brighter cells have higher value V(s) = max<sub>a</sub> Q(s, a). The arrow in each cell is the best action so far. Click a cell to see all nine of its Q-values.</p>
+      <div class="rlv-lab" id="q-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="q-instr"></h3><span>Tabular Q-learning</span></div>
+        <div class="rlv-tools">
+          <div class="rlv-range"><label for="q-snap">Episodes played <output id="q-snap-value" for="q-snap"></output></label><input id="q-snap" type="range" min="0" max="9" step="1" value="5"></div>
+          <fieldset class="rlv-choice"><legend>Colour cells by</legend>
+            <label><input type="radio" name="q-view" value="value" checked><span>Value</span></label>
+            <label><input type="radio" name="q-view" value="visits"><span>Visits</span></label></fieldset>
+        </div>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world clickable" id="q-world" role="img" aria-label="Value map of the fixed layout"></svg><figcaption id="q-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <h4 id="q-heading"></h4>
+            <dl><div><dt>Exploration ε</dt><dd id="q-eps"></dd></div><div><dt>Cells visited</dt><dd id="q-visited"></dd></div>
+              <div><dt>Success, last 50 episodes</dt><dd id="q-success"></dd></div><div><dt>Greedy run from the start</dt><dd id="q-greedy"></dd></div></dl>
+            <p id="q-cell-title"></p>
+            <div class="rlv-scroll"><table id="q-cell" aria-label="Q-values of the selected cell"></table></div>
+          </div>
+        </div>
+        <figure class="rlv-chart inset"><figcaption>Success rate in blocks of 50 episodes. The shaded band marks the snapshot.</figcaption><div class="rlv-chart-body" id="q-chart"></div></figure>
+      </div>
+      <p>Things to notice:</p>
+      <ol class="teaching-steps">
+        <li><strong>Values flow backward.</strong> Cells next to the target fill in first. Their neighbours follow, each about γ = 0.9 times smaller per step of distance.</li>
+        <li><strong>The arrows route around the decoys.</strong> Touching a decoy ends the episode with nothing, so a move into one never earns value.</li>
+        <li><strong>Unvisited cells stay at zero.</strong> Switch to visits. Q-learning only knows what it has experienced.</li>
+        <li><strong>Success reaches 100% after about 1,500 episodes,</strong> once ε is small enough that the agent mostly follows its arrows.</li>
+      </ol>
+    </section>
+
+    <section id="generalize"><p class="eyebrow chapter-label">The catch</p>
+      <h2>What happens on a new layout?</h2>
+      <p>The finished table solves its own layout <strong>100%</strong> of the time. On 500 new random layouts it succeeds only <strong>7.2%</strong> of the time, worse than random. It memorized one world. A new layout, or a new instruction, is a brand-new problem it has no way to transfer to.</p>
+      <p>With camera images the number of possible states is astronomical: each of 32 × 32 × 3 pixel values can take 256 levels. No table could visit them all. We need a function that <strong>generalizes</strong> from states it has seen to states it hasn’t: a neural network.</p>
+      <p>For robots we will mostly learn the <strong>policy</strong> directly instead of Q-values. A VLA already is a policy: it outputs a probability for each action token, as a language model does for each next word. And with 7 dimensions × 256 bins per action, taking the max over every possible action is impractical. That is lesson 2.</p>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <p>From the course folder (<a class="text-link" href="./index.html#code">get the code</a>):</p>
+      <pre><code>python lessons/01_rl_basics/explore_env.py
+python lessons/01_rl_basics/q_learning.py</code></pre>
+      <p><code>explore_env.py</code> prints one world, runs the loop above with a random agent and compares random and expert play on 1,000 tasks. Expect about 15% and 100%. It saves <code>camera_view.png</code> and two GIFs in <code>outputs/01_rl_basics/</code>.</p>
+      <p><code>q_learning.py</code> takes a few seconds. It prints the success rate every 500 episodes, the value map, the arrows, and the two generalization numbers: 100% on its own layout and about 7% on new ones.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Discount.</strong> Set <code>GAMMA = 0.5</code>, then <code>0.99</code>. How does the value map change? Do the arrows change?</li>
+        <li><strong>No exploration.</strong> Set <code>EPS_START = EPS_END = 0.0</code>. Does the agent still learn? Hint: what is the argmax of a row of zeros, and how are ties broken?</li>
+        <li><strong>Learning rate.</strong> Try <code>ALPHA = 0.05</code>. Is learning slower or faster? Why might a small α still help when the environment is random?</li>
+        <li><strong>Penalty.</strong> In <code>common/langgrid.py</code>, make touching a decoy give −1 instead of 0. How do the values around the decoys change?</li>
+      </ol>
+      <h3>Key takeaways</h3>
+      <ul class="takeaways">
+        <li>RL is an agent acting in an environment to maximize its expected discounted return.</li>
+        <li>Values say how good a state or action is. The Bellman equation relates neighbouring values.</li>
+        <li>Q-learning fills a value table by trial and error. ε-greedy balances exploring and exploiting.</li>
+        <li>Tables don’t generalize. Neural networks and policy gradients do.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./index.html" rel="prev"><span>Previous</span>Start the course</a>
+  <a href="./policy-gradients.html" rel="next"><span>Next</span>Policy gradients</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

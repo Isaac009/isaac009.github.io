@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Fine-tune an imitation-trained VLA with PPO and GRPO using only a success reward. Roll out a GRPO group in your browser.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="RL fine-tuning of a VLA · RL for VLAs">
+  <meta property="og:description" content="Fine-tune an imitation-trained VLA with PPO and GRPO using only a success reward. Roll out a GRPO group in your browser.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/rl-finetune.html">
+  <title>RL fine-tuning of a VLA · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./finetune.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#recipe">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="./policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="#top" aria-current="page">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 5 · RL fine-tuning</p>
+    <h1>Fine-tune<br>with RL<span>.</span></h1>
+    <p class="hero-lead">Start from the imitation checkpoint, let the VLA practise, and reward only success. No new demonstrations, no expert on call. This is how SimpleVLA-RL, RL4VLA and VLA-RL fine-tune OpenVLA, scaled down to a laptop.</p>
+    <div class="hero-actions"><a class="primary" href="#grpo">Roll out a GRPO group</a><a class="secondary" href="#compare">Compare the checkpoints</a></div>
+  </div>
+  <div class="signal-card" aria-label="Results from this lesson">
+    <div class="signal-caption"><span class="eyebrow">Greedy success, 500 test tasks</span><span>From 48.4%</span></div>
+    <div class="signal-row"><strong>80%</strong><div><b>Imitation + PPO</b><span>19,200 episodes. Timeouts fell from 39% to 11%.</span></div></div>
+    <div class="signal-row"><strong>61%</strong><div><b>Imitation + GRPO</b><span>39,680 episodes, no critic.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 5 sections">
+    <div><p class="eyebrow">The method</p>
+      <a href="#recipe">The recipe</a><a href="#why-imitation">Why start from imitation</a><a href="#ppo">PPO with a value head</a><a href="#grpo">GRPO</a><a href="#kl">Staying close</a></div>
+    <div><p class="eyebrow">Results</p>
+      <a href="#results">Success over training</a><a href="#compare">Same task, four policies</a><a href="#notice">What to notice</a><a href="#knobs">Knobs and debugging</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="recipe"><p class="eyebrow chapter-label">Putting it together</p>
+      <h2>The recipe.</h2>
+      <p>Start with π<sub>θ</sub>, the imitation checkpoint from lesson 4, and keep a frozen copy π<sub>ref</sub>. Then repeat:</p>
+      <ol class="teaching-steps">
+        <li><strong>Roll out.</strong> The VLA attempts many tasks, sampling its action tokens.</li>
+        <li><strong>Reward.</strong> 1 if the episode succeeded, otherwise 0. No expert, no demonstrations.</li>
+        <li><strong>Advantage.</strong> Which actions were better than expected? PPO asks a critic; GRPO compares attempts at the same task.</li>
+        <li><strong>Update.</strong> A clipped policy gradient on log π(action) = Σ log p(action tokens).</li>
+        <li><strong>Stay close.</strong> Clipping, and optionally a KL penalty, keep the policy from drifting far from what works.</li>
+      </ol>
+      <p>Every piece is already built: the rollout loop from lesson 2, the clipped update and GAE from lesson 3, the VLA and its token log-probabilities from lesson 4. Lesson 5 plugs them together.</p>
+    </section>
+
+    <section id="why-imitation"><p class="eyebrow chapter-label">Exploration</p>
+      <h2>Why start from imitation?</h2>
+      <p>A randomly initialized TinyVLA succeeds about as often as a random agent, 7–15%, and it must learn vision, language and control from that trickle of reward. A real VLA chooses among 256⁷ ≈ 7 × 10¹⁶ actions per step, so its random success rate is essentially zero.</p>
+      <p>The imitation checkpoint already succeeds about half the time, so every batch holds plenty of successes to learn from. In the course run, PPO from a random network, with the same settings and number of episodes, went from 7.4% to just <strong>9.0%</strong>. From the imitation checkpoint it reached <strong>79.8%</strong>. Imitation gives the starting point; RL does the improving.</p>
+    </section>
+
+    <section id="ppo"><p class="eyebrow chapter-label">Algorithm A · finetune_ppo.py</p>
+      <h2>PPO with a value head.</h2>
+      <p>The same PPO as lesson 3, with two details specific to VLAs.</p>
+      <p><strong>The critic lives inside the VLA.</strong> TinyVLA’s VALUE query token and small value head share the transformer with the actor. One forward pass gives both. RL4VLA found a shared actor-critic backbone works well.</p>
+      <p><strong>Warm up the critic first.</strong> Imitation never trained the value head, so its outputs are random. Its advantages would be garbage, and the first PPO updates would damage the good imitation policy. For the first 5 iterations we train only the value head and the VALUE token. No token may attend to VALUE, so the policy stays exactly unchanged: watch the evaluation success hold still during warm-up.</p>
+      <pre><code>if warming_up:                    # train the critic only; the policy stays fixed
+    value_loss.backward(); critic_optimizer.step()
+else:                             # normal PPO
+    loss = policy_loss + vf_coef * value_loss - ent_coef * entropy</code></pre>
+    </section>
+
+    <section id="grpo"><p class="eyebrow chapter-label">Algorithm B · finetune_grpo.py</p>
+      <h2>GRPO: compare attempts, skip the critic.</h2>
+      <p>GRPO comes from DeepSeekMath, powered DeepSeek-R1, and was brought to VLAs by SimpleVLA-RL. It throws the critic away. Instead, the VLA attempts the same task G = 8 times, and each attempt is scored against its siblings:</p>
+      <p class="formula">A<sub>i</sub> = ( R<sub>i</sub> − mean(R<sub>1</sub> … R<sub>G</sub>) ) / std(R<sub>1</sub> … R<sub>G</sub>)</p>
+      <p>Every step of attempt i gets the same advantage A<sub>i</sub>, and the PPO clipped loss does the rest. Roll out a real group below. The browser samples the imitation checkpoint, exactly as GRPO’s first iteration did.</p>
+      <div class="rlv-lab" id="grpo-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="grpo-title"></h3><span id="grpo-status">Loading weights…</span></div>
+        <div class="rlv-tools">
+          <label class="rlv-field rlv-select"><span>Task</span><select id="grpo-task"></select></label>
+          <div class="rlv-range"><label for="grpo-temp">Sampling temperature T <output id="grpo-temp-value" for="grpo-temp"></output></label><input id="grpo-temp" type="range" min="0.5" max="2.5" step="0.1" value="1.5"></div>
+          <div class="rlv-buttons"><button type="button" class="rlv-btn" id="grpo-roll">Roll out 8 attempts</button></div>
+        </div>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world" id="grpo-world" role="img" aria-label="The task with the group's paths"></svg><figcaption id="grpo-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <h4>First move, at temperature <span id="grpo-t2"></span></h4>
+            <div class="rlv-bars" id="grpo-dx"></div>
+            <div class="rlv-bars" id="grpo-dy"></div>
+            <p id="grpo-agree"></p>
+          </div>
+        </div>
+        <p class="rlv-note">Each attempt’s outcome sets its reward. Click an attempt to flip it and see how the advantages change.</p>
+        <div class="rlv-attempts" id="grpo-attempts"></div>
+        <div class="rlv-summary" id="grpo-summary" aria-live="polite"></div>
+      </div>
+      <p>If 2 of 8 attempts succeed, the successes get A ≈ +1.73 and the failures A ≈ −0.58: do more of what worked on this task. The group mean plays the role of the critic, which suits a 0/1 reward and a huge model: there is no second network to train.</p>
+      <h3>The catch: GRPO needs disagreement</h3>
+      <p>If all 8 attempts succeed, or all fail, every A<sub>i</sub> is 0 and the group teaches nothing. Our imitation model is overconfident: it overfitted to a training loss of 0.04. Try temperature 1.0 on a few tasks and count how often all eight attempts end the same way. In the first course runs only 10–40% of groups were useful, and GRPO barely improved. Two fixes, both used by SimpleVLA-RL:</p>
+      <ul class="takeaways">
+        <li><strong>Dynamic sampling,</strong> from DAPO: keep rolling out new groups until there are 16 useful ones, then update. The script prints the useful fraction.</li>
+        <li><strong>A higher temperature,</strong> 1.5 by default: divide the logits by T before sampling. That flattens the distribution and varies the attempts. The same T is used when computing log π in the update, so the PPO ratio stays consistent.</li>
+      </ul>
+    </section>
+
+    <section id="kl"><p class="eyebrow chapter-label">Guards</p>
+      <h2>Staying close to what works.</h2>
+      <p>RL can push a policy into strange behaviour that happens to earn reward, or into collapse. Two guards keep it near its start:</p>
+      <ul class="takeaways">
+        <li><strong>The PPO clip</strong> limits how far each update moves each action’s probability.</li>
+        <li><strong>A KL penalty</strong> to the frozen start policy, β · KL(π<sub>θ</sub> ‖ π<sub>ref</sub>), keeps the whole distribution close.</li>
+      </ul>
+      <p>Our action vocabulary is tiny, 2 tokens × 3 bins, so we compute the KL exactly from both models’ token distributions:</p>
+      <p class="formula">KL = Σ<sub>tokens</sub> Σ<sub>bins</sub> p (log p − log p<sub>ref</sub>)</p>
+      <p>Language-model RL code, with vocabularies of 100,000+ tokens, usually estimates it from the sampled tokens instead. That is cheaper but noisy. An estimator first used here reported a KL of 2.6 after one update because a few rare actions dominated it; the exact value was 0.18. <code>finetune_grpo.py</code> always prints the KL to the start policy but only adds it to the loss when <code>--kl_coef</code> is above 0. SimpleVLA-RL and several language-model papers drop the KL term entirely and rely on clipping.</p>
+    </section>
+
+    <section id="results"><p class="eyebrow chapter-label">Course run</p>
+      <h2>How did each run improve?</h2>
+      <p>Greedy success on the same 500 test tasks, never seen during training, measured every few iterations.</p>
+      <figure class="rlv-chart" id="ft-chart-fig" hidden><figcaption>Greedy test success against RL episodes played
+        <ul class="rlv-key"><li class="s1">PPO from imitation</li><li class="s2">GRPO from imitation</li><li class="s3">PPO from scratch</li></ul></figcaption>
+        <div class="rlv-chart-body" id="ft-chart"></div></figure>
+      <table><caption>Start → end of each run, greedy, 500 test tasks</caption>
+        <thead><tr><th scope="col">Run</th><th scope="col">Success</th><th scope="col">Timeouts</th><th scope="col">Wrong object</th><th scope="col">RL episodes</th></tr></thead>
+        <tbody><tr><th scope="row">PPO from imitation</th><td>48.4% → <strong>79.8%</strong> (best 82.2%)</td><td>39% → <strong>11%</strong></td><td>12% → 9%</td><td>19,200</td></tr>
+          <tr><th scope="row">GRPO from imitation</th><td>48.4% → <strong>61.0%</strong></td><td>39% → 26%</td><td>12% → 13%</td><td>39,680</td></tr>
+          <tr><th scope="row">PPO from scratch</th><td>7.4% → <strong>9.0%</strong></td><td>75% → 80%</td><td>18% → 11%</td><td>19,200</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="compare"><p class="eyebrow chapter-label">Inspect the policies</p>
+      <h2>Same task, four policies.</h2>
+      <p>The greedy paths of all four checkpoints on the first 48 test tasks, from the course run. Each square is one task: its left half shows policy A’s outcome, its right half policy B’s. Pick a task to see both paths.</p>
+      <div class="rlv-lab" id="cmp-lab" hidden>
+        <div class="rlv-lab-title"><h3 id="cmp-title"></h3><span>48 test tasks · greedy</span></div>
+        <div class="rlv-tools">
+          <label class="rlv-field rlv-select"><span>Policy A (solid)</span><select id="cmp-a"></select></label>
+          <label class="rlv-field rlv-select"><span>Policy B (dashed)</span><select id="cmp-b"></select></label>
+        </div>
+        <div class="rlv-task-grid" id="cmp-grid" role="group" aria-label="Test tasks"></div>
+        <p class="rlv-task-key"><span class="k-success">success</span><span class="k-wrong">wrong object</span><span class="k-timeout">timeout</span></p>
+        <div class="rlv-stage">
+          <figure><svg class="rlv-world" id="cmp-world" role="img" aria-label="Both policies' paths on the selected task"></svg><figcaption id="cmp-caption"></figcaption></figure>
+          <div class="rlv-readout">
+            <div class="rlv-scroll"><table id="cmp-table"><thead><tr><th scope="col">Checkpoint</th><th scope="col" class="rlv-num">Success</th><th scope="col" class="rlv-num">Wrong</th><th scope="col" class="rlv-num">Timeout</th></tr></thead><tbody></tbody></table></div>
+            <p id="cmp-reading" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notice"><p class="eyebrow chapter-label">Reading the results</p>
+      <h2>What to notice.</h2>
+      <ol class="teaching-steps">
+        <li><strong>RL improved the VLA with no new demonstrations.</strong> A 0/1 success signal took PPO from 48% to about 80%. Imitation alone needed more than 3× as many demonstrations, 1,000, to reach 89%.</li>
+        <li><strong>RL fixed the loops.</strong> Timeouts fell from 39% to 11%. These are lesson 4’s compounding errors: imitation never saw its own mistakes, so once off the expert’s path it wandered. RL trains on the states the policy actually visits. Wrong-object mistakes, a grounding problem, improved less.</li>
+        <li><strong>Things got worse before they got better.</strong> Right after warm-up, PPO dipped from 48.4% to 43.2%, then recovered by iteration 30. Early updates with an imperfect critic are noisy. That is why real VLA RL uses warm-ups, small learning rates and clipping: a 7B model that forgets its skills is expensive to fix.</li>
+        <li><strong>PPO beat GRPO here,</strong> in final success and in sample efficiency, as RL4VLA reported for real VLAs. GRPO gives every step of an episode the same advantage, while GAE gives each step its own. GRPO discards every group where all attempts agree: about 47% of groups were useful, so half the rollouts were thrown away. And PPO’s critic learns across all tasks at once.</li>
+        <li><strong>GRPO still works, and needs no critic.</strong> With a 7B model, not training a value head is a real advantage, part of why SimpleVLA-RL chose it. It also moved far: its exact KL to the start policy grew to about 2.</li>
+        <li><strong>Training success is not test success.</strong> Training success is measured while sampling, at temperature 1.5 for GRPO, on whichever tasks were drawn. It is noisier and usually higher than greedy success on the fixed 500 tasks.</li>
+      </ol>
+    </section>
+
+    <section id="knobs"><p class="eyebrow chapter-label">Practical knobs</p>
+      <h2>What goes wrong, and which knob to turn?</h2>
+      <table><caption>Settings that matter most</caption>
+        <thead><tr><th scope="col">Knob</th><th scope="col">Too low</th><th scope="col">Too high</th></tr></thead>
+        <tbody><tr><th scope="row">Learning rate</th><td>Nothing happens.</td><td>The imitation skills are destroyed in a few updates.</td></tr>
+          <tr><th scope="row">Temperature (GRPO)</th><td>All attempts identical, no useful groups.</td><td>Random flailing, few successes.</td></tr>
+          <tr><th scope="row">Group size G</th><td>Noisy advantages, many all-same groups.</td><td>Expensive per task.</td></tr>
+          <tr><th scope="row">Clip ε</th><td>Tiny, slow updates.</td><td>Unstable updates, policy collapse.</td></tr>
+          <tr><th scope="row">Critic warm-up (PPO)</th><td>Garbage advantages at the start, an early dip.</td><td>Wasted iterations.</td></tr>
+          <tr><th scope="row">KL coefficient</th><td>The policy may drift into odd behaviour.</td><td>It can’t move away from the imitation policy’s mistakes.</td></tr></tbody>
+      </table>
+      <p><strong>Debugging checklist.</strong> Is training success rising? Is the useful-group fraction reasonably high (GRPO)? Is the value loss falling (PPO)? Is the KL to the start exploding? Does the evaluation success match what you see in the GIFs?</p>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <p>After lesson 4 has created <code>outputs/checkpoints/vla_bc.pt</code>, run in order:</p>
+      <pre><code>python lessons/05_rl_finetune_vla/finetune_ppo.py
+python lessons/05_rl_finetune_vla/finetune_grpo.py
+python lessons/05_rl_finetune_vla/finetune_ppo.py --init scratch --name ppo_from_scratch
+python lessons/05_rl_finetune_vla/compare.py</code></pre>
+      <p>On the reference laptop CPU, PPO takes about 8 minutes, GRPO about 10 and PPO from scratch about 8. <code>compare.py</code> writes <code>comparison.png</code> and <code>outcomes.png</code> to <code>outputs/05_rl_finetune_vla/</code>, next to a GIF for each run.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>More data versus RL.</strong> Fine-tune the 1,000-demonstration checkpoint from lesson 4 with <code>--init outputs/checkpoints/vla_bc_1000.pt</code>. Does RL still help when imitation is already good? SimpleVLA-RL reports the biggest gains when demonstrations are scarce.</li>
+        <li><strong>Temperature.</strong> Run GRPO with <code>--temperature 1.0</code> and <code>2.5</code>. Watch the useful groups, the KL and the success rate.</li>
+        <li><strong>No warm-up.</strong> Run PPO with <code>--critic_warmup 0</code>. Is there an early dip?</li>
+        <li><strong>KL.</strong> Run GRPO with <code>--kl_coef 0.1</code>. Does it improve more slowly? Does the printed KL stay smaller?</li>
+        <li><strong>Too-high learning rate.</strong> Run PPO with <code>--lr 3e-3</code>. What happens to the imitation skills?</li>
+        <li><strong>Credit assignment.</strong> Find a failing task in the comparison above. Which moves actually caused the failure? Why might per-step credit help?</li>
+      </ol>
+      <h3>Key takeaways</h3>
+      <ul class="takeaways">
+        <li>RL fine-tuning is rollouts, a sparse success reward and clipped policy gradients on the sum of action-token log-probabilities.</li>
+        <li>Start from imitation. RL from scratch can’t explore its way to reward.</li>
+        <li>PPO needs a critic, a value head warmed up first. GRPO replaces it with group comparisons and needs varied attempts: dynamic sampling and temperature.</li>
+        <li>RL fixes the failures imitation left behind, above all the loops.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./tiny-vla.html" rel="prev"><span>Previous</span>A VLA from scratch</a>
+  <a href="./real-world.html" rel="next"><span>Next</span>The real world</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Derive REINFORCE, see why baselines matter and compare real learning curves with and without one.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Policy gradients · RL for VLAs">
+  <meta property="og:description" content="Derive REINFORCE, see why baselines matter and compare real learning curves with and without one.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/rl-vla/policy-gradients.html">
+  <title>Policy gradients · RL for VLAs · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./rl-vla.css">
+  <script defer src="./core.js"></script><script defer src="./pg.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#distributions">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./rl-basics.html">1 · RL basics</a></li>
+          <li><a href="#top" aria-current="page">2 · Policy gradients</a></li>
+          <li><a href="./ppo.html">3 · PPO</a></li>
+          <li><a href="./tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="./rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="./real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="./tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="./rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 2 · Policy gradients</p>
+    <h1>Policy<br>gradients<span>.</span></h1>
+    <p class="hero-lead">Skip the value table. Let a neural network output a probability for every move, then nudge those probabilities toward the moves that were followed by success. The same update later fine-tunes a VLA.</p>
+    <div class="hero-actions"><a class="primary" href="#gradient">Derive the update</a><a class="secondary" href="#baseline">Try the baseline lab</a></div>
+  </div>
+  <div class="signal-card" aria-label="Results from this lesson">
+    <div class="signal-caption"><span class="eyebrow">Greedy success, 500 test tasks</span><span>Mean of 3 seeds</span></div>
+    <div class="signal-row"><strong>78%</strong><div><b>REINFORCE, no baseline</b><span>Seeds ranged from 66% to 88%.</span></div></div>
+    <div class="signal-row"><strong>96%</strong><div><b>REINFORCE, mean baseline</b><span>Seeds ranged from 94% to 98%.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 2 sections">
+    <div><p class="eyebrow">The idea</p>
+      <a href="#distributions">Policies are probabilities</a><a href="#gradient">The policy gradient</a><a href="#reinforce">REINFORCE</a></div>
+    <div><p class="eyebrow">Variance</p>
+      <a href="#baseline">Baselines</a><a href="#results">Real learning curves</a><a href="#limits">What’s still wrong</a></div>
+    <div><p class="eyebrow">Practice</p>
+      <a href="#run">Run the code</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="distributions"><p class="eyebrow chapter-label">A new kind of policy</p>
+      <h2>What if the policy outputs probabilities?</h2>
+      <p>In lesson 1 we learned values and acted greedily. Now we learn the <strong>policy itself</strong>: a neural network with weights θ (theta) that outputs a probability for each of the nine moves.</p>
+      <p class="formula">π<sub>θ</sub>(a | s) = softmax(network<sub>θ</sub>(s))<sub>a</sub></p>
+      <pre><code>logits = policy(state)              # 9 numbers
+dist = Categorical(logits=logits)   # probabilities = softmax(logits)
+action = dist.sample()              # sampling is how the agent explores</code></pre>
+      <p>This is exactly how a language model works. It outputs a softmax over the next token, and we sample from it. A VLA outputs a softmax over action tokens, so everything in this lesson applies to VLAs directly.</p>
+      <p><strong>Why sample instead of taking the most likely move?</strong> Sampling explores for free. Early on the probabilities are spread out, so the agent tries many moves. As learning goes on they sharpen and the agent exploits what works.</p>
+      <details class="method-note"><summary>What does the network see in lessons 2 and 3?</summary>
+        <p>To focus on the algorithm, the network gets a hand-made summary of 16 numbers instead of the image: the robot’s position, where each object is relative to the robot (target first), and 8 bits saying whether a decoy sits in each neighbouring cell. No vision and no language yet. That is the VLA’s job in lesson 4.</p></details>
+    </section>
+
+    <section id="gradient"><p class="eyebrow chapter-label">The policy-gradient theorem</p>
+      <h2>How do you take a gradient through a dice roll?</h2>
+      <p>We want weights θ that maximize the expected return over whole episodes τ (tau):</p>
+      <p class="formula">J(θ) = E<sub>τ ~ π<sub>θ</sub></sub>[ R(τ) ]</p>
+      <p>The episodes depend on θ only through the sampled actions. The <strong>log-derivative trick</strong> moves the gradient inside the expectation. For any probability, ∇p = p ∇log p, so</p>
+      <p class="formula">∇<sub>θ</sub> J = Σ<sub>τ</sub> ∇p<sub>θ</sub>(τ) R(τ) = E<sub>τ</sub>[ ∇<sub>θ</sub> log p<sub>θ</sub>(τ) · R(τ) ]</p>
+      <p>The probability of an episode is the environment’s dynamics times the policy’s choices. The dynamics don’t depend on θ, so only the choices remain: ∇ log p<sub>θ</sub>(τ) = Σ<sub>t</sub> ∇ log π<sub>θ</sub>(a<sub>t</sub> | s<sub>t</sub>). An action can’t affect rewards that came before it, so we credit it only with the <strong>return-to-go</strong> G<sub>t</sub>, the rewards that followed it:</p>
+      <p class="formula">∇<sub>θ</sub> J = E[ Σ<sub>t</sub> ∇<sub>θ</sub> log π<sub>θ</sub>(a<sub>t</sub> | s<sub>t</sub>) · G<sub>t</sub> ]</p>
+      <p><strong>In plain words:</strong> raise the log-probability of each action you took, in proportion to how much reward followed it. Actions followed by success get pushed up. Actions followed by nothing don’t.</p>
+      <p>We estimate the expectation from a batch of sampled episodes and let PyTorch take the gradient of a stand-in loss:</p>
+      <pre><code>loss = -(logps * returns * alive).sum() / alive.sum()   # minus: optimizers minimize
+loss.backward(); optimizer.step()</code></pre>
+      <p><code>alive</code> masks the padding after an episode has ended. <code>common/rollout.py</code> explains the padding.</p>
+    </section>
+
+    <section id="reinforce"><p class="eyebrow chapter-label">The algorithm</p>
+      <h2>REINFORCE in four steps.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Play a batch.</strong> Run 64 episodes in parallel with π<sub>θ</sub>, sampling every action.</li>
+        <li><strong>Compute returns.</strong> For every step, G<sub>t</sub> = r<sub>t</sub> + γ r<sub>t+1</sub> + γ² r<sub>t+2</sub> + …</li>
+        <li><strong>Form the loss.</strong> − mean<sub>t</sub> [ log π<sub>θ</sub>(a<sub>t</sub> | s<sub>t</sub>) · (G<sub>t</sub> − b) ], where b is a baseline (next section).</li>
+        <li><strong>Take one gradient step.</strong> Then throw the batch away and play a new one.</li>
+      </ol>
+      <p>The <code>train()</code> function in <code>reinforce.py</code> is these four steps, with comments that map each line to the maths.</p>
+    </section>
+
+    <section id="baseline"><p class="eyebrow chapter-label">Variance reduction</p>
+      <h2>Was this better than usual?</h2>
+      <p>Subtracting any constant b from the return doesn’t change the expected gradient, because the probabilities always sum to one: E<sub>a</sub>[∇ log π(a | s)] = ∇ Σ<sub>a</sub> π(a | s) = ∇1 = 0. It does change the <strong>variance</strong>, a lot. Try it on one batch of eight tries.</p>
+      <div class="rlv-lab" id="baseline-lab" hidden>
+        <div class="rlv-lab-title"><h3>Who gets pushed up?</h3><span>One batch, eight tries</span></div>
+        <div class="rlv-tools">
+          <div class="rlv-range"><label for="bl-shift">Added to every return <output id="bl-shift-value" for="bl-shift"></output></label><input id="bl-shift" type="range" min="0" max="2" step="0.5" value="0"></div>
+          <fieldset class="rlv-choice"><legend>Weight on log π</legend>
+            <label><input type="radio" name="bl-mode" value="raw" checked><span>G</span></label>
+            <label><input type="radio" name="bl-mode" value="baseline"><span>G − mean G</span></label></fieldset>
+        </div>
+        <p class="rlv-note">Click a try to switch it between success and failure. Bars show the weight each try’s actions receive in the update.</p>
+        <div class="rlv-attempts" id="bl-attempts"></div>
+        <div class="rlv-summary" id="bl-summary" aria-live="polite"></div>
+      </div>
+      <p>Set the added amount to 1, as if failures scored 1 and successes 2. Without a baseline every action is pushed up, the successful ones only a little more: a noisy tug of war. Subtract the batch mean and successes get a positive weight, failures a negative one. The quantity G − b is a first taste of the <strong>advantage</strong>: how much better than expected was this?</p>
+    </section>
+
+    <section id="results"><p class="eyebrow chapter-label">Course run</p>
+      <h2>Does the baseline help in practice?</h2>
+      <p><code>reinforce.py</code> trains both versions with three random seeds each, 300 updates of 64 episodes. The curves show training success while sampling, averaged over 10 updates.</p>
+      <figure class="rlv-chart" id="pg-chart-fig" hidden><figcaption>Training success against episodes played
+        <ul class="rlv-key"><li class="s1">No baseline</li><li class="s2">Mean baseline</li><li class="s4 dash">Random agent</li></ul></figcaption>
+        <div class="rlv-tools">
+          <fieldset class="rlv-choice"><legend>Show</legend>
+            <label><input type="radio" name="pg-view" value="mean" checked><span>Mean of 3 seeds</span></label>
+            <label><input type="radio" name="pg-view" value="seeds"><span>Each seed</span></label></fieldset></div>
+        <div class="rlv-chart-body" id="pg-chart"></div>
+      </figure>
+      <table><caption>Greedy success on the same 500 test tasks after training</caption>
+        <thead><tr><th scope="col">Version</th><th scope="col">Seed 0</th><th scope="col">Seed 1</th><th scope="col">Seed 2</th><th scope="col">Mean</th></tr></thead>
+        <tbody><tr><th scope="row">No baseline</th><td>88.0%</td><td>65.8%</td><td>79.4%</td><td><strong>77.7%</strong></td></tr>
+          <tr><th scope="row">Mean baseline</th><td>95.2%</td><td>97.6%</td><td>94.2%</td><td><strong>95.7%</strong></td></tr></tbody>
+      </table>
+      <ol class="teaching-steps">
+        <li><strong>The long flat start.</strong> For about 2,500 episodes success hovers near the random level. The network has to discover by chance that moving toward the target sometimes pays. Then it takes off. Flat-then-sudden curves are typical with sparse rewards.</li>
+        <li><strong>Similar training curves, different final policies.</strong> With a 0/1 reward the two curves look alike, because training success is measured while sampling. The no-baseline policies are less reliable when acting greedily, and vary much more from seed to seed. Exercise 1 makes the difference dramatic.</li>
+        <li><strong>Sampling versus greedy.</strong> Some greedy policies time out. Always taking the most likely move can trap them in a loop that sampling would escape by chance.</li>
+      </ol>
+    </section>
+
+    <section id="limits"><p class="eyebrow chapter-label">Next problem</p>
+      <h2>What’s still wrong with REINFORCE?</h2>
+      <ol class="teaching-steps">
+        <li><strong>High variance.</strong> A whole episode’s return is a noisy signal for judging one action.</li>
+        <li><strong>Wasted data.</strong> Each batch of episodes feeds one gradient step and is thrown away.</li>
+        <li><strong>No step-size control.</strong> One unlucky large step can wreck a good policy. The damaged policy then collects bad data and may never recover.</li>
+      </ol>
+      <p>PPO fixes all three. That is why PPO and its cousin GRPO fine-tune language models and VLAs. <a class="text-link" href="./ppo.html">Continue to lesson 3.</a></p>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Hands-on</p>
+      <h2>Run the code.</h2>
+      <pre><code>python lessons/02_policy_gradients/reinforce.py</code></pre>
+      <p>It takes about 1.5 minutes. It prints progress for both versions and all three seeds, then writes <code>reinforce_curves.png</code> and <code>reinforce_log.json</code> to <code>outputs/02_policy_gradients/</code>. Lesson 3 plots PPO against this log.</p>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Make the baseline matter.</strong> Set <code>RETURN_SHIFT = 1.0</code> and rerun. In the reference run, greedy success fell to 9.4% without a baseline and stayed at 96.2% with one. Explain why using the lab above.</li>
+        <li><strong>Discount.</strong> Try <code>GAMMA = 1.0</code> and <code>GAMMA = 0.8</code>. Do episodes get shorter or longer? Check <code>avg_steps</code> from <code>evaluate()</code>.</li>
+        <li><strong>Batch size.</strong> Halve <code>NUM_ENVS</code> to 32. Is learning faster per update or per episode? Is it noisier?</li>
+        <li><strong>Remove the danger sensor.</strong> In <code>train()</code>, create the environment with <code>danger_sensor=False</code>. Success stalls around 90%. The policy learns to walk straight at the target and fails whenever a decoy sits on that line: a <strong>local optimum</strong>, and a lesson in how much the observation matters.</li>
+      </ol>
+      <h3>Key takeaways</h3>
+      <ul class="takeaways">
+        <li>A policy network outputs a probability distribution. Sampling from it is how it explores, as in a language model.</li>
+        <li>Policy gradient: ∇J = E[∇ log π(a | s) · G]. Make rewarded actions more likely.</li>
+        <li>Baselines reduce variance without adding bias. G − b is an early form of the advantage.</li>
+        <li>REINFORCE works, but it is noisy and wasteful.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./rl-basics.html" rel="prev"><span>Previous</span>RL basics</a>
+  <a href="./ppo.html" rel="next"><span>Next</span>PPO</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>
