@@ -181,7 +181,7 @@
         <li><strong>A Python 3.10 environment</strong> in <code>.venv/</code> with MuJoCo, PyTorch for the CPU and the SDK. Why 3.10? The SDK pins <code>cyclonedds==0.10.2</code>, whose prebuilt wheels stop at Python 3.10. Newer versions would have to compile it.</li>
         <li><strong>MuJoCo Playground v0.2.0</strong> with its own locked environment in <code>mujoco_playground/.venv/</code>: JAX with CUDA, MJX and Brax, about 5 GB. Version 0.2.0 is the last release with the G1 walking task.</li>
         <li><strong>The G1 meshes</strong> from MuJoCo Menagerie, which Playground’s G1 model uses.</li>
-        <li><strong>Three patches.</strong> They set the simulator to load the G1 without a gamepad, and fix two crashes on exit. Each lesson points out the one it needs.</li>
+        <li><strong>Three patches</strong>, one for each repository the course changes. The simulator’s loads the G1 without a gamepad, offers a flat floor without obstacles, stops the elastic band pulling on the robot after you switch it off, and fixes a crash on exit. Unitree’s walk demo gets the same crash fix. Playground’s adds three options to the G1 walking task, such as leaving out the pelvis velocity, which the real robot doesn’t measure. They are off unless you turn them on. Each lesson points out the patch it needs.</li>
       </ol>
       <p class="run-note">Setup downloads about 7 GB, mostly CUDA libraries, so allow 10 minutes or more. Running it again skips the finished steps. Every command in the lessons runs from the <code>g1-sim</code> folder.</p>
     </section>

@@ -211,7 +211,7 @@
       <ul>
         <li><strong>Fix a flaw.</strong> Pick one from “What it gets wrong”, change the reward with <code>--playground_config_overrides</code>, train 50M steps, and rerun the headless test.</li>
         <li><strong>Hold a heading.</strong> Add a turn-rate correction in the player that steers back toward a target heading, the way a joystick user would.</li>
-        <li><strong>Sim-to-sim through DDS.</strong> Port the player’s observation code to <code>rt/lowstate</code> and run the policy against the lesson 1 simulator. It is the last step before hardware.</li>
+        <li><strong>Sim-to-sim through DDS.</strong> Run your policy against the lesson 1 simulator, through the SDK, as it would run on the robot. The course code includes a controller for this, <code>scripts/g1_sim2sim.py</code>; its README has the commands. Compare its observation code with the player’s, then train a policy without the pelvis velocity, which the real G1 doesn’t measure. It is the last step before hardware.</li>
         <li><strong>Other robots.</strong> Playground v0.2.0 has walking tasks for other humanoids too, such as <code>T1JoystickFlatTerrain</code>, <code>BerkeleyHumanoidJoystickFlatTerrain</code> and <code>H1JoystickGaitTracking</code>. Train one with <code>learning/train_jax_ppo.py --env_name=…</code>.</li>
       </ul>
     </section>
