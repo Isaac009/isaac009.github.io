@@ -181,7 +181,7 @@ pre { white-space: pre; overflow-x: auto; padding: 1.25rem; background: #222623;
 }
 #newton-connection { margin-top: 1.6rem; }
 @media (max-width: 25rem) {
-  .track-article table { overflow-wrap: anywhere; }
+  .track-article table { display: block; overflow-x: auto; }
   .loss-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-wrap: anywhere; }
 }
 .bc-lab { margin: 1.5rem 0; padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--line); background: #eef0e9; }

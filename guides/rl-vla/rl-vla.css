@@ -224,3 +224,5 @@
 @media (max-width: 640px) { .rlv-task-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); padding: .7rem; } }
 /* long inline paths and flags may break anywhere on narrow screens */
 .track-article :not(pre) > code, .rlv-course :not(pre) > code { overflow-wrap: anywhere; }
+/* these tables already sit in a scroll box, so they keep the full width */
+.rlv-scroll table { display: table; }
