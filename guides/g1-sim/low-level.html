@@ -185,6 +185,7 @@ pub.Write(cmd)</code></pre>
     <section id="pd-lab"><p class="eyebrow chapter-label">Try it</p>
       <h2>Tune a PD controller.</h2>
       <p>This lab simulates the G1’s right elbow, as the simulator does. The upper arm hangs down, and the elbow starts at 0.3 rad, the standing pose from the example below. You command a new target, and the lab steps the physics every 5 ms. It uses the forearm’s real inertia (0.0445 kg·m², including the motor’s rotor) and gravity torque from the model, and clips the torque at the elbow’s 25 N·m limit.</p>
+      <p>Next to the plot is the robot itself, seen from its right side and rendered from the same MuJoCo model. Its forearm replays each run in slow motion, in step with the plot. An elbow angle of 0 holds the forearm level, pointing forward. Positive angles lower it, and π/2 (90°) hangs it straight down. The ring around the elbow is the joint’s range, and it fills in as far as the forearm has swung. The zig-zag is the kp spring, stretched between the forearm and its target. The curved arrow is the torque the motor applies, and the short arrow is gravity pulling on the forearm’s centre of mass. Drag across the plot, or use the time slider, to scrub through a run.</p>
       <div class="g1-lab" id="pd-lab-box" hidden>
         <div class="g1-lab-title"><h3>Step the right elbow</h3><span>τ = kp·error − kd·dq + tau</span></div>
         <div class="g1-tools">
@@ -202,13 +203,30 @@ pub.Write(cmd)</code></pre>
             <label><input type="radio" name="pd-ff" value="0" checked><span>None</span></label>
             <label><input type="radio" name="pd-ff" value="1"><span>Gravity at the target</span></label></fieldset>
         </div>
-        <figure class="g1-chart inset">
-          <div class="g1-tools"><fieldset class="g1-choice"><legend>Plot</legend>
-            <label><input type="radio" name="pd-view" value="angle" checked><span>Elbow angle</span></label>
-            <label><input type="radio" name="pd-view" value="torque"><span>Motor torque</span></label></fieldset></div>
-          <div class="g1-chart-body" id="pd-chart"></div>
-          <ul class="g1-key" id="pd-key"></ul>
-        </figure>
+        <div class="g1-pd-stage">
+          <figure class="g1-arm" id="pd-arm" hidden>
+            <canvas role="img" aria-label="The G1’s right arm seen from its right side"></canvas>
+            <ul class="g1-key">
+              <li class="s1">Forearm</li><li class="s4 dash">Target</li><li class="spring">Spring: kp × error</li>
+              <li class="s2 arc">Motor torque</li><li class="s3">Gravity</li></ul>
+            <figcaption id="pd-arm-caption"></figcaption>
+          </figure>
+          <figure class="g1-chart inset">
+            <div class="g1-tools"><fieldset class="g1-choice"><legend>Plot</legend>
+              <label><input type="radio" name="pd-view" value="angle" checked><span>Elbow angle</span></label>
+              <label><input type="radio" name="pd-view" value="torque"><span>Motor torque</span></label></fieldset></div>
+            <div class="g1-chart-body g1-scrub" id="pd-chart"></div>
+            <ul class="g1-key" id="pd-key"></ul>
+          </figure>
+        </div>
+        <div class="g1-tools g1-pd-play" id="pd-play-row" hidden>
+          <button type="button" class="g1-btn" id="pd-play">Replay</button>
+          <fieldset class="g1-choice"><legend>Speed</legend>
+            <label><input type="radio" name="pd-speed" value="1"><span>Real time</span></label>
+            <label><input type="radio" name="pd-speed" value="0.25" checked><span>¼ speed</span></label>
+            <label><input type="radio" name="pd-speed" value="0.1"><span>1/10 speed</span></label></fieldset>
+          <div class="g1-range"><label for="pd-time">Time <output id="pd-time-value" for="pd-time"></output></label><input id="pd-time" type="range" min="0" max="1.5" step="0.005" value="1.5"></div>
+        </div>
         <div class="g1-readout full">
           <h4 id="pd-verdict"></h4>
           <dl><div><dt>Time to 90% of the move</dt><dd id="pd-rise"></dd></div><div><dt>Overshoot</dt><dd id="pd-over"></dd></div>
@@ -219,10 +237,10 @@ pub.Write(cmd)</code></pre>
       <noscript><p>Enable JavaScript to use the PD lab. With kp 40 and kd 1 the elbow covers 90% of the move in about 60 ms, swings about 9° past where it settles, and settles about 1.5° off the target because gravity pulls the forearm down.</p></noscript>
       <p>Things to try:</p>
       <ol class="teaching-steps">
-        <li><strong>Stiffness sets speed and accuracy.</strong> Compare Soft and Stiff. The stiffer spring moves faster and sags far less under gravity: 0.4° instead of 5°. But it asks for more torque than the motor has and runs into the 25 N·m limit.</li>
-        <li><strong>Damping removes the bounce.</strong> Choose No damping. The forearm rings around the target, and only the joint’s small built-in friction calms it down.</li>
-        <li><strong>Too much damping can go unstable.</strong> Choose Too much damping and plot the motor torque. A real elbow with kd 20 would simply move slowly. Here the damper is evaluated once per 5 ms step, and each correction overshoots: it reverses the velocity instead of shrinking it. The torque flips between +25 and −25 N·m every step. The rule of thumb is kd·dt/I &lt; 2, which here means kd below about 17.8. Try 17 and 18. This is one reason stiff, well-damped robots are simulated with small time steps.</li>
-        <li><strong>Feed-forward fixes the sag.</strong> Choose Soft, then add the gravity feed-forward. The final error almost disappears without stiffening the spring.</li>
+        <li><strong>Stiffness sets speed and accuracy.</strong> Compare Soft and Stiff. The stiffer spring moves faster and sags far less under gravity: 0.4° instead of 5°. With Soft, the spring stays stretched once the forearm has settled: that stretch is what holds the forearm up. Stiff asks for more torque than the motor has, and the torque arrow stays at the 25 N·m limit for the first part of the move.</li>
+        <li><strong>Damping removes the bounce.</strong> Choose No damping. The forearm swings past the target and back, again and again, and only the joint’s small built-in friction calms it down. The ring shows how far each swing went.</li>
+        <li><strong>Too much damping can go unstable.</strong> Choose Too much damping and plot the motor torque. A real elbow with kd 20 would simply move slowly. Here the damper is evaluated once per 5 ms step, and each correction overshoots: it reverses the velocity instead of shrinking it. The torque flips between +25 and −25 N·m every step; at 1/10 speed you can watch the torque arrow reverse. The rule of thumb is kd·dt/I &lt; 2, which here means kd below about 17.8. Try 17 and 18. This is one reason stiff, well-damped robots are simulated with small time steps.</li>
+        <li><strong>Feed-forward fixes the sag.</strong> Choose Soft, then add the gravity feed-forward. The final error almost disappears without stiffening the spring. The spring goes slack at the end, because the feed-forward now supplies the torque gravity needs.</li>
       </ol>
     </section>
 

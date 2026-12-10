@@ -1,0 +1,1 @@
+{"body":{"src":"media/g1-arm-body.webp","width":862,"height":1180},"forearm":{"src":"media/g1-arm-forearm.webp","width":546,"height":153,"pivot":[44.1,76.5]},"pivot":[320.1,637.5],"px_per_m":1400.0,"reach":0.357,"com":[0.135,0.01],"angle_zero":"forearm level, pointing forward; positive angles lower it"}
