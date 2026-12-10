@@ -105,7 +105,7 @@ figure, h1, h2, h3, p { margin: 0; }
     gap: .25rem .65rem;
     padding-block: .75rem 0;
   }
-  .guide-menu { justify-self: stretch; position: relative; gap: 1rem; }
+  .guide-menu { justify-self: stretch; position: relative; flex-wrap: wrap; gap: 0 1rem; }
   .guide-menu details { position: static; }
   .guide-panel { inset-inline: 0; width: auto; }
   .guide-panel a { display: flex; align-items: center; min-height: 44px; }
