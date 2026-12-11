@@ -81,7 +81,7 @@
 .g1-mark.s1 { fill: #ffab78; } .g1-mark.s2 { fill: #99dfd0; } .g1-mark.s3 { fill: #d2b8ff; } .g1-mark.s4 { fill: #c3cbbf; }
 .g1-mark.now { fill: #fffdf1; stroke: #ff965e; stroke-width: 3; }
 .g1-chart-note { margin: 0; padding: .6rem .9rem; border-top: 1px solid #415347; color: #d6dfd2; font-size: .9rem; }
-.track-article .g1-chart-note { color: #d6dfd2; margin: 0; }
+.track-article .g1-chart-note, .track-article p.g1-chart-note { color: #d6dfd2; margin: 0; }
 
 /* the PD lab: the arm, replayed next to the plot (lesson 2) */
 .g1-pd-stage { display: flex; flex-wrap: wrap; background: #1e2822; border-top: 1px solid #2f3b33; }
@@ -172,6 +172,27 @@
 .g1-paths .robot { fill: #ff965e; stroke: #1e2822; stroke-width: 2; }
 .g1-paths .robot.other { fill: #99dfd0; }
 .g1-paths .robot.ideal-dot { fill: #c3cbbf; }
+/* following a person, replayed from above (lesson 6) */
+.g1-paths .piece { fill: #34443a; stroke: #6b7f70; stroke-width: 1.2; }
+.g1-paths .person-path { fill: none; stroke: #99dfd0; stroke-width: 1.4; stroke-dasharray: 4 5; opacity: .45; }
+.g1-paths .person-walked { fill: none; stroke: #99dfd0; stroke-width: 2.4; stroke-linejoin: round; opacity: .85; }
+.g1-paths .band { fill: #99dfd0; opacity: .13; fill-rule: evenodd; }
+.g1-paths .fov { fill: #fffdf1; opacity: .08; }
+.g1-paths .person { fill: #99dfd0; stroke: #1e2822; stroke-width: 2; }
+.g1-paths .perceived { fill: none; stroke: #fffdf1; stroke-width: 2.5; }
+.g1-paths .perceived.predicted { stroke-dasharray: 4 3; opacity: .85; }
+.g1-key .ring { color: #fffdf1; }
+.g1-key .ring::before { width: .8rem; height: .8rem; border: 2px solid currentColor; border-radius: 50%; }
+.g1-key .patch::before { width: 1rem; height: .75rem; border: 0; background: currentColor; opacity: .4; }
+.g1-key .view { color: #fffdf1; }
+.g1-key .view::before { opacity: .25; }
+.g1-key .furniture { color: #8a9d8e; }
+
+/* still figures */
+.g1-figure { margin: 1.2rem 0 0; border: 1px solid #c4ccc1; border-radius: .4rem; overflow: hidden; background: #fff; }
+.g1-figure img { display: block; width: 100%; height: auto; }
+.g1-figure figcaption { padding: .6rem .9rem; border-top: 1px solid #d3d9cf; background: #eef2ea; color: #38463c; font-size: .92rem; }
+
 .g1-compare { margin-top: .7rem; }
 .g1-readout .g1-compare th, .g1-readout .g1-compare td { padding: .35rem .5rem; font-size: .9rem; }
 .g1-compare thead th, .g1-compare td { white-space: nowrap; }

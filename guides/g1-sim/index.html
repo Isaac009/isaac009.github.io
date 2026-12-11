@@ -86,6 +86,7 @@
           <li><a href="./walking-policy.html">3 · A walking policy</a></li>
           <li><a href="./training.html">4 · Train your own</a></li>
           <li><a href="./testing.html">5 · Test and go further</a></li>
+          <li><a href="./following.html">6 · Follow a person</a></li>
         </ul>
         <p class="menu-label">Practice</p>
         <ul>
@@ -94,6 +95,7 @@
           <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
           <li><a href="./training.html#curve">Replay the training run</a></li>
           <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="./following.html#replay">Replay a follow run</a></li>
           <li><a href="#code">Get the code</a></li>
         </ul>
       </div>
@@ -118,7 +120,7 @@
     <div><p class="eyebrow">The idea</p>
       <a href="#why">Why rehearse in simulation?</a><a href="#stack">Three layers</a><a href="#two-setups">Two simulators</a></div>
     <div><p class="eyebrow">The course</p>
-      <a href="#course">Five lessons</a><a href="#code">Set it up</a><a href="#results">Results to expect</a><a href="#words">Vocabulary</a></div>
+      <a href="#course">Six lessons</a><a href="#code">Set it up</a><a href="#results">Results to expect</a><a href="#words">Vocabulary</a></div>
   </nav>
   <article class="track-article">
     <section id="why"><p class="eyebrow chapter-label">The big picture</p>
@@ -157,7 +159,7 @@
     </section>
 
     <section id="course"><p class="eyebrow chapter-label">The course</p>
-      <h2>Five lessons, one humanoid.</h2>
+      <h2>Six lessons, one humanoid.</h2>
       <ol class="g1-course">
         <li><a href="./index.html#why">The big picture</a><p>Why simulate, the three-layer stack and the two simulators.</p><p class="g1-build">You are here</p></li>
         <li><a href="./simulator.html">The simulated robot</a><p>The MuJoCo model, the 29 joints and their limits, the physics step and the elastic band.</p><p class="g1-build">You build: a running G1 simulator you can push around</p></li>
@@ -165,13 +167,14 @@
         <li><a href="./walking-policy.html">A walking policy</a><p>Observations, actions, the gait clock, and two pretrained walkers.</p><p class="g1-build">You build: a walking G1, driven by someone else’s policy</p></li>
         <li><a href="./training.html">Train your own</a><p>MuJoCo Playground, the reward recipe, randomization and PPO on 8,192 robots.</p><p class="g1-build">You build: your own walking policy, in about two hours</p></li>
         <li><a href="./testing.html">Test and go further</a><p>Headless tests, walking paths, failure modes and the road to the real robot.</p><p class="g1-build">You build: a scorecard for your policy</p></li>
+        <li><a href="./following.html">Follow a person</a><p>A navigation layer, the head camera’s depth, a learned leg detector, tracking and leg odometry, all through the SDK.</p><p class="g1-build">You build: a G1 that follows someone around a furnished room</p></li>
       </ol>
       <p>Each lesson explains the idea in plain words, ties it to the lines of code that do it, shows numbers from a real run and ends with exercises. The interactive labs replay data recorded from that run.</p>
     </section>
 
     <section id="code"><p class="eyebrow chapter-label">Hands-on</p>
       <h2>Set it up.</h2>
-      <p>You need Linux with Python tooling (<a class="text-link" href="https://docs.astral.sh/uv/">uv</a> and git). Lessons 1–3 and 5 run on the CPU. Training in lesson 4 needs an NVIDIA GPU with at least 8 GB of memory. The reference run used an RTX 5060 Ti.</p>
+      <p>You need Linux with Python tooling (<a class="text-link" href="https://docs.astral.sh/uv/">uv</a> and git). Lessons 1–3 and 5 run on the CPU, and so do lesson 6’s tests. Training needs an NVIDIA GPU with at least 8 GB of memory: lesson 4’s policy, and the walker lesson 6 trains the same way. The reference run used an RTX 5060 Ti.</p>
       <div class="g1-downloads"><a class="primary" href="./g1-sim-code.zip" download>Download the course code (ZIP)</a></div>
       <p>Unzip it, then run the setup script. It downloads the official repositories, builds two Python environments and applies three small patches.</p>
       <pre><code>unzip g1-sim-code.zip &amp;&amp; cd g1-sim
@@ -184,7 +187,7 @@
         <li><strong>Three patches</strong>, one for each repository the course changes. The simulator’s loads the G1 without a gamepad, offers a flat floor without obstacles, stops the elastic band pulling on the robot after you switch it off, and fixes a crash on exit. Unitree’s walk demo gets the same crash fix. Playground’s adds three options to the G1 walking task, such as leaving out the pelvis velocity, which the real robot doesn’t measure. They are off unless you turn them on. Each lesson points out the patch it needs.</li>
       </ol>
       <p class="run-note">Setup downloads about 7 GB, mostly CUDA libraries, so allow 10 minutes or more. Running it again skips the finished steps. Every command in the lessons runs from the <code>g1-sim</code> folder.</p>
-      <p>The zip also has code that goes beyond the lessons: running your policy through the SDK, as the real robot would, and a navigation layer that uses it to follow a person it finds with the head camera. <a class="text-link" href="./testing.html#next">Lesson 5’s next steps</a> introduce both.</p>
+      <p>The zip also runs your policy through the SDK, as the real robot would (<a class="text-link" href="./testing.html#next">lesson 5’s next steps</a>), and holds lesson 6’s navigation and perception code, the leg detector’s weights, and <code>NOTES.md</code> with every measurement behind lesson 6.</p>
     </section>
 
     <section id="results"><p class="eyebrow chapter-label">Reference run</p>
@@ -197,7 +200,9 @@
           <tr><th scope="row">4</th><td>Evaluation reward during training</td><td>−5.7 at the start → 17.0 at its peak → <strong>15.5</strong> at the end</td></tr>
           <tr><th scope="row">5</th><td>Your policy at 0.5 / 1.0 m/s</td><td>9.8 m / <strong>18.2 m</strong>, no falls</td></tr>
           <tr><th scope="row">5</th><td>Your policy, told to turn on the spot at 0.8 rad/s</td><td>Turns at about 0.33 rad/s and stays within 6 cm of its start</td></tr>
-          <tr><th scope="row">5</th><td>Your policy on rough ground it never trained on</td><td>Falls after 19.5 s</td></tr></tbody>
+          <tr><th scope="row">5</th><td>Your policy on rough ground it never trained on</td><td>Falls after 19.5 s</td></tr>
+          <tr><th scope="row">6</th><td>Lesson 6’s walker following a person around a 3 × 3 m loop in a furnished room, with the head camera</td><td>1–2 m away and facing them <strong>99–100%</strong> of the time</td></tr>
+          <tr><th scope="row">6</th><td>The same when they walk straight at the robot</td><td>64–76% over eight runs: it steps aside and loses sight of them for 4–7 s</td></tr></tbody>
       </table>
       <p>Your numbers will differ. Training is random, and a different GPU changes the speed. The patterns are what matter.</p>
     </section>

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Make the simulated G1 follow a person through the SDK: a navigation layer on top of the walking policy, the head camera's depth, a learned leg detector, a tracker and leg odometry. Replay three runs from above and see which parts are learned.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Follow a person · G1 in Simulation">
+  <meta property="og:description" content="Make the simulated G1 follow a person through the SDK: a navigation layer on top of the walking policy, the head camera's depth, a learned leg detector, a tracker and leg odometry. Replay three runs from above and see which parts are learned.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/g1-sim/following.html">
+  <meta property="og:image" content="https://isaac009.github.io/guides/g1-sim/media/follow-visit.webp">
+  <title>Follow a person · G1 in Simulation · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../labs.css"><link rel="stylesheet" href="../foundations.css">
+  <link rel="stylesheet" href="./g1.css">
+  <script defer src="./core.js"></script><script defer src="./following.js"></script>
+  <script defer src="../navigation.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#layers">Skip to the lesson</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./index.html">Start the course</a></li>
+          <li><a href="./simulator.html">1 · The simulated robot</a></li>
+          <li><a href="./low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="./walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="./training.html">4 · Train your own</a></li>
+          <li><a href="./testing.html">5 · Test and go further</a></li>
+          <li><a href="#top" aria-current="page">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="./simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="./low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="./walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="./training.html#curve">Replay the training run</a></li>
+          <li><a href="./testing.html#paths">Compare walking paths</a></li>
+          <li><a href="#replay">Replay a follow run</a></li>
+          <li><a href="./index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main>
+<header class="tech-hero"><div class="wrap tech-hero-inner">
+  <div><p class="eyebrow hero-kicker"><span></span>Lesson 6 · Follow a person</p>
+    <h1>Walk with<br>someone<span>.</span></h1>
+    <p class="hero-lead">A walking policy goes where it is told. Put a navigation layer on top that decides where to go, and give it the head camera to find a person with. Then it can follow someone around a room, step aside when they walk at it, and tell their legs from a chair’s. Most of it is written by hand; only two parts are learned.</p>
+    <div class="hero-actions"><a class="primary" href="#replay">Replay a run</a><a class="secondary" href="#videos">Watch the videos</a></div>
+  </div>
+  <div class="signal-card" aria-label="Lesson 6 in numbers">
+    <div class="signal-caption"><span class="eyebrow">Lesson 6 in numbers</span><span>Furnished room</span></div>
+    <div class="signal-row"><strong>2 of 5</strong><div><b>Parts are learned</b><span>The walking policy and the leg detector.</span></div></div>
+    <div class="signal-row"><strong>94%</strong><div><b>People found beside furniture</b><span>Held-out images: 79% by size alone.</span></div></div>
+    <div class="signal-row"><strong>64–76%</strong><div><b>Following rate when they walk at it</b><span>It faces away while it steps aside.</span></div></div>
+  </div>
+</div></header>
+<div class="wrap technical-layout">
+  <nav class="track-nav" aria-label="Lesson 6 sections">
+    <div><p class="eyebrow">Build</p>
+      <a href="#layers">Three layers</a><a href="#walker">The walker</a><a href="#rules">Follow rules</a></div>
+    <div><p class="eyebrow">See</p>
+      <a href="#camera">The head camera</a><a href="#detector">Person or chair</a><a href="#tracker">Keeping track</a><a href="#odometry">Where am I?</a></div>
+    <div><p class="eyebrow">Try it</p>
+      <a href="#replay">Replay a run</a><a href="#videos">Videos</a><a href="#run">Run it yourself</a></div>
+    <div><p class="eyebrow">Go further</p>
+      <a href="#limits">What it can’t do</a><a href="#exercises">Exercises</a></div>
+  </nav>
+  <article class="track-article">
+    <section id="layers"><p class="eyebrow chapter-label">Build</p>
+      <h2>Three layers on top of the walker.</h2>
+      <p>The walking policy from lessons 4 and 5 knows nothing about people or places. It takes a command (walk forward this fast, turn this fast) and moves the legs. To follow someone, more code has to find the person and turn where they are into that command, 50 times a second. Perception is a program of its own that publishes the person’s position over DDS, like the simulator; navigation runs inside the policy’s controller.</p>
+      <ol class="g1-stack" aria-label="The following stack, from the camera down to the motors">
+        <li class="sim"><b>Perception</b><span><code>scripts/g1_perception.py</code>, 15 Hz. Turns each depth image from the head camera into where the person is, and publishes it on <code>nav/person</code>.</span></li>
+        <li class="arrow" aria-hidden="true">↓ the person’s position and velocity</li>
+        <li class="bridge"><b>Navigation</b><span><code>scripts/g1_nav.py</code>, 50 Hz, inside <code>g1_sim2sim.py --follow</code>. Decides how fast to walk and turn to stay 1–2 m from the person, facing them.</span></li>
+        <li class="arrow" aria-hidden="true">↓ forward speed and turn rate</li>
+        <li class="policy"><b>Walking policy</b><span><code>scripts/g1_sim2sim.py</code>, 50 Hz. The course’s sim-to-sim controller, from lesson 5’s next steps: the policy turns the command into 29 joint targets, sent as <code>LowCmd</code> at 500 Hz.</span></li>
+      </ol>
+      <p>Below that sits the same robot interface and simulator as in lessons 1 and 2. Leg odometry, when used, is one more program of its own. Here is how each part was made:</p>
+      <table><caption>What is learned and what isn’t</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">How it was made</th><th scope="col">Training</th></tr></thead>
+        <tbody><tr><th scope="row">Walking policy</th><td>Reinforcement learning (PPO): lesson 4’s task, with domain randomization and three changes</td><td>200M steps, 2 h 18 min on one GPU</td></tr>
+          <tr><th scope="row">Leg detector</th><td>Supervised learning: simulated depth images, every pixel labelled person or not</td><td>18,000 images, 7 min on one GPU</td></tr>
+          <tr><th scope="row">Follow rules</th><td>Written by hand, tuned in simulation</td><td>None</td></tr>
+          <tr><th scope="row">Tracker</th><td>A Kalman filter with hand-set rules</td><td>None</td></tr>
+          <tr><th scope="row">Leg odometry</th><td>Forward kinematics of the legs, plus the IMU</td><td>None</td></tr></tbody>
+      </table>
+      <p>Nothing here learned to follow a person end to end. The learned parts do what is hard to write by hand: walking, and telling legs from chair legs. The rest is written by hand, so you can read it, measure it and change it.</p>
+    </section>
+
+    <section id="walker"><p class="eyebrow chapter-label">Build</p>
+      <h2>A walker that needs only the robot’s own sensors.</h2>
+      <p>The policy you trained in lesson 4 reads the pelvis’s velocity, which the simulator measures perfectly and the real G1 doesn’t measure at all. This lesson uses a policy trained without it. The course’s Playground patch adds the options it needs:</p>
+      <pre><code>./scripts/pg_train_g1.sh flat --domain_randomization --suffix=nolinvel-hist5 --playground_config_overrides=\
+'{"reward_config.scales.tracking_ang_vel": 1.5, "actor_linvel": false, "history_len": 5}'</code></pre>
+      <ol class="teaching-steps">
+        <li><strong><code>"actor_linvel": false</code></strong> drops the pelvis velocity from the policy’s input.</li>
+        <li><strong><code>"history_len": 5</code></strong> gives it its last five observations instead of one, so it can work out how it is moving. In Playground’s 20 s tests, a run trained without them drifted 2.1 m when told to stand still, and this one 0.06 m; walking straight, this one held its heading within 16° where the other turned 64–68°.</li>
+        <li><strong><code>tracking_ang_vel</code> 1.5</strong> doubles the reward for following the turn command (the default is 0.75), so that it turns when told to.</li>
+      </ol>
+      <p>With domain randomization it trained in 2 h 18 min, to about 200M steps, and never fell on flat ground. If the GPU also drives your desktop, start the command with <code>XLA_PYTHON_CLIENT_MEM_FRACTION=0.58</code>, as this run did. Then export it to a NumPy file, so the SDK side needs no JAX:</p>
+      <pre><code>mujoco_playground/.venv/bin/python scripts/export_policy.py --checkpoint runs/playground/&lt;run&gt;</code></pre>
+      <p>Through the SDK it walks well but not exactly. Told to stand, it drifts about 0.3 m in 20 s. Told to walk at 0.5 m/s, it walks at half that, and its heading drifted 29–50° in 20 s. The navigation layer has to steer it all the time.</p>
+      <h3>Measure what it does with a command</h3>
+      <p>A command is a request, not a promise. Before writing the follower, measure what the walker actually does: hold each forward command for 4 s, then measure the speed over the next 8 s.</p>
+      <figure class="g1-chart"><figcaption>Forward speed asked and measured: the policy and the lesson 1 simulator’s G1 in one program</figcaption>
+        <div class="g1-chart-body" id="speed-chart"></div>
+        <ul class="g1-key"><li class="s1">The walker, measured</li><li class="s4 dash">Measured = asked</li></ul>
+        <p class="g1-chart-note">Asked for 0.1 or 0.2 m/s it stands. From 0.3 to 0.6 m/s it walks at 0.2–0.3 m/s, and only near 1 m/s does it keep up.</p></figure>
+      <p>So the follower never sends the speed it wants. It decides the speed, then looks up the command that produces it in this table (<code>SpeedMap</code>). It walks forward, backs up a little and turns, but never steps sideways, which this walker does poorly. Turning is uneven too: standing, it turns at 0.02 rad/s for 0.2 asked and 0.72 for 0.8 asked. Another policy needs its own table, measured the same way.</p>
+    </section>
+
+    <section id="rules"><p class="eyebrow chapter-label">Build</p>
+      <h2>Follow rules, written by hand.</h2>
+      <p><code>Follow</code> in <code>scripts/g1_nav.py</code> gets the person’s position and velocity and the robot’s own position, and returns a command. Its goal is to stay 1–2 m from the person and face them. The share of time it manages both is its <strong>following rate</strong>, the score in every test on this page. Facing means within 30°.</p>
+      <ol class="teaching-steps">
+        <li><strong>Walk after them.</strong> It sets off once they are further than 2 m, or further than 1.65 m and walking away, and stops within 1.5 m unless they are still walking away. It wants their speed away from it plus 0.8 m/s for every metre beyond 1.5 m, and at most 0.45 m/s towards someone who isn’t walking away. If they walk towards it, it waits.</li>
+        <li><strong>Inside the band, only turn.</strong> It turns in place when the person is more than 55° off its heading, until they are within 20°, and otherwise steers while it walks.</li>
+        <li><strong>Too close, step back.</strong> Nearer than 1 m, it backs away.</li>
+        <li><strong>Give way.</strong> If their path would pass within 1 m of the robot in the next 10 s, it walks to a point 1.3 m to the side of their path, faces them, and follows again once they are half a metre past. To count, they must be walking at 0.25 m/s or more and coming at least 0.3 m closer, predicted for 0.3 s in a row, because a person turning on the spot looks like a step towards the camera.</li>
+        <li><strong>Turn back the way that meets them.</strong> After giving way, the person is often almost straight behind the robot. Turning the nearer way round to where they are now was a coin flip that half the time turned it the long way while they walked off the other way. It now turns towards where they will be in 3 s, about the time a half turn takes.</li>
+        <li><strong>Lost them?</strong> The tracker predicts where they walk for up to 10 s. After that, the robot goes to where they were last seen, then turns on the spot to look.</li>
+      </ol>
+      <p>Two simpler rules failed in the SDK runs. Walking at full speed up to someone who stands still left the robot moving fast when they set off towards it, and it passed them at 0.56 m. And turning back whichever way round was nearer sometimes turned it the long way, about 200°, while the person walked off the other way: it saw them again after 8 s instead of about 4.5.</p>
+    </section>
+
+    <section id="camera"><p class="eyebrow chapter-label">See</p>
+      <h2>The head camera looks at the floor.</h2>
+      <p>The G1 carries a RealSense D435 depth camera on its torso, 0.42 m above the torso link and pitched 47.6° down (Unitree’s robot description, joint <code>d435_joint</code>). The simulator renders it at 424 × 240 pixels and 15 frames a second, with noise like the real camera’s: about 0.8 cm at 1.5 m, 3.2 cm at 3 m, and 2% of pixels with no depth.</p>
+      <figure class="g1-figure"><img src="./media/head-camera.webp" width="844" height="478" loading="lazy" alt="Four head-camera views of a person standing in front of the robot. With the real mount, the person shows only from the hips down at 1 m and from the knees down at 2 m, with the robot's hands in view. Pitched 15 degrees down, it sees the torso and arms at 1 m and the whole body at 2 m.">
+        <figcaption>Top: the real mount, the person 1 m and 2 m away. Bottom: the same camera pitched 15° down. Rendered in the simulator.</figcaption></figure>
+      <p>At following distance the camera sees only legs, so a colour detector trained on whole people would get little to work with. Depth works on legs. <code>g1_perception.py</code> turns every depth pixel into a point in the room, using the camera’s pose from the robot’s joint angles and IMU. It drops the floor (points below 10 cm) and the robot itself, bins the rest on a 5 cm grid seen from above, and keeps blobs at most 1 m across. In an empty room, the one blob is the person, found within 2–4 cm on average between 1.5 and 2.5 m.</p>
+      <p>Beyond about 2 m the top of the image starts to cut off the legs. In the replay below, the learned detector first sees the person 3.9 m away; with an earlier mannequin that glided on straight legs, the size-based detector picked them up only within about 2.5 m. Nothing at the image’s left and right edges can be trusted either: half a person there looks like a person in a different place, so blobs touching the sides are dropped.</p>
+    </section>
+
+    <section id="detector"><p class="eyebrow chapter-label">See</p>
+      <h2>Person or chair?</h2>
+      <p>Anything person-sized standing on the floor makes a blob: chairs, stools, a coat stand. The <strong>leg detector</strong> is a small network (<code>scripts/g1_legs.py</code>) that marks which pixels are a person before the grouping runs. Its input is not the depth itself but, for every second pixel, the point’s height above the floor, its horizontal distance from the camera, and whether the pixel has depth at all. That makes it indifferent to how the camera is mounted and how the robot leans. It is a small U-Net with 119,000 parameters, and it runs on the CPU in 8–10 ms a frame.</p>
+      <figure class="g1-figure"><img src="./media/leg-detector.webp" width="1284" height="593" loading="lazy" alt="Three head-camera depth images in the furnished room, shown twice. Top: the size-based detector finds the person and also marks two or three pieces of furniture as people. Bottom: the learned detector colours only the person's legs and finds only the person.">
+        <figcaption>Head-camera depth in the furnished room. Top: by size alone, furniture becomes false alarms (orange). Bottom: the network’s person pixels (teal), then the same grouping.</figcaption></figure>
+      <p><strong>Its training data needs no download.</strong> <code>scripts/make_leg_data.py</code> builds random scenes in MuJoCo: two people of random build, some in skirts, one in ten child-sized; ten pieces of random furniture; the robot at a random heading, lean and arm pose; the camera at the real mount or pitched 10–50° down. MuJoCo’s segmentation rendering says exactly which pixels show a person, so every image comes labelled. Six processes made 18,000 training images, 2,000 to check it on and 1,000 more in the test room, in 4 minutes. <code>scripts/train_leg_detector.py</code> trains for 25 passes in 7 minutes on the GPU, with JAX, and saves the weights in the layout PyTorch reads.</p>
+      <table><caption>Images it was not trained on: people found, and images with a false alarm</caption>
+        <thead><tr><th scope="col">Images</th><th scope="col">By size alone</th><th scope="col">Learned detector</th></tr></thead>
+        <tbody><tr><th scope="row">No furniture in view (397)</th><td>98.4%; 1%</td><td>96.8%; 0%</td></tr>
+          <tr><th scope="row">Furniture in view (1,603)</th><td>79.1%; 76%</td><td><strong>94.0%; 7%</strong></td></tr>
+          <tr><th scope="row">The test room’s paths (1,000)</th><td>99.9%; 58%</td><td>99.8%; 0%</td></tr></tbody>
+      </table>
+      <p>A person counts as found within 35 cm. Beside furniture, most of the size-based detector’s misses are merges: a chair next to the person joins them in one blob over 1 m across, which is dropped. The network hands over only the person’s points.</p>
+    </section>
+
+    <section id="tracker"><p class="eyebrow chapter-label">See</p>
+      <h2>Keeping track when they’re out of view.</h2>
+      <p>The detector says where people are in one image. The <strong>tracker</strong> decides which of them is the person being followed and how they are moving, with a constant-velocity Kalman filter. Velocity matters most when the person can’t be seen: when the robot steps aside, it turns about 90° and the person leaves the camera’s 89° view for 4–7 s. The tracker predicts that they keep walking as they were, for up to 10 s, and the follower uses the prediction as if it were seen.</p>
+      <p>That made the velocity the weak point, and three rules fixed it:</p>
+      <ul>
+        <li><strong>A jump isn’t a walk.</strong> Between frames, a person’s detected position strays at most 14 cm. In one run, the tracker had taken a coat stand while the person was out of view; when the person came back into view 0.45 m away, the filter read the jump as a 1.9 m/s walk straight at the robot, and the robot gave way to nobody for 5 s. Now a candidate more than 0.25 m from where the person is expected (plus 1 m for every second they have been unseen) isn’t them, and only a step under 15 cm changes the velocity.</li>
+        <li><strong>Seen again after half a second, they must be person-sized.</strong> The number of points times the distance squared stays about constant for a person: the coat stand’s false detections were a twelfth of the person’s size.</li>
+        <li><strong>Average over the legs’ swing.</strong> A walking person’s detected middle moves with each step, and the first filter’s velocity swung between 0.24 and 0.86 m/s for someone walking at 0.4. A smoother filter halved the error in the velocity at the moment they went out of view, at the cost of noticing starts and stops about 0.2–0.3 s later.</li>
+      </ul>
+      <p>Replayed through the logs of 91 runs, the worst velocity error went from 3.06 m/s to 0.59, and where the person would be 3 s after going out of view was predicted to within 0.16 m on average instead of 0.63.</p>
+    </section>
+
+    <section id="odometry"><p class="eyebrow chapter-label">See</p>
+      <h2>Where am I?</h2>
+      <p>To follow someone, the robot also needs its own position. The simulator knows it exactly, and in the runs on this page navigation takes it from there. The real G1 in low-level mode publishes no position at all: that comes from Unitree’s own walking controller, which is off while your policy runs. <strong>Leg odometry</strong> (<code>scripts/g1_odometry.py</code>) works it out instead. A foot standing on the floor doesn’t move, so while one stands, the pelvis moves by minus that foot’s motion relative to the pelvis, which the joint angles and the IMU give.</p>
+      <p>The hard part is knowing which foot is standing: the G1 has no foot contact sensors, and a foot just landing is within millimetres of the floor but still moving. Taking the lowest foot drifted 1–7% of the distance walked. Taking, of the feet near the floor, the one whose motion best continues the pelvis’s recent velocity drifted 0.0–0.4%.</p>
+      <figure class="g1-figure"><img src="./media/odometry-error.webp" width="1232" height="660" loading="lazy" alt="Line chart of leg odometry's position error against distance walked, over 13 m of following someone. The continuity rule stays near 1 cm. Joint-angle noise, a slippery floor, a lowest-foot stance rule and a drifting IMU heading each grow to between 16 and 45 cm.">
+        <figcaption>Odometry error while following someone for 13 m, in simulation. The bottom line is the continuity rule. Three lines add joint-angle noise, a slippery floor or a drifting heading to it; one takes the lowest foot instead.</figcaption></figure>
+      <p>Through the SDK, following by odometry matched following by the true position: in <code>loop</code> the estimate was 1–2 cm off after 13 m. Even with the IMU’s heading drifting 10° a minute, it followed 100% of the time in <code>loop</code> and 97% in <code>fast</code>, where the estimate ended 81 cm off, because perception places the person in the same drifting frame as the robot. A route to fixed points has no such luck, so there the drift shows. Add <code>--odom</code> to any test to navigate this way.</p>
+    </section>
+
+    <section id="replay"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Replay a run.</h2>
+      <p>Three runs of the whole system through the SDK, logged every 0.1 s: the head camera, the learned detector, the tracker and the follow rules, in the furnished room. Seen from above, the robot is orange and the person teal. The white ring is where perception puts the person, dashed while it is only predicting them. The pale wedge is roughly what the camera can see. Pick a run, then drag the time; Play runs at twice real time.</p>
+      <div class="g1-lab" id="replay-lab" hidden>
+        <div class="g1-lab-title"><h3 id="fo-title">Replay</h3><span>Top view, through the SDK</span></div>
+        <div class="g1-tools">
+          <fieldset class="g1-choice" id="fo-runs"><legend>Run</legend></fieldset>
+        </div>
+        <div class="g1-tools">
+          <div class="g1-range"><label for="fo-time">Time <output id="fo-time-value" for="fo-time"></output></label><input id="fo-time" type="range" min="0" max="100" step="1" value="0"></div>
+          <div class="g1-buttons"><button type="button" class="g1-btn" id="fo-play">Play</button></div>
+        </div>
+        <figure class="g1-paths"><svg id="fo-svg" viewBox="0 0 640 420" role="img" aria-label="Top view of the robot following the person"></svg>
+          <ul class="g1-key"><li class="s1">Robot</li><li class="s2">Person</li><li class="ring">Perception</li><li class="s2 patch">1–2 m from them</li><li class="view patch">Camera’s view</li><li class="furniture patch">Furniture</li></ul></figure>
+        <div class="g1-readout full">
+          <h4 id="fo-heading"></h4>
+          <dl id="fo-state"></dl>
+          <p id="fo-reading"></p>
+        </div>
+        <figure class="g1-chart inset"><figcaption>Distance from the robot to the person (the band: 1–2 m)</figcaption><div class="g1-chart-body" id="fo-chart"></div></figure>
+      </div>
+      <noscript><p>Enable JavaScript to replay the runs. In the furnished room with the head camera and the learned detector, the robot followed a person walking a 3 × 3 m loop 100% of the time, someone walking straight at it 75% of the time (it stepped aside once), and someone visiting the table and the coat stand 81% of the time.</p></noscript>
+      <p class="run-note">The robot’s pose here is the simulator’s, as navigation used it; the person’s path is the scripted truth. The camera wedge follows the pelvis’s heading, while the real camera turns with the waist.</p>
+    </section>
+
+    <section id="videos"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Videos.</h2>
+      <p>The same three runs, from a camera that follows the pair. Top right is the head camera’s view; the green disc is where perception puts the person. They load only when you press play.</p>
+      <div class="g1-videos">
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/follow-loop.webp" width="640" height="480"><source src="media/follow-loop.mp4" type="video/mp4"></video><figcaption>Loop: a 3 × 3 m lap with a stop</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/follow-approach.webp" width="640" height="480"><source src="media/follow-approach.mp4" type="video/mp4"></video><figcaption>Walking at the robot: it steps aside</figcaption></figure>
+        <figure class="g1-video"><video controls muted playsinline preload="none" poster="media/follow-visit.webp" width="640" height="480"><source src="media/follow-visit.mp4" type="video/mp4"></video><figcaption>Visit: to the table and the coat stand, and back</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="run"><p class="eyebrow chapter-label">Try it</p>
+      <h2>Run it yourself.</h2>
+      <p>All of this is in the course code. With your exported policy, <code>scripts/nav_check.sh</code> starts the simulator without a window, the perception and odometry programs you ask for, and the follower, then prints a score. Each test takes one or two minutes and runs on the CPU; the camera is rendered with EGL, which needs an NVIDIA driver or Mesa. Training the walker needs the GPU, as in lesson 4.</p>
+      <pre><code>P=runs/playground/&lt;run&gt;/policy_&lt;step&gt;.npz
+./scripts/nav_check.sh $P square                                           # walk a 2 m square
+./scripts/nav_check.sh $P follow loop                                      # told where the person is
+./scripts/nav_check.sh $P follow approach --camera                         # find them with the head camera
+./scripts/nav_check.sh $P follow loop --camera --odom                      # and navigate by leg odometry
+./scripts/nav_check.sh $P follow visit --camera --room --detector learned  # in the furnished room</code></pre>
+      <p>The last test ends with these two lines, among others:</p>
+      <pre><code>[ctl] followed 36 s: following rate 84% (1-2 m away 91%, facing 87%); distance mean 1.43 m, min 0.53, max 1.97; closer than 0.6 m for 1.0 s
+[ctl] perception: saw them 88% of the time, had a position 100%; its error mean 6 cm, 95% under 20 cm, max 32 cm</code></pre>
+      <p>The person’s paths are <code>walk</code>, <code>loop</code>, <code>fast</code>, <code>approach</code> and <code>visit</code> (<code>scripts/g1_person.py</code>). <code>--record FILE.mp4</code> saves a video like the ones above, and <code>--nav-log 0.1</code> prints navigation’s state every 0.1 s, which is what the replay shows; <code>MUJOCO_GL=egl mujoco_playground/.venv/bin/python scripts/export_guide_data.py OUT follow</code> makes the replay’s data from three such runs. Keep the machine otherwise quiet: if the simulator falls behind real time, which recording or a busy machine can cause, scores drop, and the simulator says so at the end (“Fell behind real time”). The detector’s weights come with the code. To make its training images and train it again on an 8 GB GPU, follow the commands in the zip’s README; <code>NOTES.md</code> there has every measurement behind this lesson.</p>
+      <p class="g1-warn"><strong>The furniture has no collisions.</strong> The robot and the person can walk through it: it is there to be seen, not avoided. Navigation has no obstacle avoidance.</p>
+    </section>
+
+    <section id="limits"><p class="eyebrow chapter-label">Go further</p>
+      <h2>What it can’t do yet.</h2>
+      <ul>
+        <li><strong>Stepping aside turns the camera away.</strong> This walker can’t step sideways, so to give way it turns about 90° and walks, and loses sight of the person for 4–7 s. Following someone who walks at it stays at 64–76%. Even told exactly where the person is, with no camera, it managed 58–71%, since it faces away while it steps aside. A policy that steps sideways would keep facing them.</li>
+        <li><strong>Giving way needs warning.</strong> In <code>visit</code> the person sets off about 1 m from the robot on a path right past it. It gives way, but turning on the spot takes a second or two, and they pass about half a metre from it (0.48 m in the replay, 0.51–0.53 m in earlier runs), closer than the 0.6 m where bodies would touch.</li>
+        <li><strong>The person is scripted.</strong> They walk in straight lines at 0.4–0.6 m/s and never react to the robot. The 10 s prediction leans on that; a real person who turns while out of view will be somewhere else.</li>
+        <li><strong>Everything is simulated.</strong> The detector has seen only capsule legs and boxy furniture, and the odometry had exact joint angles and a model that matches the robot exactly. Real recordings would be needed to test both, and real joint noise will make the odometry drift more.</li>
+        <li><strong>One person, picked once.</strong> At the start the tracker takes the nearest candidate and stays with them. If that is a chair, nothing corrects it.</li>
+        <li><strong>Nothing learned to follow.</strong> Training one policy that sees the depth image and walks after the person, rewarded by the following rate, is an open next step. The scripted person and the furnished room would be its training ground.</li>
+      </ul>
+    </section>
+
+    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+      <h2>Check your understanding.</h2>
+      <ol class="teaching-steps">
+        <li><strong>Size against shape.</strong> Run <code>follow visit --camera --room --detector geometric</code> with <code>--record</code>. Watch where the green disc goes after the person stops by the coat stand. Why does size alone fail here, when it followed <code>loop</code> perfectly in the same room?</li>
+        <li><strong>Tilt the camera up.</strong> Run <code>follow approach --camera</code> twice, once with <code>--camera-pitch 15</code> (15° down instead of 47.6°). When does the robot notice the person walking at it, and how close do they pass?</li>
+        <li><strong>Let the heading drift.</strong> Run <code>square --odom --imu-drift 10</code> and <code>follow loop --camera --odom --imu-drift 10</code>. Why do the square’s corners suffer while following hardly does?</li>
+        <li><strong>Give way earlier.</strong> In <code>scripts/g1_nav.py</code>, raise <code>Follow.CLEARANCE</code> from 1.0 to 1.5 m and rerun <code>follow approach --camera</code>. What happens to the closest pass and to the following rate, and why do they pull against each other?</li>
+      </ol>
+      <h3>Takeaways</h3>
+      <ul class="takeaways">
+        <li>A walking policy is a building block. A navigation layer turns goals into the commands it was trained on, after measuring what it really does with them.</li>
+        <li>Learn what is hard to write by hand, like telling legs from chair legs, and write by hand what you need to read and tune.</li>
+        <li>Test the whole loop through the SDK. Most of the fixes on this page came from failures that showed up only there.</li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Guide reading order">
+  <a href="./testing.html" rel="prev"><span>Previous</span>Test and go further</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../index.html">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>
