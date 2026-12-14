@@ -114,7 +114,7 @@
     <div class="signal-caption"><span class="eyebrow">Lesson 6 in numbers</span><span>Furnished room</span></div>
     <div class="signal-row"><strong>2 of 5</strong><div><b>Parts are learned</b><span>The walking policy and the leg detector.</span></div></div>
     <div class="signal-row"><strong>94%</strong><div><b>People found beside furniture</b><span>Held-out images: 79% by size alone.</span></div></div>
-    <div class="signal-row"><strong>64–76%</strong><div><b>Following rate when they walk at it</b><span>It faces away while it steps aside.</span></div></div>
+    <div class="signal-row"><strong>87–96%</strong><div><b>Following rate when they walk at it</b><span>It steps aside facing them. Turning away: 64–76%.</span></div></div>
   </div>
 </div></header>
 <div class="wrap technical-layout">
@@ -170,7 +170,7 @@
         <div class="g1-chart-body" id="speed-chart"></div>
         <ul class="g1-key"><li class="s1">The walker, measured</li><li class="s4 dash">Measured = asked</li></ul>
         <p class="g1-chart-note">Asked for 0.1 or 0.2 m/s it stands. From 0.3 to 0.6 m/s it walks at 0.2–0.3 m/s, and only near 1 m/s does it keep up.</p></figure>
-      <p>So the follower never sends the speed it wants. It decides the speed, then looks up the command that produces it in this table (<code>SpeedMap</code>). It walks forward, backs up a little and turns, but never steps sideways, which this walker does poorly. Turning is uneven too: standing, it turns at 0.02 rad/s for 0.2 asked and 0.72 for 0.8 asked. Another policy needs its own table, measured the same way.</p>
+      <p>So the follower never sends the speed it wants. It decides the speed, then looks up the command that produces it in this table (<code>SpeedMap</code>). It walks forward, backs up a little and turns, and steps sideways only to get out of someone’s way, which this walker does slowly and unevenly: asked for 0.5 m/s sideways with its heading held, it steps 0.28 m/s to the left but 0.18 m/s to the right, drifting backwards at about 0.16 m/s. Turning is uneven too: standing, it turns at 0.02 rad/s for 0.2 asked and 0.72 for 0.8 asked. Another policy needs its own table, measured the same way.</p>
     </section>
 
     <section id="rules"><p class="eyebrow chapter-label">Build</p>
@@ -180,11 +180,12 @@
         <li><strong>Walk after them.</strong> It sets off once they are further than 2 m, or further than 1.65 m and walking away, and stops within 1.5 m unless they are still walking away. It wants their speed away from it plus 0.8 m/s for every metre beyond 1.5 m, and at most 0.45 m/s towards someone who isn’t walking away. If they walk towards it, it waits.</li>
         <li><strong>Inside the band, only turn.</strong> It turns in place when the person is more than 55° off its heading, until they are within 20°, and otherwise steers while it walks.</li>
         <li><strong>Too close, step back.</strong> Nearer than 1 m, it backs away.</li>
-        <li><strong>Give way.</strong> If their path would pass within 1 m of the robot in the next 10 s, it walks to a point 1.3 m to the side of their path, faces them, and follows again once they are half a metre past. To count, they must be walking at 0.25 m/s or more and coming at least 0.3 m closer, predicted for 0.3 s in a row, because a person turning on the spot looks like a step towards the camera.</li>
-        <li><strong>Turn back the way that meets them.</strong> After giving way, the person is often almost straight behind the robot. Turning the nearer way round to where they are now was a coin flip that half the time turned it the long way while they walked off the other way. It now turns towards where they will be in 3 s, about the time a half turn takes.</li>
+        <li><strong>Give way, facing them.</strong> If their path would pass within 1 m of the robot in the next 10 s, it steps sideways to a point 1.3 m to the side of their path, turning only to keep facing them, and follows again once they are half a metre past. It asks for forward and sideways speed in its own frame, 1 m/s for every metre from that point and at most 0.5 m/s each. To count, they must be walking at 0.25 m/s or more and coming at least 0.3 m closer, predicted for 0.3 s in a row, because a person turning on the spot looks like a step towards the camera.</li>
+        <li><strong>Turn the way that meets them.</strong> As they pass, the person ends up almost straight behind the robot. Turning the nearer way round to where they are now was a coin flip that half the time turned it the long way while they walked off the other way. It now turns towards where they will be in 3 s, about the time a half turn takes.</li>
         <li><strong>Lost them?</strong> The tracker predicts where they walk for up to 10 s. After that, the robot goes to where they were last seen, then turns on the spot to look.</li>
       </ol>
       <p>Two simpler rules failed in the SDK runs. Walking at full speed up to someone who stands still left the robot moving fast when they set off towards it, and it passed them at 0.56 m. And turning back whichever way round was nearer sometimes turned it the long way, about 200°, while the person walked off the other way: it saw them again after 8 s instead of about 4.5.</p>
+      <p>Giving way itself began as turning towards that point and walking there, since this walker turns better than it sidesteps. That turned the camera away for 4–7 s, and following someone who walked at it scored 64–76% over eight runs. Stepping sideways while facing them scored 87–96% over five, slow as its sidestep is. <code>--give-way turn</code> brings the old rule back.</p>
     </section>
 
     <section id="camera"><p class="eyebrow chapter-label">See</p>
@@ -253,7 +254,7 @@
         </div>
         <figure class="g1-chart inset"><figcaption>Distance from the robot to the person (the band: 1–2 m)</figcaption><div class="g1-chart-body" id="fo-chart"></div></figure>
       </div>
-      <noscript><p>Enable JavaScript to replay the runs. In the furnished room with the head camera and the learned detector, the robot followed a person walking a 3 × 3 m loop 100% of the time, someone walking straight at it 75% of the time (it stepped aside once), and someone visiting the table and the coat stand 81% of the time.</p></noscript>
+      <noscript><p>Enable JavaScript to replay the runs. In the furnished room with the head camera and the learned detector, the robot followed a person walking a 3 × 3 m loop 100% of the time, someone walking straight at it 87% of the time (it stepped aside, facing them), and someone visiting the table and the coat stand 89% of the time.</p></noscript>
       <p class="run-note">The robot’s pose here is the simulator’s, as navigation used it; the person’s path is the scripted truth. The camera wedge follows the pelvis’s heading, while the real camera turns with the waist.</p>
     </section>
 
@@ -274,11 +275,12 @@
 ./scripts/nav_check.sh $P square                                           # walk a 2 m square
 ./scripts/nav_check.sh $P follow loop                                      # told where the person is
 ./scripts/nav_check.sh $P follow approach --camera                         # find them with the head camera
+./scripts/nav_check.sh $P follow approach --camera --give-way turn         # give way by turning instead
 ./scripts/nav_check.sh $P follow loop --camera --odom                      # and navigate by leg odometry
 ./scripts/nav_check.sh $P follow visit --camera --room --detector learned  # in the furnished room</code></pre>
       <p>The last test ends with these two lines, among others:</p>
-      <pre><code>[ctl] followed 36 s: following rate 84% (1-2 m away 91%, facing 87%); distance mean 1.43 m, min 0.53, max 1.97; closer than 0.6 m for 1.0 s
-[ctl] perception: saw them 88% of the time, had a position 100%; its error mean 6 cm, 95% under 20 cm, max 32 cm</code></pre>
+      <pre><code>[ctl] followed 36 s: following rate 88% (1-2 m away 90%, facing 95%); distance mean 1.39 m, min 0.73, max 1.89; closer than 0.6 m for 0.0 s
+[ctl] perception: saw them 96% of the time, had a position 100%; its error mean 4 cm, 95% under 11 cm, max 15 cm</code></pre>
       <p>The person’s paths are <code>walk</code>, <code>loop</code>, <code>fast</code>, <code>approach</code> and <code>visit</code> (<code>scripts/g1_person.py</code>). <code>--record FILE.mp4</code> saves a video like the ones above, and <code>--nav-log 0.1</code> prints navigation’s state every 0.1 s, which is what the replay shows; <code>MUJOCO_GL=egl mujoco_playground/.venv/bin/python scripts/export_guide_data.py OUT follow</code> makes the replay’s data from three such runs. Keep the machine otherwise quiet: if the simulator falls behind real time, which recording or a busy machine can cause, scores drop, and the simulator says so at the end (“Fell behind real time”). The detector’s weights come with the code. To make its training images and train it again on an 8 GB GPU, follow the commands in the zip’s README; <code>NOTES.md</code> there has every measurement behind this lesson.</p>
       <p class="g1-warn"><strong>The furniture has no collisions.</strong> The robot and the person can walk through it: it is there to be seen, not avoided. Navigation has no obstacle avoidance.</p>
     </section>
@@ -286,8 +288,8 @@
     <section id="limits"><p class="eyebrow chapter-label">Go further</p>
       <h2>What it can’t do yet.</h2>
       <ul>
-        <li><strong>Stepping aside turns the camera away.</strong> This walker can’t step sideways, so to give way it turns about 90° and walks, and loses sight of the person for 4–7 s. Following someone who walks at it stays at 64–76%. Even told exactly where the person is, with no camera, it managed 58–71%, since it faces away while it steps aside. A policy that steps sideways would keep facing them.</li>
-        <li><strong>Giving way needs warning.</strong> In <code>visit</code> the person sets off about 1 m from the robot on a path right past it. It gives way, but turning on the spot takes a second or two, and they pass about half a metre from it (0.48 m in the replay, 0.51–0.53 m in earlier runs), closer than the 0.6 m where bodies would touch.</li>
+        <li><strong>Giving way needs warning.</strong> In <code>visit</code> the person sets off about 1 m from the robot on a path right past it. Stepping aside and backing up at once, it kept 0.71–0.87 m from them over six runs, not much more than the 0.6 m where bodies would touch; turning away instead, 0.48–0.58 m. This walker sidesteps at 0.28 m/s at most. A walker trained with more pure sidesteps among its commands (run 6 in <code>NOTES.md</code>, section 10) stepped evenly both ways but backed up at a third of the speed, and let the person within 0.14–0.53 m.</li>
+        <li><strong>The side to step to is a near thing.</strong> It steps aside on the side of the person’s path it stands on, judged from their estimated velocity. In <code>approach</code> it stood 0.26 m from their path, where a velocity a few centimetres per second off sideways is enough to change sides, and it stepped across their path about 1.45 m in front of them.</li>
         <li><strong>The person is scripted.</strong> They walk in straight lines at 0.4–0.6 m/s and never react to the robot. The 10 s prediction leans on that; a real person who turns while out of view will be somewhere else.</li>
         <li><strong>Everything is simulated.</strong> The detector has seen only capsule legs and boxy furniture, and the odometry had exact joint angles and a model that matches the robot exactly. Real recordings would be needed to test both, and real joint noise will make the odometry drift more.</li>
         <li><strong>One person, picked once.</strong> At the start the tracker takes the nearest candidate and stays with them. If that is a chair, nothing corrects it.</li>
@@ -301,6 +303,7 @@
         <li><strong>Size against shape.</strong> Run <code>follow visit --camera --room --detector geometric</code> with <code>--record</code>. Watch where the green disc goes after the person stops by the coat stand. Why does size alone fail here, when it followed <code>loop</code> perfectly in the same room?</li>
         <li><strong>Tilt the camera up.</strong> Run <code>follow approach --camera</code> twice, once with <code>--camera-pitch 15</code> (15° down instead of 47.6°). When does the robot notice the person walking at it, and how close do they pass?</li>
         <li><strong>Let the heading drift.</strong> Run <code>square --odom --imu-drift 10</code> and <code>follow loop --camera --odom --imu-drift 10</code>. Why do the square’s corners suffer while following hardly does?</li>
+        <li><strong>Turn or step aside.</strong> Run <code>follow approach --camera</code> twice, once with <code>--give-way turn</code>. When does the camera lose the person in each run, and why does the following rate differ so much when the closest pass hardly does?</li>
         <li><strong>Give way earlier.</strong> In <code>scripts/g1_nav.py</code>, raise <code>Follow.CLEARANCE</code> from 1.0 to 1.5 m and rerun <code>follow approach --camera</code>. What happens to the closest pass and to the following rate, and why do they pull against each other?</li>
       </ol>
       <h3>Takeaways</h3>

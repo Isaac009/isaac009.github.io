@@ -20,9 +20,9 @@
 
   // ------------------------------------------------------------------ replay
   const NOTES = {
-    loop: "The person walks a 3 × 3 m lap at 0.4 m/s, turning left four times and stopping 3 s at the far corner. The robot keeps 1.0–1.9 m from them once they set off, faces them throughout, and never loses sight of them: perception is 6 cm off on average.",
-    approach: "The person waits 4 m away, then walks straight at the robot at 0.4 m/s. At 4.9 s, with them about 1.9 m away and coming, it gives way: it turns left and walks to a spot 1.2 m beside their path, crossing their line about 1.2 m in front of them, since it stood only 0.2 m off it. The camera loses them from 5.8 to 10.2 s, and the dashed ring is the tracker’s prediction. They pass 0.97 m away. It keeps turning left, the way round that meets them, sees them again at 10.3 s and follows again at 11.5 s. It faced them only 78% of the time.",
-    visit: "The person walks past the coat stand to the table and waits there while the robot stands about 1 m away. Their next leg, to the coat stand, passes right by the robot. It gives way at 20.1 s with them 0.84 m away, but turning on the spot takes time and they pass 0.48 m from it, closer than the 0.6 m where bodies would touch. Unseen from 20.7 to 25.1 s, the prediction drifts up to 46 cm. While they are in view, perception is never more than 14 cm off: the detector never takes the furniture for them.",
+    loop: "The person walks a 3 × 3 m lap at 0.4 m/s, turning left four times and stopping 3 s at the far corner. The robot keeps 1.05–1.94 m from them once they set off, faces them throughout, and never loses sight of them: perception is 5 cm off on average.",
+    approach: "The person waits 4 m away, then walks straight at the robot at 0.4 m/s. The robot walks towards them at first. At 4.9 s, with them 2.0 m away and coming, it gives way: it steps about 1.4 m to the side, hardly moving forward or back, and turns to keep facing them as they pass, never more than 31° off. It stood only 0.26 m from their path and stepped across it, about 1.45 m in front of them (see “What it can’t do yet”). The camera never loses them once they set off. They pass 0.95 m away at 9.4 s, the only time it is under 1 m from them, and it follows again at 11.7 s.",
+    visit: "The person walks past the coat stand to the table and waits there while the robot stands about 1 m away. Their next leg, to the coat stand, passes right by the robot. It gives way at 20.0 s with them 0.81 m away: it steps 0.85 m to the side and 0.3 m back while turning towards them, and they pass 0.73 m from it 0.9 s later. As they go by its side, perception predicts them for 1.3 s (21.1–22.4 s). While they are in view, perception is never more than 16 cm off: the detector never takes the furniture for them.",
   };
   const FOV = 89 / 2 * Math.PI / 180;   // the head camera's horizontal field of view, half
   const VIEW = 3.5;                      // how far ahead it sees the floor (m)
@@ -148,6 +148,7 @@
         ["Perception", perception],
         ["Follower", givingWay(t) ? "giving way" : "following"],
         ["Forward command", `${fmt(r[C.forward_cmd], 2)} m/s`],
+        ...(C.side_cmd != null ? [["Sideways command", `${fmt(r[C.side_cmd], 2)} m/s`]] : []),
         ["Turn command", `${fmt(r[C.turn_cmd], 2)} rad/s`],
       ];
       const dl = document.getElementById("fo-state");
