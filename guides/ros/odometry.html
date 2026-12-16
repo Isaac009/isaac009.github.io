@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Turn velocity into wheel motion and a frame transform, then examine timing assumptions.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Odometry and time · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Turn velocity into wheel motion and a frame transform, then examine timing assumptions.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/odometry.html">
+  <title>Odometry and time · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="#top" aria-current="page">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 10 · Advanced</p>
+      <h1>Odometry and time</h1>
+      <p class="hero-lead">Turn velocity into wheel motion and a frame transform, then examine timing assumptions.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Calculate differential-drive wheel speeds and identify what the fake base does when callback timing or ROS time changes.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="odometry" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A commanded velocity becomes a pose</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>fake_base.py subscribes to /cmd_vel, remembers the latest Twist, and updates a planar x, y, theta pose at a nominal 30 Hz. It uses the previous heading to integrate x and y, then adds angular velocity times PERIOD to theta.</p>
+        <p>The wheel radius is 0.08 m and the wheel separation is 0.34 m. Those constants match both the wheel geometry and the Gazebo DiffDrive plugin in my_robot.urdf. A positive angular.z makes the right wheel move faster than the left.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Kinematics used by fake_base.py; wheel rates are radians/second</span><button type="button" class="copy" data-copy hidden aria-label="Copy Kinematics used by fake_base.py; wheel rates are radians/second">Copy</button></div>
+        <pre tabindex="0"><code>left_rate  = (v - w * 0.34 / 2) / 0.08
+right_rate = (v + w * 0.34 / 2) / 0.08
+x += v * cos(theta) * PERIOD
+y += v * sin(theta) * PERIOD
+theta += w * PERIOD</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>TF and odometry messages are different outputs</h3>
+        <p>The fake base publishes wheel angles on /joint_states and an odom → base_link transform through TransformBroadcaster. robot_state_publisher adds the wheel and fixed-link transforms from the URDF. The fake base does not publish a nav_msgs/Odometry message on /odom.</p>
+        <p>The Gazebo setup in the next lesson does provide /odom through its DiffDrive plugin and bridge. Diagnose an absent /odom topic according to which backend is running; its absence is expected in display.launch.py.</p>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>The code assumes a fixed integration interval</h3>
+        <p>PERIOD = 1 / 30 is used both to request a timer and to integrate motion. The node reads its clock for message stamps and the command timeout, but does not calculate motion from measured elapsed time. Delayed callbacks therefore produce less simulated travel than an elapsed-time integrator would for the same constant command.</p>
+        <p>A more complete implementation would define how to handle elapsed time, long pauses and backward clock jumps. Merely replacing PERIOD with now minus previous is not enough if the clock resets. The browser experiment compares one constant-speed integration step; it does not model wheel slip or physical odometry error.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Choose the clock used by each operation</h3>
+        <p>The fake base clears its command when its node-clock age exceeds one second. In display.launch.py, use_sim_time is not enabled, so this normally follows system time. The Gazebo launch instead sets use_sim_time on robot_state_publisher and RViz and bridges /clock.</p>
+        <p>A node configured for simulated time follows received /clock values. A paused simulation does not accumulate ROS time like a wall clock. Test pause and reset behavior explicitly when adding a simulated-time controller. Run the fake base and the Gazebo base in separate sessions so they do not both publish odom → base_link and /joint_states.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="odometry" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Compare wheels and integration time</h2>
+      <p>Use the exact wheel geometry from fake_base.py. Compare its fixed 1/30-second distance increment with a hypothetical measured callback interval.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Make both wheels roll forward</strong> With zero turn rate, set both wheel rates to exactly 5 rad/s.</li>
+          <li><strong>Intermediate · Create a left arc</strong> Keep both wheels moving forward while making the right wheel at least 3 rad/s faster.</li>
+          <li><strong>Advanced · Expose a delayed update</strong> Model a callback at least 60 ms apart, a forward speed of 0.6 m/s, and a left turn. Produce at least 16 mm of one-step distance discrepancy.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>left = (v − 0.17ω) / 0.08; right = (v + 0.17ω) / 0.08; interval error = |v × (Δt − 1/30)|</p><p>An ideal no-slip differential drive and one constant-speed integration step. The interval slider is a timing scenario, not a live ROS timer. Error is the absolute difference in path-length increments, not a measured localization error.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Terminal 1 · show the kinematic robot</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · show the kinematic robot</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · show the kinematic robot">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 launch my_robot display.launch.py</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> RViz opens with robot_state_publisher and fake_base. The robot has an odom → base_link transform.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · inspect its outputs</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · inspect its outputs</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · inspect its outputs">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic list -t
+ros2 topic echo /joint_states --once
+ros2 run tf2_ros tf2_echo odom base_link</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> /joint_states contains left_wheel_joint and right_wheel_joint. tf2_echo prints the body pose; stop it with Ctrl-C. No /odom message publisher is created by fake_base.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · drive a gentle arc</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · drive a gentle arc</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · drive a gentle arc">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.2}, angular: {z: 0.4}}&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The fake robot turns left while moving forward. After stopping the publisher with Ctrl-C, the one-second command-age check eventually clears its velocity.</p>
+      </section>
+      <section class="command">
+        <h3>Send a deliberate stop</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Send a deliberate stop</span><button type="button" class="copy" data-copy hidden aria-label="Copy Send a deliberate stop">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.0}, angular: {z: 0.0}}&quot;
+ros2 param get /fake_base use_sim_time</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The next update uses a zero command. The default display launch reports use_sim_time as false.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/my_robot/my_robot/fake_base.py">ros2_ws/src/my_robot/my_robot/fake_base.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/launch/display.launch.py">ros2_ws/src/my_robot/launch/display.launch.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/urdf/my_robot.urdf">ros2_ws/src/my_robot/urdf/my_robot.urdf</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://design.ros2.org/articles/clock_and_time.html">ROS 2 design · Clock and Time</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html">ROS 2 Jazzy · Introducing tf2</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./actions.html"><span>Previous lesson</span>Actions and concurrent callbacks</a>
+  <a rel="next" href="./simulation.html"><span>Next lesson</span>Gazebo, bridges and simulated time</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

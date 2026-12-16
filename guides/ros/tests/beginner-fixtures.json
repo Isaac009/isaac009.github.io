@@ -1,0 +1,22 @@
+{
+  "environment": [
+    {"listener": 42, "talker": 42, "shouter": 7},
+    {"listener": 42, "talker": 42, "shouter": 42},
+    {"listener": 84, "talker": 84, "shouter": 42}
+  ],
+  "topics": [
+    {"rate": 10, "callback": 50, "duration": 5},
+    {"rate": 40, "callback": 20, "duration": 5},
+    {"rate": 30, "callback": 40, "duration": 2}
+  ],
+  "parameters": [
+    {"requested": 4, "seconds": 2, "previous": 2},
+    {"requested": 10, "seconds": 3, "previous": 2},
+    {"requested": 0, "seconds": 2, "previous": 5}
+  ],
+  "services": [
+    {"resetAt": 3.5, "rate": 2, "end": 6},
+    {"resetAt": 3, "rate": 4, "end": 6},
+    {"resetAt": 5, "rate": 4, "end": 5}
+  ]
+}

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Change the talker’s timer with a parameter and start the four-node greeting pipeline from one launch file.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Configure and launch a graph · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Change the talker’s timer with a parameter and start the four-node greeting pipeline from one launch file.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/parameters.html">
+  <title>Configure and launch a graph · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="#top" aria-current="page">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 03 · Beginner</p>
+      <h1>Configure and launch a graph</h1>
+      <p class="hero-lead">Change the talker’s timer with a parameter and start the four-node greeting pipeline from one launch file.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Distinguish launch arguments from node parameters, measure a live rate change, and recognize a validation problem in the current code.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="parameters" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A parameter belongs to a node</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The talker declares rate_hz with a floating-point default of 2.0 and creates a timer with period 1.0 / rate. Setting rate_hz to 5.0 requests a 0.2-second period. Use a floating-point value such as 5.0 so the parameter type matches its declaration.</p>
+        <p>The listener does not have a rate_hz parameter: it reacts to arriving messages. Shouter declares a different parameter, suffix, which it reads in its subscription callback. Parameters configure a node; they are not a global dictionary shared by all nodes.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Run while the talker is active</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run while the talker is active">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 param list /talker
+ros2 param get /talker rate_hz
+ros2 param set /talker rate_hz 5.0</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>The update has to reach the behavior</h3>
+        <p>Talker.on_params cancels and recreates its timer when a new rate_hz value is positive. The stored parameter value and the timer’s effective rate agree in this normal path. A timer schedules callbacks; it does not promise an exact wall-clock rate under all CPU loads.</p>
+        <p>The current implementation has an instructive validation gap: it returns successful=True even for a nonpositive update, while leaving the existing timer untouched. The CLI can therefore report a successful change that did not change the timer. Do not use zero as a stop command. At startup, zero would also make 1.0 / rate fail. The browser lab reproduces the live-update branch so you can investigate without changing the running node.</p>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>One launch argument feeds one node parameter</h3>
+        <p>talk_listen.launch.py declares a launch argument named rate_hz and passes its resolved value to the talker’s parameter dictionary. The launch file starts four nodes: talker, listener, shouter, and another listener named shout_listener whose chatter subscription is remapped to shout.</p>
+        <p>Stop manually started versions with Ctrl+C before launching the complete graph. Otherwise duplicate node names or additional publishers can make inspection confusing. The launch argument sets the starting value; a later ros2 param set is a separate live operation.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1: launch all four nodes</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1: launch all four nodes">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 launch hello_ros talk_listen.launch.py rate_hz:=5.0</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Verify the effect</h3>
+        <p>In a second prepared terminal, inspect the graph and request a positive floating-point rate. In a third, watch ros2 topic hz /chatter for several seconds. The measured arrival rate should move toward the requested rate, though transient scheduling and the observation window affect the estimate.</p>
+        <p>The launch file is installed through setup.py’s data_files glob. After adding or changing installed launch assets, rebuild hello_ros and source the workspace overlay.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Measure a live update</span><button type="button" class="copy" data-copy hidden aria-label="Copy Measure a live update">Copy</button></div>
+        <pre tabindex="0"><code># Terminal 2
+source ~/ros-course/ros_env.sh
+ros2 node list
+ros2 param set /talker rate_hz 10.0
+
+# Terminal 3
+source ~/ros-course/ros_env.sh
+ros2 topic hz /chatter</code></pre>
+      </div>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="parameters" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Does the requested rate take effect?</h2>
+      <p>Follow the actual on_params branch: positive values rebuild the timer; nonpositive live updates leave the old timer running.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Convert hertz to a period</strong> Set a positive rate that gives one callback every 250 ms.</li>
+          <li><strong>Intermediate · Plan an observation window</strong> Use a 100 ms timer period and choose a window containing exactly 30 ideal timer ticks.</li>
+          <li><strong>Advanced · Expose the validation gap</strong> Request exactly 0 Hz while the previous timer was at least 5 Hz. Choose a window that still produces at least 10 ideal ticks, and observe the mismatch.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>effective rate = requested rate if requested &gt; 0, otherwise previous rate; period = 1000 / effective rate; ticks = floor(effective rate × observation seconds)</p><p>Models a live parameter update in this workspace’s current talker.py, not startup. Assumes a floating-point parameter and ideal periodic callbacks with no scheduling delay. A production callback should reject invalid values explicitly.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Launch the pipeline — terminal 1</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Launch the pipeline — terminal 1</span><button type="button" class="copy" data-copy hidden aria-label="Copy Launch the pipeline — terminal 1">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 launch hello_ros talk_listen.launch.py rate_hz:=5.0</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Four nodes start; the talker publishes greetings and the remapped listener hears uppercase output.</p>
+      </section>
+      <section class="command">
+        <h3>Inspect and update — terminal 2</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Inspect and update — terminal 2</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect and update — terminal 2">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 param get /talker rate_hz
+ros2 param set /talker rate_hz 10.0</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The initial value is 5.0. The positive update reports success and rebuilds the timer.</p>
+      </section>
+      <section class="command">
+        <h3>Measure — terminal 3</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Measure — terminal 3</span><button type="button" class="copy" data-copy hidden aria-label="Copy Measure — terminal 3">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic hz /chatter</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> After enough messages, an observed arrival rate near 10 Hz. Ctrl+C stops only this monitor.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/talker.py">ros2_ws/src/hello_ros/hello_ros/talker.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/shouter.py">ros2_ws/src/hello_ros/hello_ros/shouter.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/launch/talk_listen.launch.py">ros2_ws/src/hello_ros/launch/talk_listen.launch.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/setup.py">ros2_ws/src/hello_ros/setup.py</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Parameters/Understanding-ROS2-Parameters.html">Jazzy: understanding parameters</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Launching-Multiple-Nodes/Launching-Multiple-Nodes.html">Jazzy: using launch</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./topics.html"><span>Previous lesson</span>Connect nodes with topics</a>
+  <a rel="next" href="./services.html"><span>Next lesson</span>Request a service and read its response</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

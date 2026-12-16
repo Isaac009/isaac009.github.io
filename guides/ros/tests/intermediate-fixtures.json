@@ -1,0 +1,22 @@
+{
+  "motion": [
+    {"heading": 20, "distance": 3, "gain": 4},
+    {"heading": 15, "distance": 0.5, "gain": 4},
+    {"heading": 15, "distance": 1, "gain": 15}
+  ],
+  "bags": [
+    {"rate": 2, "stall": 0.5, "depth": 10},
+    {"rate": 2, "stall": 0.1, "depth": 10},
+    {"rate": 3, "stall": 0.5, "depth": 94}
+  ],
+  "transforms": [
+    {"heading": 90, "worldDx": 2, "offset": 0},
+    {"heading": 90, "worldDx": 0, "offset": 0},
+    {"heading": 0, "worldDx": 1, "offset": -1}
+  ],
+  "description": [
+    {"speed": 0.4, "yaw": 0, "radius": 0.08},
+    {"speed": 0.2, "yaw": 1, "radius": 0.08},
+    {"speed": 0.3, "yaw": 0.5, "radius": 0.04}
+  ]
+}

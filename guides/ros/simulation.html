@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Trace a ROS command into Gazebo and bring odometry, joints, TF and the clock back.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Gazebo, bridges and simulated time · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Trace a ROS command into Gazebo and bring odometry, joints, TF and the clock back.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/simulation.html">
+  <title>Gazebo, bridges and simulated time · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="#top" aria-current="page">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 11 · Advanced</p>
+      <h1>Gazebo, bridges and simulated time</h1>
+      <p class="hero-lead">Trace a ROS command into Gazebo and bring odometry, joints, TF and the clock back.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Inspect the launch and bridge directions, identify the owner of each output, and reason about simulation-time versus wall-time publication rates.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="simulation" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>Read the launch as a system diagram</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>sim.launch.py reads the installed URDF, includes ros_gz_sim’s gz_sim.launch.py, and starts playground.sdf with -r. robot_state_publisher publishes the description, the create executable spawns my_robot at z = 0.05 m, and RViz loads the workspace configuration.</p>
+        <p>The URDF contains a Gazebo DiffDrive plugin with wheel radius 0.08 m, wheel separation 0.34 m, and odometry publication frequency 30 Hz. A separate JointStatePublisher plugin exports wheel states. The world supplies physics, user commands and scene broadcasting, plus a fixed wall and a movable crate.</p>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Every bridge has a type and a direction</h3>
+        <p>The parameter_bridge arguments join a ROS topic, a ROS message type, a direction marker and a Gazebo message type. Here ] sends ROS → Gazebo and [ sends Gazebo → ROS. /cmd_vel goes into the simulator; /odom, /tf, /joint_states and /clock return to ROS.</p>
+        <p>A topic name on one side is not evidence that messages cross the bridge. Inspect ROS types and endpoint counts, inspect the Gazebo topic list, then observe a sample on the receiving side. A spelling, message-type or direction mismatch breaks that path.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Bridge arguments in my_robot/launch/sim.launch.py</span><button type="button" class="copy" data-copy hidden aria-label="Copy Bridge arguments in my_robot/launch/sim.launch.py">Copy</button></div>
+        <pre tabindex="0"><code>/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist
+/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry
+/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V
+/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model
+/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Keep transform ownership and time consistent</h3>
+        <p>Gazebo’s DiffDrive plugin owns odom → base_link in this launch. robot_state_publisher owns transforms within the robot model. Do not also run display.launch.py with its default fake base: both backends would publish the same body transform and wheel-state topic.</p>
+        <p>robot_state_publisher and RViz receive use_sim_time = true, and the bridge carries Gazebo’s /clock. New controller nodes must be configured deliberately too; a launch file’s parameter dictionary does not globally change every ROS node.</p>
+        <p>The nominal 30 Hz odometry rate is measured per simulated second. If simulation advances at half real time, approximately 15 samples arrive per wall-clock second before transport losses. A paused clock and missing messages are different faults.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Observe what the model actually includes</h3>
+        <p>The laser link is visual, collision and inertial geometry with a fixed joint. This URDF does not contain a lidar sensor plugin, so there is no reason to expect /scan. Add and configure a real simulated sensor before writing an obstacle-avoidance node around that topic.</p>
+        <p>A physics robot can collide, accelerate and slip; the fake base only integrates commands. The Gazebo DiffDrive configuration caps linear acceleration at ±1.0 m/s². Test stopping explicitly: the one-second timeout in fake_base.py is not part of the Gazebo plugin configuration shown here.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="simulation" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Budget telemetry across two clocks</h2>
+      <p>Choose an odometry publication rate per simulated second, an achieved real-time factor, and an assumed payload size. Observe the resulting wall-time sample rate and payload bandwidth.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Sample more often</strong> Reduce the simulated interval between odometry samples to at most 25 ms.</li>
+          <li><strong>Intermediate · Account for slower simulation</strong> Keep the source’s 30 Hz odometry setting and model a simulation at half real time. Obtain 15 samples per wall-clock second.</li>
+          <li><strong>Advanced · Fit a faster run into a bandwidth budget</strong> Keep simulated intervals at most 34 ms and deliver at least 45 wall-time samples/s, while using no more than 150 KiB/s. Retain a payload of at least 3 KiB.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>wall samples/s = simulation Hz × real-time factor; simulated period = 1000 / simulation Hz; payload KiB/s = wall samples/s × payload KiB</p><p>A loss-free rate calculation. Payload size is an assumption and excludes DDS/transport overhead. Real-time factor is a scenario, not a guarantee or live simulator control. The workspace’s configured odometry rate is 30 Hz; sliders do not edit its URDF.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Build and start the physics backend</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Build and start the physics backend</span><button type="button" class="copy" data-copy hidden aria-label="Copy Build and start the physics backend">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course/ros2_ws
+colcon build --symlink-install --packages-select my_robot
+source install/setup.bash
+ros2 launch my_robot sim.launch.py</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> With the declared ros_gz dependencies installed and a graphical session available, Gazebo starts the playground world, spawns my_robot and opens RViz. Stop any fake-base launch first.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · inspect both transports</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · inspect both transports</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · inspect both transports">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic list -t
+gz topic -l
+ros2 topic info /cmd_vel --verbose
+ros2 topic echo /odom --once</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The command bridge is a ROS subscriber. /odom yields a nav_msgs/msg/Odometry message from the Gazebo backend.</p>
+      </section>
+      <section class="command">
+        <h3>Compare the clock and odometry stream</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Compare the clock and odometry stream</span><button type="button" class="copy" data-copy hidden aria-label="Copy Compare the clock and odometry stream">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic echo /clock --once
+ros2 param get /robot_state_publisher use_sim_time
+ros2 topic hz /odom --wall-time</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The clock contains simulation time and robot_state_publisher reports true. The observed wall-time rate can differ from 30 Hz when the simulator runs slower or faster than real time; stop hz with Ctrl-C.</p>
+      </section>
+      <section class="command">
+        <h3>Send a gentle command, then stop explicitly</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Send a gentle command, then stop explicitly</span><button type="button" class="copy" data-copy hidden aria-label="Copy Send a gentle command, then stop explicitly">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.15}, angular: {z: 0.3}}&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The robot follows a left arc. After Ctrl-C, run the zero command below rather than assuming the fake-base timeout exists here.</p>
+      </section>
+      <section class="command">
+        <h3>Zero the physics command</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Zero the physics command</span><button type="button" class="copy" data-copy hidden aria-label="Copy Zero the physics command">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.0}, angular: {z: 0.0}}&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The DiffDrive plugin receives zero target velocities; physical stopping is subject to its acceleration and contact dynamics.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/my_robot/launch/sim.launch.py">ros2_ws/src/my_robot/launch/sim.launch.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/worlds/playground.sdf">ros2_ws/src/my_robot/worlds/playground.sdf</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/urdf/my_robot.urdf">ros2_ws/src/my_robot/urdf/my_robot.urdf</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/setup.py">ros2_ws/src/my_robot/setup.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/package.xml">ros2_ws/src/my_robot/package.xml</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/p/ros_gz_bridge/">ROS 2 Jazzy · ros_gz_bridge</a></li>
+        <li><a href="https://design.ros2.org/articles/clock_and_time.html">ROS 2 design · Clock and Time</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./odometry.html"><span>Previous lesson</span>Odometry and time</a>
+  <a rel="next" href="./integration.html"><span>Next lesson</span>Integration, debugging and repeatable tests</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "actions": [
+    {"workers": 2, "sleepMs": 100, "callbackMs": 10},
+    {"workers": 2, "sleepMs": 50, "callbackMs": 10},
+    {"workers": 2, "sleepMs": 40, "callbackMs": 15}
+  ],
+  "odometry": [
+    {"speed": 0.4, "yaw": 0, "interval": 40},
+    {"speed": 0.4, "yaw": 0.8, "interval": 40},
+    {"speed": 0.6, "yaw": 0.8, "interval": 60}
+  ],
+  "simulation": [
+    {"rate": 40, "factor": 1, "payload": 2},
+    {"rate": 30, "factor": 0.5, "payload": 2},
+    {"rate": 30, "factor": 1.5, "payload": 3}
+  ],
+  "integration": [
+    {"runs": 10, "failure": 20, "seconds": 5},
+    {"runs": 59, "failure": 5, "seconds": 5},
+    {"runs": 60, "failure": 5, "seconds": 3}
+  ]
+}

@@ -1,0 +1,11 @@
+# Goal: where to go
+float32 x
+float32 y
+---
+# Result: where the turtle ended up
+float32 final_x
+float32 final_y
+float32 elapsed      # seconds
+---
+# Feedback: sent repeatedly on the way
+float32 distance_remaining

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Translate “where is the target?” into the follower’s coordinates, then steer using that answer.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Follow a frame with TF2 · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Translate “where is the target?” into the follower’s coordinates, then steer using that answer.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/transforms.html">
+  <title>Follow a frame with TF2 · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="#top" aria-current="page">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 07 · Intermediate</p>
+      <h1>Follow a frame with TF2</h1>
+      <p class="hero-lead">Translate “where is the target?” into the follower’s coordinates, then steer using that answer.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Read a TF tree, distinguish target and source frames, and follow a static offset attached to a moving turtle.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="transforms" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A position needs a frame</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>turtle_tf.py subscribes to one turtle’s Pose and broadcasts world → turtle1 or world → turtle2. Translation is the turtle’s x and y in world. Its planar angle becomes a quaternion with z = sin(theta/2) and w = cos(theta/2). The message is stamped with the broadcaster’s current ROS time.</p>
+        <p>The follow launch runs this same executable twice with different turtle parameters and node names. It also attaches a fixed frame named tail one unit behind turtle1. “Fixed” means tail’s relationship to turtle1 never changes; tail still moves through world whenever turtle1 moves or rotates.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>The tree created by follow.launch.py</span><button type="button" class="copy" data-copy hidden aria-label="Copy The tree created by follow.launch.py">Copy</button></div>
+        <pre tabindex="0"><code>world
+├── turtle1
+│   └── tail  (translation: −1, 0, 0 in turtle1)
+└── turtle2</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Ask from the follower’s point of view</h3>
+        <p>The follower calls lookup_transform(&quot;turtle2&quot;, target, Time()). The first argument is the target coordinate frame in which the answer should be expressed; the second names the source frame being located. With target = &quot;turtle1&quot;, the returned translation answers “where is turtle1, expressed in turtle2?” Time() asks for the latest available transform through the connected tree.</p>
+        <p>In turtle2 coordinates, positive x is ahead and positive y is left. The controller therefore needs no world-heading subtraction: atan2(y, x) directly gives the steering error. Beyond distance 0.1 it commands angular.z = 4 × atan2(y, x) and linear.x = min(1.5 × distance, 3). Unlike go_to_goal, this follower does not gate forward motion on heading error.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>The frame lookup in follower.py</span><button type="button" class="copy" data-copy hidden aria-label="Copy The frame lookup in follower.py">Copy</button></div>
+        <pre tabindex="0"><code>t = self.buffer.lookup_transform(&#39;turtle2&#39;, target, Time())
+x = t.transform.translation.x
+y = t.transform.translation.y
+distance = math.hypot(x, y)</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Follow an offset without rewriting the controller</h3>
+        <p>follow.launch.py starts turtlesim, goto_server, both broadcasters, the tail transform, and follower. follower requests the /spawn service to create turtle2 at (2, 2). Running the launch with target:=tail changes only the frame to chase. The waypoint action client can move turtle1 while turtle2 follows the chosen frame.</p>
+        <p>You can also change /follower’s target parameter while running; the timer reads it on each iteration. This is why a useful frame tree reduces controller complexity: the same lookup composes the moving world transforms and the static tail offset.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Treat missing transforms as information</h3>
+        <p>The follower catches TransformException and logs a throttled Waiting message. A brief warning at startup is normal while turtle2 spawns and the buffer fills. Persistent warnings require checking frame names, broadcasters, /turtle2/pose, and timestamps—not increasing control gains.</p>
+        <p>Use one follow launch at a time. Another turtlesim or another publisher for the same child frame can make the graph ambiguous. An old broadcaster using wall time and a listener using simulated time can also make a connected-looking tree unusable at the requested time. Inspect the frame direction with tf2_echo before interpreting its numbers.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="transforms" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">See the target in the follower frame</h2>
+      <p>The follower is at world (2, 2). turtle1 is at (2 + world Δx, 3), facing +90°. Rotate the follower and attach an offset along turtle1’s own x axis.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Rotate the observer</strong> Rotate the follower so that the unchanged target appears 1 unit ahead and 2 units to its right.</li>
+          <li><strong>Intermediate · Find a target straight ahead</strong> Keep the follower facing +90°. Move turtle1 horizontally in world until it appears exactly 1 unit ahead with no left/right error.</li>
+          <li><strong>Advanced · Compose a moving frame and a fixed offset</strong> Attach tail exactly 1 unit behind turtle1. Place and orient the follower so tail is 1 unit straight ahead, although turtle1 itself remains 1 unit above it in world.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>world Δy = 1 + tail offset; follower x = cos(θ)Δx + sin(θ)Δy; follower y = −sin(θ)Δx + cos(θ)Δy.</p><p>This is exact planar coordinate arithmetic for a single snapshot. It omits timestamps, interpolation, discovery, and motion. “World Δx” positions turtle1 relative to the follower; the tail offset rotates with turtle1, whose heading is fixed at +90° here.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Terminal 1 · Launch the complete follow system</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · Launch the complete follow system</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Launch the complete follow system">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+# Stop previous turtlesim launches first.
+ros2 launch turtle_play follow.launch.py target:=tail</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Two turtles appear. turtle2 pursues the frame one unit behind turtle1; brief startup transform warnings may precede motion.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · Inspect the relative transform</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · Inspect the relative transform</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Inspect the relative transform">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run tf2_ros tf2_echo turtle2 tail</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Repeated translation and rotation values express tail in turtle2 coordinates. Press Ctrl+C to stop the inspection.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · Make turtle1 visit its waypoints</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · Make turtle1 visit its waypoints</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Make turtle1 visit its waypoints">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run turtle_play waypoints</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The action client sends successive goals to the server already started by the launch; turtle2 follows the moving tail frame.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · Change the frame being chased</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · Change the frame being chased</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · Change the frame being chased">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 param get /follower target
+ros2 param set /follower target turtle1
+ros2 topic info /tf --verbose</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The target changes from tail to turtle1 without restarting follower. /tf has the dynamic turtle broadcasters; the fixed tail relationship is on /tf_static.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/turtle_tf.py">ros2_ws/src/turtle_play/turtle_play/turtle_tf.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/follower.py">ros2_ws/src/turtle_play/turtle_play/follower.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/launch/follow.launch.py">ros2_ws/src/turtle_play/launch/follow.launch.py</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html">ROS 2 Jazzy: introducing TF2</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Tf2/Writing-A-Tf2-Listener-Py.html">ROS 2 Jazzy: writing a Python TF2 listener</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./bags.html"><span>Previous lesson</span>Record, replay, and inspect data</a>
+  <a rel="next" href="./description.html"><span>Next lesson</span>Describe and display a wheeled robot</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Use pose feedback to turn a target position into a changing velocity command.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Close the loop with turtlesim · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Use pose feedback to turn a target position into a changing velocity command.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/motion.html">
+  <title>Close the loop with turtlesim · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="#top" aria-current="page">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 05 · Intermediate</p>
+      <h1>Close the loop with turtlesim</h1>
+      <p class="hero-lead">Use pose feedback to turn a target position into a changing velocity command.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Explain the steering gate, tune proportional gains, and distinguish open-loop motion from feedback control.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="motion" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A command is not a destination</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The local circle node publishes the same Twist every 0.1 seconds. Its speed and turn_rate parameters choose forward speed and angular speed; turtlesim interprets linear.x and angular.z. This is open-loop control: circle never subscribes to the turtle’s pose, so moving the turtle elsewhere does not change its commands.</p>
+        <p>The go_to_goal node adds a subscription to /turtle1/pose. Its callback remembers the newest Pose, and a separate 20 Hz timer computes the next command. It sends nothing until a pose has arrived. The controller can now react to where the turtle actually is.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>The two event sources in go_to_goal.py</span><button type="button" class="copy" data-copy hidden aria-label="Copy The two event sources in go_to_goal.py">Copy</button></div>
+        <pre tabindex="0"><code>self.create_subscription(Pose, &#39;/turtle1/pose&#39;, self.on_pose, 10)
+self.create_timer(0.05, self.control)
+
+def on_pose(self, msg):
+    self.pose = msg</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Turn first, then approach</h3>
+        <p>Subtract the current position from the goal to obtain dx and dy. hypot(dx, dy) gives distance; atan2(dy, dx) gives the direction of the goal. Wrap the difference from the current heading with atan2(sin(error), cos(error)) so crossing ±π does not command an almost-full revolution.</p>
+        <p>Angular speed is k_angular times that wrapped error. Forward motion is enabled only when the absolute heading error is less than 0.5 radians, about 28.6 degrees. Then linear speed is the smaller of k_linear × distance and 2.0. Inside the tolerance, the node publishes a zero Twist and logs Arrived once. Increasing a gain changes commands; it does not establish that a sampled control loop is stable.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>The command rule in the local controller</span><button type="button" class="copy" data-copy hidden aria-label="Copy The command rule in the local controller">Copy</button></div>
+        <pre tabindex="0"><code>heading_error = math.atan2(math.sin(target_heading - self.pose.theta),
+                           math.cos(target_heading - self.pose.theta))
+cmd.angular.z = k_angular * heading_error
+if abs(heading_error) &lt; 0.5:
+    cmd.linear.x = min(k_linear * distance, 2.0)</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Know which parameters actually won</h3>
+        <p>Running go_to_goal directly uses goal (8, 8), tolerance 0.1, k_linear 0.5, and k_angular 20.0 unless you override them. turtle_goal.launch.py first loads config/go_to_goal.yaml, then overrides goal_x, goal_y, and k_angular from launch arguments. Its default launch arguments are (8, 8) and k_angular 4.0; the YAML supplies k_linear 1.5 and tolerance 0.1.</p>
+        <p>Read the running node with ros2 param get instead of assuming that a Python default, a YAML value, and a launch argument are identical. This controller reads its parameter values inside every timer callback, so changing a gain or goal at runtime affects the next calculation.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Debug the loop in order</h3>
+        <p>If the turtle does not move, verify /turtle1/pose exists and is updating, then inspect /turtle1/cmd_vel. Zero forward speed with a large heading error is the intended steering gate. A zero command near the goal is the tolerance condition. A goal outside the turtlesim arena cannot be reached just by increasing the gain.</p>
+        <p>Stop circle, teleop, the action server, or a previous launch before running this experiment. Multiple publishers on /turtle1/cmd_vel compete; the most recent message wins. ros2 topic info /turtle1/cmd_vel --verbose identifies the publishers. Close this launch with Ctrl+C before the next lesson.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="motion" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Make one steering decision</h2>
+      <p>Adjust the heading error, distance, and angular gain. Watch exactly when the controller permits forward motion.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Open the steering gate</strong> Turn the heading toward the goal until the turtle can move forward at 1.5 units/s without requesting more than 1.5 rad/s of turning.</li>
+          <li><strong>Intermediate · Slow down near the goal</strong> Keep moving toward a goal between 0.2 and 1.0 units away. Make the forward command 0.1–0.5 units/s and the turn no faster than 1.1 rad/s.</li>
+          <li><strong>Advanced · Balance correction and command size</strong> Start with a 15–25° heading error. Choose a gain that leaves at most 5° after one idealized 50 ms step, while turning no faster than 4 rad/s and still moving forward.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>ω = kθ × error; v = min(0.5 × distance, 2) only if |error| &lt; 0.5 rad. Fixed-bearing next error = error × (1 − 0.05kθ).</p><p>This is one controller calculation, using the direct node’s k_linear = 0.5 and tolerance = 0.1. The next-error estimate holds the target bearing fixed for 50 ms; a moving turtle changes that bearing. It is not a full turtlesim rollout or a stability test.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Terminal 1 · Start one simulator and controller</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · Start one simulator and controller</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Start one simulator and controller">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 launch turtle_play turtle_goal.launch.py goal_x:=8.0 goal_y:=8.0 k_angular:=4.0</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> A turtlesim window opens. The controller steers toward (8, 8), then publishes zero commands and logs Arrived.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · Inspect the running loop</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · Inspect the running loop</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Inspect the running loop">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 param get /go_to_goal k_linear
+ros2 param get /go_to_goal k_angular
+ros2 topic echo /turtle1/cmd_vel --once
+ros2 topic info /turtle1/cmd_vel --verbose</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The launch uses k_linear 1.5 and k_angular 4.0. There should be one controller publisher; a completed approach produces a zero Twist.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · Send the turtle to a new goal</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · Send the turtle to a new goal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Send the turtle to a new goal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 param set /go_to_goal goal_x 3.0
+ros2 param set /go_to_goal goal_y 3.0</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The turtle starts a new approach without restarting the node. The two parameter updates are separate, so it may briefly steer toward the intermediate goal.</p>
+      </section>
+      <section class="command">
+        <h3>Optional comparison · Terminal 1: replace the goal launch</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Optional comparison · Terminal 1: replace the goal launch</span><button type="button" class="copy" data-copy hidden aria-label="Copy Optional comparison · Terminal 1: replace the goal launch">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+# Close the goal launch with Ctrl+C first.
+ros2 run turtlesim turtlesim_node</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> A fresh simulator opens with no automatic controller. Leave it running for the next command.</p>
+      </section>
+      <section class="command">
+        <h3>Optional comparison · Terminal 2: drive an open-loop circle</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Optional comparison · Terminal 2: drive an open-loop circle</span><button type="button" class="copy" data-copy hidden aria-label="Copy Optional comparison · Terminal 2: drive an open-loop circle">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run turtle_play circle --ros-args -p speed:=1.0 -p turn_rate:=0.5</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> With only circle commanding the turtle, the nominal radius is speed / turn_rate = 2 turtlesim distance units. There is no goal-position feedback.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/go_to_goal.py">ros2_ws/src/turtle_play/turtle_play/go_to_goal.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/circle.py">ros2_ws/src/turtle_play/turtle_play/circle.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/launch/turtle_goal.launch.py">ros2_ws/src/turtle_play/launch/turtle_goal.launch.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/config/go_to_goal.yaml">ros2_ws/src/turtle_play/config/go_to_goal.yaml</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html">ROS 2 Jazzy: understanding topics</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Parameters/Understanding-ROS2-Parameters.html">ROS 2 Jazzy: understanding parameters</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./services.html"><span>Previous lesson</span>Request a service and read its response</a>
+  <a rel="next" href="./bags.html"><span>Next lesson</span>Record, replay, and inspect data</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

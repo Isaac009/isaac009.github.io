@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Send a goal, read progress, cancel work, and keep pose callbacks running.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Actions and concurrent callbacks · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Send a goal, read progress, cancel work, and keep pose callbacks running.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/actions.html">
+  <title>Actions and concurrent callbacks · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="#top" aria-current="page">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 09 · Advanced</p>
+      <h1>Actions and concurrent callbacks</h1>
+      <p class="hero-lead">Send a goal, read progress, cancel work, and keep pose callbacks running.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Trace the complete GoToGoal lifecycle and explain why its blocking execute loop needs compatible callback groups and executor capacity.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="actions" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>One request, a stream of progress, one result</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The workspace defines its own GoToGoal action. The first block contains the requested x and y coordinates. The second contains final_x, final_y and elapsed. The last block contains distance_remaining feedback. These are three separate message roles, divided by two --- lines.</p>
+        <p>turtle_interfaces uses rosidl_generate_interfaces in CMakeLists.txt to generate the bindings. turtle_play declares the interface dependency and imports turtle_interfaces.action.GoToGoal. Build the interface and its consumer before trying to run the action server.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>turtle_interfaces/action/GoToGoal.action</span><button type="button" class="copy" data-copy hidden aria-label="Copy turtle_interfaces/action/GoToGoal.action">Copy</button></div>
+        <pre tabindex="0"><code>float32 x
+float32 y
+---
+float32 final_x
+float32 final_y
+float32 elapsed
+---
+float32 distance_remaining</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Acceptance is not completion</h3>
+        <p>goto_server rejects a goal if no pose has arrived, another goal is active, or either coordinate is outside 0 through 11. An accepted goal enters execute(), where distance and a wrapped heading error drive a Twist command. Forward speed is capped at 2.0 and remains zero while the heading error is at least 0.5 radians.</p>
+        <p>waypoints.py first waits for the goal acceptance future, then waits for the result future. It advances only when the result status is STATUS_SUCCEEDED. Its parameter is a flat sequence x1, y1, x2, y2. Supply an even number of values: the current zip-based parser would silently drop an unmatched final value.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Inspect the running action and generated interface</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect the running action and generated interface">Copy</button></div>
+        <pre tabindex="0"><code>ros2 action list -t
+ros2 action info /go_to
+ros2 interface show turtle_interfaces/action/GoToGoal</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>A sleeping callback still occupies its worker</h3>
+        <p>execute() uses a while loop with time.sleep(0.05), so the nominal control interval is 50 ms. Pose updates and cancellation must still be processed while that callback is active. The node places the subscription and action server in a ReentrantCallbackGroup and spins a MultiThreadedExecutor.</p>
+        <p>Reentrant means callbacks are allowed to overlap; it does not create workers or make shared state automatically synchronized. The demo shares pose and busy between callbacks. Treat simultaneous goal submissions and cancellation races as cases to test, rather than assuming that the busy flag is a general locking design.</p>
+        <p>The elapsed result uses time.monotonic(), and the sleep uses wall time. Setting use_sim_time would not turn those operations into ROS-time operations.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Cancel deliberately and observe the final state</h3>
+        <p>The waypoint client keeps ROS alive after Ctrl-C, requests cancellation of the current goal, and waits up to two seconds for the cancellation response. The server checks is_cancel_requested inside its loop, marks the goal canceled, and publishes a zero Twist in finally while ROS is still running.</p>
+        <p>Run only one velocity-producing controller for turtle1 during this exercise. A zero Twist from the action server cannot stop a different node that keeps publishing motion commands. Also test no-pose rejection and an out-of-window goal; success feedback alone does not exercise those paths.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="actions" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Leave room for callbacks</h2>
+      <p>Reserve one executor worker for a long execute callback. Budget the remaining workers for a hypothetical 60 pose callbacks per second, then examine how often the action can notice cancellation.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Make overlap possible</strong> Keep one worker for execute() and leave at least 400 ms of callback budget per second.</li>
+          <li><strong>Intermediate · Check cancellation more often</strong> Use two workers and match the source code’s nominal 20 Hz execute loop.</li>
+          <li><strong>Advanced · Respect a tighter callback budget</strong> Model a costlier 15 ms pose callback using only two workers. Preserve at least 100 ms/s of slack and poll cancellation at least 25 times/s.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>callback budget = (workers − 1) × 1000 ms/s; pose work = 60 × callback cost; spare budget = budget − work; polling interval = sleep interval</p><p>This is an idealized scheduling budget, not a benchmark or a bound on ROS latency. It assumes overlapping callbacks, one occupied action worker, 60 pose callbacks/s, and no Python GIL, OS scheduling, DDS or queueing costs. Polling delay is the configured sleep interval alone; overloaded or blocked executors can take longer.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Build the action and client</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Build the action and client</span><button type="button" class="copy" data-copy hidden aria-label="Copy Build the action and client">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course/ros2_ws
+colcon build --symlink-install --packages-up-to turtle_play
+source install/setup.bash</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> turtle_interfaces and turtle_play build; the sourced overlay exposes the generated GoToGoal interface.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 1 · provide a pose</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · provide a pose</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · provide a pose">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run turtlesim turtlesim_node</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The turtlesim window opens and /turtle1/pose publishes.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · start the server</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · start the server</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · start the server">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run turtle_play goto_server</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> /go_to appears in ros2 action list. The server waits for goals.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · request one goal</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · request one goal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · request one goal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 action send_goal /go_to turtle_interfaces/action/GoToGoal &quot;{x: 2.0, y: 2.0}&quot; --feedback</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The accepted goal produces distance_remaining feedback, then a result with final coordinates and elapsed wall-clock seconds.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · run and cancel a route</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · run and cancel a route</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · run and cancel a route">Copy</button></div>
+        <pre tabindex="0"><code>ros2 run turtle_play waypoints --ros-args -p &quot;waypoints:=[2.0, 2.0, 9.0, 2.0, 9.0, 9.0]&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The client sends each goal after the preceding result. Press Ctrl-C during movement to exercise the explicit cancel path; watch the server report Canceled.</p>
+      </section>
+      <section class="command">
+        <h3>Check rejection after the route has stopped</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Check rejection after the route has stopped</span><button type="button" class="copy" data-copy hidden aria-label="Copy Check rejection after the route has stopped">Copy</button></div>
+        <pre tabindex="0"><code>ros2 action send_goal /go_to turtle_interfaces/action/GoToGoal &quot;{x: 12.0, y: 2.0}&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The server rejects the out-of-window coordinate without beginning a new drive.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/turtle_interfaces/action/GoToGoal.action">ros2_ws/src/turtle_interfaces/action/GoToGoal.action</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_interfaces/CMakeLists.txt">ros2_ws/src/turtle_interfaces/CMakeLists.txt</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/goto_server.py">ros2_ws/src/turtle_play/turtle_play/goto_server.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/turtle_play/turtle_play/waypoints.py">ros2_ws/src/turtle_play/turtle_play/waypoints.py</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Writing-an-Action-Server-Client/Py.html">ROS 2 Jazzy · Python action server and client</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/How-To-Guides/Using-callback-groups.html">ROS 2 Jazzy · Using callback groups</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./description.html"><span>Previous lesson</span>Describe and display a wheeled robot</a>
+  <a rel="next" href="./odometry.html"><span>Next lesson</span>Odometry and time</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

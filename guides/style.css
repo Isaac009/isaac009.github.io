@@ -99,7 +99,7 @@ figure, h1, h2, h3, p { margin: 0; }
 .reading-path a { border-top: 1px solid var(--line); padding-block: .75rem; font-size: 1.05rem; font-weight: 650; }
 .reading-path span { display: block; margin-bottom: .25rem; }
 .reading-path a:last-child { margin-inline-start: auto; text-align: end; }
-@media (max-width: 43rem) {
+@media (max-width: 70rem) {
   .head-inner {
     grid-template: "brand portfolio" auto "menus menus" auto / 1fr auto;
     gap: .25rem .65rem;

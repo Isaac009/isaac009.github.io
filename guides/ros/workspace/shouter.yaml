@@ -1,0 +1,5 @@
+/shouter:
+  ros__parameters:
+    # Double quotes outside, single inside: `ros2 param load` parses values twice.
+    # (A launch file / --params-file parses once, so plain '!!!' is fine there.)
+    suffix: "'!!!'"

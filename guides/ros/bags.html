@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Separate recorded commands from observations, and reason about timing and QoS before replaying a bag.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Record, replay, and inspect data · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Separate recorded commands from observations, and reason about timing and QoS before replaying a bag.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/bags.html">
+  <title>Record, replay, and inspect data · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="#top" aria-current="page">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 06 · Intermediate</p>
+      <h1>Record, replay, and inspect data</h1>
+      <p class="hero-lead">Separate recorded commands from observations, and reason about timing and QoS before replaying a bag.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Inspect the existing MCAP bags, replay only velocity commands, and explain why playback is not a guaranteed repeat of a trajectory.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="bags" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A bag stores messages, not a running world</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The workspace already contains bags/drive, bags/drive2, and bags/replay. Their metadata lists MCAP storage and two topics: /turtle1/cmd_vel (geometry_msgs/msg/Twist) and /turtle1/pose (turtlesim/msg/Pose). Commands say what was requested; poses say what the simulator reported. Replaying a pose message does not teleport turtlesim.</p>
+        <p>The drive bag spans about 147.553 seconds and contains 9,223 poses and 703 commands, 9,926 messages in total. Dividing pose count by duration gives an average near 62.5 Hz. That is a summary of this recording, not a guarantee of equal spacing or loss-free capture.</p>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Reproduce the inputs, then compare the outputs</h3>
+        <p>Start a fresh turtlesim and stop other command publishers before replaying /turtle1/cmd_vel. Select that topic explicitly. Playing both stored poses and live simulator poses onto /turtle1/pose would mix two data sources and confuse subscribers or a new recording.</p>
+        <p>Reproducing the original path also depends on the starting pose and timing. Inspect the first stored pose if you need to match the start; a fresh default pose is only a convenient demonstration. Faster playback compresses the intervals between commands without increasing the velocity values inside each Twist. It therefore need not produce the same path faster.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Replay inputs without injecting recorded observations</span><button type="button" class="copy" data-copy hidden aria-label="Copy Replay inputs without injecting recorded observations">Copy</button></div>
+        <pre tabindex="0"><code>ros2 bag play bags/drive --topics /turtle1/cmd_vel --rate 1.0</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>QoS determines who can communicate</h3>
+        <p>QoS includes reliability, durability, and history. A reliable reader cannot match a best-effort writer; a best-effort reader can match a reliable writer. Use ros2 topic info --verbose to inspect both endpoints rather than treating a visible topic name as proof that data can flow. The stored profiles in these bags list reliable and volatile, while history is recorded as unknown; do not read depth: 0 as proof of an unlimited queue.</p>
+        <p>A queue can absorb a brief processing stall, but increasing depth does not fix an incompatible reliability policy or a reader that is permanently too slow. The browser exercise isolates that queue arithmetic. It is not rosbag2’s read-ahead queue or a measurement of DDS loss.</p>
+        <p>ros2 bag play --clock publishes a ROS clock. A consuming node must also opt into simulated time with use_sim_time; publishing /clock does not set that parameter for every node. Keep clock configuration consistent when replaying timestamped data through time-sensitive consumers such as TF.</p>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Read the bytes with the right message type</h3>
+        <p>bags/plot_bags.py opens each bag with rosbag2_py.SequentialReader, filters /turtle1/pose, deserializes each record as turtlesim.msg.Pose, and plots the x and y fields. Run it from a scratch output directory because it writes paths.png in the current directory. Supplying a bag without poses would leave its arrays empty; check ros2 bag info before using this small script.</p>
+        <p>For a new recording, use a new output folder and finish with Ctrl+C so rosbag2 can close the recording and write metadata. Compare message counts, duration, and paths. Different counts alone do not establish a bug: the three existing recordings have different lengths.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>The reader’s essential conversion</span><button type="button" class="copy" data-copy hidden aria-label="Copy The reader’s essential conversion">Copy</button></div>
+        <pre tabindex="0"><code>reader.set_filter(rosbag2_py.StorageFilter(topics=[&#39;/turtle1/pose&#39;]))
+topic, data, stamp = reader.read_next()
+pose = deserialize_message(data, Pose)</code></pre>
+      </div>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="bags" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Budget a replay and a reader queue</h2>
+      <p>Use the drive bag’s measured duration and average pose rate to explore faster playback and a temporarily stalled reader.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Compress the replay clock</strong> Choose a playback rate that puts the approximately 147.553-second recording into 73–75 seconds.</li>
+          <li><strong>Intermediate · Make the reader catch up sooner</strong> Finish playback within 75 seconds while keeping arrivals during a stall at 20 messages or fewer. Adjust the replay rate and stall duration.</li>
+          <li><strong>Advanced · Pay for faster playback with capacity</strong> Run at least 3× and absorb a stall of at least 0.5 s with no modeled overflow, using no more than 100 queue slots.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>Playback seconds = 147.552764154 / rate. Arrivals during stall = ceil((9223 / 147.552764154) × rate × stall). Overflow = max(0, arrivals − depth).</p><p>The recording is real; the queue is a teaching model. It starts empty, assumes uniform arrivals at the bag’s average rate, and assumes no consumption during one stall. Bursts, middleware behavior, scheduling, and QoS compatibility are omitted. Queue overflow here is not a measured message-loss count.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Terminal 1 · Inspect an existing bag</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · Inspect an existing bag</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Inspect an existing bag">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course
+ros2 bag info bags/drive</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> MCAP storage, about 147.553 s, /turtle1/pose with 9,223 messages, and /turtle1/cmd_vel with 703 messages.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 1 · Start a fresh simulator</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 1 · Start a fresh simulator</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Start a fresh simulator">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+# Close earlier turtlesim/controllers first.
+ros2 run turtlesim turtlesim_node</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> A fresh turtle starts in its default pose. Keep this process running during replay.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · Replay only commands</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · Replay only commands</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Replay only commands">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course
+ros2 bag play bags/drive --topics /turtle1/cmd_vel --rate 1.0</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The turtle responds to recorded velocities. No recorded Pose publisher is injected into the live /turtle1/pose topic.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · Inspect QoS and optionally record</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · Inspect QoS and optionally record</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · Inspect QoS and optionally record">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic info /turtle1/pose --verbose
+cd ~/ros-course/bags
+# Uses a new timestamped directory; Ctrl+C ends the recording.
+ros2 bag record --topics /turtle1/pose /turtle1/cmd_vel</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Endpoint details include reliability and durability. The recorder prints its output directory; use that directory with ros2 bag info afterward.</p>
+      </section>
+      <section class="command">
+        <h3>Compare the supplied paths without replacing bags/paths.png</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Compare the supplied paths without replacing bags/paths.png</span><button type="button" class="copy" data-copy hidden aria-label="Copy Compare the supplied paths without replacing bags/paths.png">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+plot_dir=$(mktemp -d /tmp/ros-bag-plots.XXXXXX)
+cd &quot;$plot_dir&quot;
+python3 ~/ros-course/bags/plot_bags.py \
+  ~/ros-course/bags/drive \
+  ~/ros-course/bags/drive2 \
+  ~/ros-course/bags/replay
+pwd</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The script prints each pose count and endpoint, then writes paths.png inside the new temporary directory shown by pwd.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/bags/drive/metadata.yaml">bags/drive/metadata.yaml</a></li>
+        <li><a href="./workspace/bags/drive2/metadata.yaml">bags/drive2/metadata.yaml</a></li>
+        <li><a href="./workspace/bags/replay/metadata.yaml">bags/replay/metadata.yaml</a></li>
+        <li><a href="./workspace/bags/plot_bags.py">bags/plot_bags.py</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html">ROS 2 Jazzy: recording and playing back data</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html">ROS 2 Jazzy: QoS compatibility</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./motion.html"><span>Previous lesson</span>Close the loop with turtlesim</a>
+  <a rel="next" href="./transforms.html"><span>Next lesson</span>Follow a frame with TF2</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,4 @@
+go_to_goal:
+  ros__parameters:
+    k_linear: 1.5
+    tolerance: 0.1

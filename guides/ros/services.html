@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Call the talker’s private reset service and trace how it changes the next greeting without stopping the node.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Request a service and read its response · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Call the talker’s private reset service and trace how it changes the next greeting without stopping the node.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/services.html">
+  <title>Request a service and read its response · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="./topics.html">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="#top" aria-current="page">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 04 · Beginner</p>
+      <h1>Request a service and read its response</h1>
+      <p class="hero-lead">Call the talker’s private reset service and trace how it changes the next greeting without stopping the node.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Discover a service type, send its empty Trigger request, and distinguish the returned acknowledgement from later topic messages.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="services" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>A stream and a request are different</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The chatter topic keeps sending messages while the talker runs. The reset service runs only when a client asks. Each service call has a request and a response; this example uses std_srvs/srv/Trigger, whose request has no fields and whose response contains success and message.</p>
+        <p>The talker creates the service as ~/reset. The tilde is private-name expansion: with the node named talker in the root namespace, the fully qualified service is /talker/reset. Renaming or namespacing the node changes that expanded service path.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Inspect an active talker</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect an active talker">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 service list -t
+ros2 service type /talker/reset
+ros2 interface show std_srvs/srv/Trigger</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Read the callback’s contract</h3>
+        <p>on_reset saves the current counter, sets it to zero, then returns success=True with a message such as count reset from 12 to 0. It does not destroy the publisher, cancel the timer, or restart the process.</p>
+        <p>tick publishes the current counter and then increments it. Therefore the first tick after a reset publishes hello 0, after which the in-memory counter is already 1. The returned old count is not necessarily the number in the last displayed message; the counter records the next number to publish.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>From Talker.on_reset</span><button type="button" class="copy" data-copy hidden aria-label="Copy From Talker.on_reset">Copy</button></div>
+        <pre tabindex="0"><code>old = self.count
+self.count = 0
+response.success = True
+response.message = f&#39;count reset from {old} to 0&#39;
+return response</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Call it from a second terminal</h3>
+        <p>Keep the talker running in terminal 1. In terminal 2, source the same environment and call the service with an empty request. Watch the talker’s log to see the acknowledgement followed by a new hello 0.</p>
+        <p>The exact old count depends on when the service callback runs relative to timer callbacks. If the CLI waits for the service, confirm that the talker is still running, both terminals share a domain, and the node has not been renamed. Stop a waiting CLI with Ctrl+C.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Call the reset service</span><button type="button" class="copy" data-copy hidden aria-label="Copy Call the reset service">Copy</button></div>
+        <pre tabindex="0"><code># Terminal 1
+source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker
+
+# Terminal 2
+source ~/ros-course/ros_env.sh
+ros2 service call /talker/reset std_srvs/srv/Trigger &#39;{}&#39;</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Choose a short service operation</h3>
+        <p>Reset is a suitable service operation because it is short and returns a result immediately. This node’s simple event loop also runs its timer callbacks, so blocking work inside the service callback would delay other work.</p>
+        <p>For a long robot movement that needs progress and cancellation, use an action rather than keeping this short service callback busy. Later lessons follow the workspace’s GoToGoal action through feedback and cancellation.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="services" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Trace a counter reset</h2>
+      <p>Schedule one reset in an ideal timer run. Compare the count returned by the service, the final stored count, and the last greeting’s number.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Reset between greetings</strong> At 2 Hz over six seconds, choose a reset time that returns an old count of 6 and leaves the final stored count at 6.</li>
+          <li><strong>Intermediate · Read the response precisely</strong> Increase the rate to 4 Hz. Reset so the service reports 11, then observe through six seconds and finish with a stored count of 13.</li>
+          <li><strong>Advanced · Separate acknowledgement from execution</strong> Arrange for the reset to report 19, with exactly one tick afterward. End with stored count 1 and a last greeting of hello 0.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>tick: publish count, then count += 1; reset: return old count, then count = 0. A tick at the observation end is included.</p><p>An ideal event trace starting with count = 0. The first tick occurs after one full period. A reset exactly on a tick runs just before that tick in this model. Actual ROS callback ordering and scheduling need not match this chosen tie-break rule.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Run the server — terminal 1</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Run the server — terminal 1</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run the server — terminal 1">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Increasing hello N messages and a /talker/reset service.</p>
+      </section>
+      <section class="command">
+        <h3>Inspect the request and response — terminal 2</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Inspect the request and response — terminal 2</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect the request and response — terminal 2">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 interface show std_srvs/srv/Trigger
+ros2 service type /talker/reset</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> An empty request above the --- separator; bool success and string message below. The active service type is std_srvs/srv/Trigger.</p>
+      </section>
+      <section class="command">
+        <h3>Reset — terminal 2</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Reset — terminal 2</span><button type="button" class="copy" data-copy hidden aria-label="Copy Reset — terminal 2">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 service call /talker/reset std_srvs/srv/Trigger &#39;{}&#39;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> success=True and a message reporting the old counter. The next timer publication starts at hello 0.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/talker.py">ros2_ws/src/hello_ros/hello_ros/talker.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/package.xml">ros2_ws/src/hello_ros/package.xml</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Services/Understanding-ROS2-Services.html">Jazzy: understanding services</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/p/std_srvs/srv/Trigger.html">Trigger service definition</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./parameters.html"><span>Previous lesson</span>Configure and launch a graph</a>
+  <a rel="next" href="./motion.html"><span>Next lesson</span>Close the loop with turtlesim</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>

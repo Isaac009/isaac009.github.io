@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202422">
+  <meta name="description" content="Follow a greeting through talker, listener, and shouter, then inspect the live communication graph.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Robotics Field Guide">
+  <meta property="og:title" content="Connect nodes with topics · ROS 2 · Robotics Field Guide">
+  <meta property="og:description" content="Follow a greeting through talker, listener, and shouter, then inspect the live communication graph.">
+  <meta property="og:url" content="https://isaac009.github.io/guides/ros/topics.html">
+  <title>Connect nodes with topics · ROS 2 · Robotics Field Guide</title>
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../labs.css">
+  <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../navigation.js"></script>
+  <script defer src="./lessons/beginner.js"></script>
+  <script defer src="./lessons/intermediate.js"></script>
+  <script defer src="./lessons/advanced.js"></script>
+  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/scenes.js"></script>
+  <script defer src="./assets/practice.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wrap head-inner">
+  <a class="brand" href="../index.html"><img src="../mark.svg" width="29" height="29" alt="">Robotics Field Guide</a>
+  <nav class="guide-menu" aria-label="Guide navigation">
+    <details name="guide-topics">
+      <summary>Diffusion Policy</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../index.html">Start the walkthrough</a></li>
+          <li><a href="../foundations.html">Technical foundations</a></li>
+          <li><a href="../behavior-cloning.html">Behavior cloning</a></li>
+          <li><a href="../model.html">Inside the model</a></li>
+          <li><a href="../activities.html">Hands-on activities</a></li>
+        </ul>
+        <p class="menu-label">Jump to</p>
+        <ul>
+          <li><a href="../index.html#demo">Interactive sampler</a></li>
+          <li><a href="../index.html#experiment">Control experiment</a></li>
+          <li><a href="../index.html#sources">Original sources</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>Flow Matching</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../flow-matching.html">Start the walkthrough</a></li>
+          <li><a href="../flow-matching.html#learning">Learn from demonstrations</a></li>
+          <li><a href="../flow-matching.html#flow-lab">Plan and execute a push</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../flow-matching.html#notebook">Run the notebook</a></li>
+          <li><a href="../flow-matching.html#reinforcement-learning">Explore reinforcement learning</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>RL for VLAs</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../rl-vla/">Start the course</a></li>
+          <li><a href="../rl-vla/rl-basics.html">1 · RL basics</a></li>
+          <li><a href="../rl-vla/policy-gradients.html">2 · Policy gradients</a></li>
+          <li><a href="../rl-vla/ppo.html">3 · PPO</a></li>
+          <li><a href="../rl-vla/tiny-vla.html">4 · A VLA from scratch</a></li>
+          <li><a href="../rl-vla/rl-finetune.html">5 · RL fine-tuning</a></li>
+          <li><a href="../rl-vla/real-world.html">6 · The real world</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../rl-vla/rl-basics.html#play">Drive the robot yourself</a></li>
+          <li><a href="../rl-vla/tiny-vla.html#live">Run TinyVLA in your browser</a></li>
+          <li><a href="../rl-vla/rl-finetune.html#grpo">Roll out a GRPO group</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics">
+      <summary>G1 in Simulation</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="../g1-sim/index.html">Start the course</a></li>
+          <li><a href="../g1-sim/simulator.html">1 · The simulated robot</a></li>
+          <li><a href="../g1-sim/low-level.html">2 · Commanding the motors</a></li>
+          <li><a href="../g1-sim/walking-policy.html">3 · A walking policy</a></li>
+          <li><a href="../g1-sim/training.html">4 · Train your own</a></li>
+          <li><a href="../g1-sim/testing.html">5 · Test and go further</a></li>
+          <li><a href="../g1-sim/following.html">6 · Follow a person</a></li>
+        </ul>
+        <p class="menu-label">Practice</p>
+        <ul>
+          <li><a href="../g1-sim/simulator.html#joints">Explore the 29 joints</a></li>
+          <li><a href="../g1-sim/low-level.html#pd-lab">Tune a PD controller</a></li>
+          <li><a href="../g1-sim/walking-policy.html#inside">Step through one control step</a></li>
+          <li><a href="../g1-sim/training.html#curve">Replay the training run</a></li>
+          <li><a href="../g1-sim/testing.html#paths">Compare walking paths</a></li>
+          <li><a href="../g1-sim/following.html#replay">Replay a follow run</a></li>
+          <li><a href="../g1-sim/index.html#code">Get the code</a></li>
+        </ul>
+      </div>
+    </details>
+    <details name="guide-topics" class="current-guide">
+      <summary>ROS 2</summary>
+      <div class="guide-panel">
+        <ul>
+          <li><a href="./">Start the course</a></li>
+          <li><a href="./index.html#code">Get the workspace</a></li>
+          <li><a href="#lesson-practice">Try this lesson’s lab</a></li>
+        </ul>
+        <p class="menu-label">Beginner</p>
+        <ul>
+          <li><a href="./environment.html">1 · Prepare a terminal</a></li>
+          <li><a href="#top" aria-current="page">2 · Nodes and topics</a></li>
+          <li><a href="./parameters.html">3 · Parameters and launch</a></li>
+          <li><a href="./services.html">4 · Services</a></li>
+        </ul>
+        <p class="menu-label">Intermediate</p>
+        <ul>
+          <li><a href="./motion.html">5 · Steer a turtle</a></li>
+          <li><a href="./bags.html">6 · Record and replay</a></li>
+          <li><a href="./transforms.html">7 · Follow a frame with TF2</a></li>
+          <li><a href="./description.html">8 · URDF and RViz</a></li>
+        </ul>
+        <p class="menu-label">Advanced</p>
+        <ul>
+          <li><a href="./actions.html">9 · Actions and callbacks</a></li>
+          <li><a href="./odometry.html">10 · Odometry and time</a></li>
+          <li><a href="./simulation.html">11 · Gazebo and bridges</a></li>
+          <li><a href="./integration.html">12 · Integration tests</a></li>
+        </ul>
+      </div>
+    </details>
+  </nav>
+  <a class="portfolio-link" href="../../">Portfolio</a>
+</div></header>
+<main id="main">
+<header class="tech-hero">
+  <div class="wrap tech-hero-inner lesson-hero">
+    <div>
+      <p class="eyebrow hero-kicker"><span></span> ROS 2 · Lesson 02 · Beginner</p>
+      <h1>Connect nodes with topics</h1>
+      <p class="hero-lead">Follow a greeting through talker, listener, and shouter, then inspect the live communication graph.</p>
+      <div class="hero-actions"><a class="primary" href="#lesson-practice">Try the interactive lab</a><a class="secondary" href="#workspace">Run it in ROS</a></div>
+    </div>
+    <aside class="objective">
+      <p class="eyebrow">Your goal</p>
+      <p>Run a publisher and subscriber in separate terminals, inspect their interfaces, and reason about callback throughput.</p>
+      <p><a class="text-link" href="./index.html#curriculum">All 12 lessons</a><span data-lesson-progress="topics" hidden></span></p>
+    </aside>
+  </div>
+</header>
+<div class="wrap lesson-layout">
+  <nav class="lesson-nav" aria-label="Lesson sections">
+    <p class="eyebrow">In this lesson</p>
+    <a href="#concept">01 · Understand it</a>
+    <a href="#lesson-practice">02 · Experiment</a>
+    <a href="#workspace">03 · Run it locally</a>
+    <a href="#sources">04 · Read the source</a>
+    <p class="eyebrow">ROS 2</p>
+    <a href="./index.html#curriculum">All lessons</a>
+    <a href="./index.html#code">Get the workspace</a>
+  </nav>
+  <article class="lesson-main">
+    <section id="concept">
+      <p class="eyebrow chapter-label">Understand</p>
+      <h2>One process, one job</h2>
+
+      <section class="concept-section" id="concept-1">
+        <p>The talker node creates a std_msgs/msg/String publisher on the relative name chatter. With no namespace, this resolves to /chatter. A timer publishes hello 0, hello 1, and so on. The listener creates a subscription to the same topic and logs each message in on_msg.</p>
+        <p>The executable name is what ros2 run starts; the node name is what appears in the ROS graph. Both are talker here, but they need not be identical. Keep the talker running in one terminal and start the listener in another; source ros_env.sh in both.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Run two communicating nodes</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run two communicating nodes">Copy</button></div>
+        <pre tabindex="0"><code># Terminal 1
+source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker
+
+# Terminal 2
+source ~/ros-course/ros_env.sh
+ros2 run hello_ros listener</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Inspect the interface before using it</h3>
+        <p>A topic is a named stream with a declared message type. ros2 topic list -t shows both, ros2 interface show reveals the fields, and ros2 topic echo adds an inspection subscriber. A topic can have multiple publishers and subscribers.</p>
+        <p>The listener starts with whichever message arrives after discovery; it does not replay all earlier greetings. ros2 topic hz estimates the arrival rate observed by its own subscription, so a short or busy run can differ from the requested timer rate.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Use a third terminal; Ctrl+C stops echo</span><button type="button" class="copy" data-copy hidden aria-label="Copy Use a third terminal; Ctrl+C stops echo">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 node list
+ros2 topic list -t
+ros2 interface show std_msgs/msg/String
+ros2 topic info /chatter --verbose
+ros2 topic echo /chatter</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Compose a processing chain</h3>
+        <p>Shouter subscribes to chatter, uppercases the text, appends its suffix parameter, and publishes on shout. Its default output for hello 0 is HELLO 0!. It reads suffix inside every message callback, so a valid parameter update affects the next message.</p>
+        <p>You can reuse the listener executable for the output topic. Rename that instance to shout_listener and remap chatter to shout. These are launch-time naming changes; no second copy of listener.py is needed.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Add the transformer and a second listener</span><button type="button" class="copy" data-copy hidden aria-label="Copy Add the transformer and a second listener">Copy</button></div>
+        <pre tabindex="0"><code># Terminal 3
+source ~/ros-course/ros_env.sh
+ros2 run hello_ros shouter
+
+# Terminal 4
+source ~/ros-course/ros_env.sh
+ros2 run hello_ros listener --ros-args -r __node:=shout_listener -r chatter:=shout</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-4">
+        <h3>Rate and queue depth solve different problems</h3>
+        <p>The publisher and subscriptions in these nodes use a depth of 10. This configures queue history; it does not make callbacks faster. Long callback work can delay later callbacks in these simple spun nodes.</p>
+        <p>The browser lab uses an intentionally simple queue budget: offered messages minus processing capacity. It lets you find sustainable rates and short bursts. Actual DDS delivery also depends on QoS, middleware buffering, scheduling, and backpressure, so its overflow count is not a prediction of measured ROS packet loss.</p>
+      </section>
+    </section>
+    <section class="practice" id="lesson-practice" data-lesson-practice="topics" aria-labelledby="practice-title">
+      <p class="eyebrow">Interactive lab</p>
+      <h2 id="practice-title">Can the subscriber keep up?</h2>
+      <p>Budget a depth-10 queue while varying the publisher rate, hypothetical callback duration, and burst length.</p>
+      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <ol>
+          <li><strong>Beginner · Leave room for callbacks</strong> With each callback taking 50 ms, lower the publisher rate until the offered load is at most 50%.</li>
+          <li><strong>Intermediate · Increase throughput</strong> Deliver at least 40 messages/s while keeping offered load at or below 80%. Improve the hypothetical callback duration as well as the rate.</li>
+          <li><strong>Advanced · Budget a short burst</strong> Use a rate of at least 30 Hz and callbacks of at least 40 ms for a burst of at least 2 seconds. Allow 5–10 pending messages but no overflow.</li>
+      </ol>
+      <details><summary>How the experiment works</summary><p>capacity = 1000 / callback milliseconds; pending = max(0, floor(rate × duration) − floor(1000 × duration / callback milliseconds)); overflow = max(0, pending − 10)</p><p>A coarse FIFO budget, not a DDS simulation. One callback runs at a time, arrivals are uniform, and processing capacity is floor(duration / callback time). The real listener only logs messages; these hypothetical callback durations are not measurements.</p></details>
+    </section>
+    <section id="workspace">
+      <p class="eyebrow chapter-label">Apply it</p>
+      <h2>Run it in your workspace.</h2>
+      <p>Follow the <a class="text-link" href="./index.html#code">workspace setup</a> once. Open a terminal for each process that keeps running. Stop the previous lesson’s nodes with Ctrl+C before starting a new setup.</p>
+      <div class="code-block">
+        <div class="code-bar"><span>Prepare each terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare each terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course</code></pre>
+      </div>
+      <section class="command">
+        <h3>Talker — terminal 1</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Talker — terminal 1</span><button type="button" class="copy" data-copy hidden aria-label="Copy Talker — terminal 1">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Published: &quot;hello 0&quot;, then increasing counts at about 2 Hz by default.</p>
+      </section>
+      <section class="command">
+        <h3>Listener — terminal 2</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Listener — terminal 2</span><button type="button" class="copy" data-copy hidden aria-label="Copy Listener — terminal 2">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros listener</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Heard: &quot;hello N&quot; for each received greeting. N may already be greater than zero.</p>
+      </section>
+      <section class="command">
+        <h3>Inspect arrivals — terminal 3</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Inspect arrivals — terminal 3</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect arrivals — terminal 3">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic hz /chatter</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> An observed rate near 2 Hz after several messages; press Ctrl+C to stop the monitor.</p>
+      </section>
+      <section class="command">
+        <h3>Publish one message by hand</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Publish one message by hand</span><button type="button" class="copy" data-copy hidden aria-label="Copy Publish one message by hand">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic pub --once /chatter std_msgs/msg/String &#39;{data: hi}&#39;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> An active listener receives hi. The talker can continue publishing its own greetings.</p>
+      </section>
+    </section>
+    <section id="sources">
+      <p class="eyebrow chapter-label">Go deeper</p>
+      <h2>Read the implementation.</h2>
+      <p>Inspect individual files or <a class="text-link" href="./ros-course.zip" download>download the complete workspace</a>.</p>
+      <ul class="source-list">
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/talker.py">ros2_ws/src/hello_ros/hello_ros/talker.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/listener.py">ros2_ws/src/hello_ros/hello_ros/listener.py</a></li>
+        <li><a href="./workspace/ros2_ws/src/hello_ros/hello_ros/shouter.py">ros2_ws/src/hello_ros/hello_ros/shouter.py</a></li>
+      </ul>
+      <h3>Official references</h3>
+      <ul class="source-list">
+        <li><a href="https://docs.ros.org/en/jazzy/Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html">Jazzy: understanding topics</a></li>
+        <li><a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html">Jazzy: QoS concepts</a></li>
+      </ul>
+    </section>
+  </article>
+</div>
+<nav class="reading-path wrap" aria-label="Course reading order">
+  <a rel="prev" href="./environment.html"><span>Previous lesson</span>Prepare a ROS terminal</a>
+  <a rel="next" href="./parameters.html"><span>Next lesson</span>Configure and launch a graph</a>
+</nav>
+</main>
+<footer><div class="wrap"><a class="brand" href="../../#guides">Robotics Field Guide</a><a class="back" href="#top">Back to top</a></div></footer>
+</body>
+</html>
