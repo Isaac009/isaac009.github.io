@@ -18,7 +18,7 @@
       ]},
       {title: "A workspace starts with its shell", paragraphs: [
         "ROS commands depend on environment variables in the terminal that runs them. Sourcing a setup file changes that terminal; executing the file as a separate process does not prepare the parent shell. Open a terminal and source this workspace’s ros_env.sh before running any lesson command.",
-        "The script deactivates active conda environments, puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. The Jazzy packages for Ubuntu 24.04 use Python 3.12. If importing rclpy fails, check which Python your shell is running."
+        "The script puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. It also deactivates Conda environments when the Conda shell function is available. The Jazzy packages for Ubuntu 24.04 use Python 3.12. If importing rclpy fails, check which Python your shell is running."
       ], code: source + "\npython3 --version\npython3 -c 'import sys, rclpy; print(sys.executable); print(rclpy.__file__)'", codeLabel: "In every new terminal"},
       {title: "Underlay first, overlay second", paragraphs: [
         "The script first sources /opt/ros/jazzy/setup.bash, the installed ROS underlay. If ros2_ws/install/setup.bash exists, it then sources that workspace overlay, where your own packages are registered. Editing a file under src does not by itself register a new executable or install a launch file.",

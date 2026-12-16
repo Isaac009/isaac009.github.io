@@ -44,7 +44,9 @@ ros2 pkg executables hello_ros
 ros2 interface show turtle_interfaces/action/GoToGoal
 ```
 
-Expect Python 3.12, the `talker`, `listener`, and `shouter` executables, and the custom action's goal, result, and feedback fields. The setup script deactivates active conda environments, prefers Ubuntu's Python, sources Jazzy, and sources this workspace's overlay when it exists. It defaults `ROS_DOMAIN_ID` to `42` but preserves a value you already set. Use the same domain in all terminals for an exercise; set `export ROS_DOMAIN_ID=42` if you need to align them.
+Expect Python 3.12, the `talker`, `listener`, and `shouter` executables, and the custom action's goal, result, and feedback fields. The setup script prefers Ubuntu's Python, sources Jazzy, and sources this workspace's overlay when it exists. It deactivates Conda environments when the Conda shell function is available. It defaults `ROS_DOMAIN_ID` to `42` but preserves a value you already set. Use the same domain in all terminals for an exercise. Set `export ROS_DOMAIN_ID=42` if you need to align them.
+
+If a previous build used the wrong Python for action generation, source `~/ros-course/ros_env.sh` and run `colcon build --symlink-install --cmake-clean-cache` from `~/ros-course/ros2_ws`. This refreshes CMake's cached interpreter selection.
 
 ## First demo
 

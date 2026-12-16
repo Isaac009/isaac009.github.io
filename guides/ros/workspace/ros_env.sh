@@ -10,7 +10,7 @@ if [[ ! -f /opt/ros/jazzy/setup.bash ]]; then
   return 1
 fi
 
-if command -v conda >/dev/null 2>&1; then
+if declare -F conda >/dev/null; then
   while [[ -n "${CONDA_PREFIX:-}" ]]; do
     conda deactivate 2>/dev/null || break
   done

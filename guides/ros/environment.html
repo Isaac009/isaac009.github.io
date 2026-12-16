@@ -179,7 +179,7 @@
       <section class="concept-section" id="concept-2">
         <h3>A workspace starts with its shell</h3>
         <p>ROS commands depend on environment variables in the terminal that runs them. Sourcing a setup file changes that terminal; executing the file as a separate process does not prepare the parent shell. Open a terminal and source this workspace’s ros_env.sh before running any lesson command.</p>
-        <p>The script deactivates active conda environments, puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. The Jazzy packages for Ubuntu 24.04 use Python 3.12. If importing rclpy fails, check which Python your shell is running.</p>
+        <p>The script puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. It also deactivates Conda environments when the Conda shell function is available. The Jazzy packages for Ubuntu 24.04 use Python 3.12. If importing rclpy fails, check which Python your shell is running.</p>
         <div class="code-block">
         <div class="code-bar"><span>In every new terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy In every new terminal">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
