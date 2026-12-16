@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./pg.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#distributions">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>96%</strong><div><b>REINFORCE, mean baseline</b><span>Seeds ranged from 94% to 98%.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-policy-gradients">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 2 sections">
     <div><p class="eyebrow">The idea</p>
@@ -253,7 +278,25 @@ loss.backward(); optimizer.step()</code></pre>
       <p>It takes about 1.5 minutes. It prints progress for both versions and all three seeds, then writes <code>reinforce_curves.png</code> and <code>reinforce_log.json</code> to <code>outputs/02_policy_gradients/</code>. Lesson 3 plots PPO against this log.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-policy-gradients" open>
+  <summary id="practice-rl-policy-gradients"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Remove noise with a baseline</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Reduce the lesson’s policy-gradient idea to two possible actions. Compare the expected gradient with the variability of individual sampled updates.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Adjust the policy probability until the expected logit gradient reaches its maximum of 0.250. Start with Probability of the rewarding action 0.8, Action-independent baseline 0 (fixed), Reward added to both actions 0 (fixed). Why is the gradient small when the rewarding action is already almost certain?</li>
+      <li><strong>Intermediate</strong> · Choose a policy and baseline that make the other action’s advantage −0.50 and bring gradient variance down to 0.0001 or less. Start with Probability of the rewarding action 0.5, Action-independent baseline 0, Reward added to both actions 0 (fixed). What does the baseline change in this calculation?</li>
+      <li><strong>Advanced</strong> · Explore a shifted reward scale and compensate with the baseline. Find an expected gradient of 0.160, an other-action advantage of −0.80, and variance at or below 0.0001. Start with Probability of the rewarding action 0.5, Action-independent baseline 0.5, Reward added to both actions 1. Must the baseline that minimizes gradient variance equal the mean reward?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>A two-action bandit gives rewards 1 + shift and shift. p is the rewarding action’s probability. For its logit θ, sampled REINFORCE gradients are (1 + shift − baseline)(1 − p) after that action, or (shift − baseline)(−p) after the other. Their expected value is p(1 − p). The displayed variance is the exact variance of those two samples. The baseline is held independent of the sampled action. This analytic toy does not model LangGrid trajectories or neural-network training.</p></details>
+    <a class="fx-next" href="./ppo.html#practice-rl-ppo">Next exercise · Find where PPO stops the incentive →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Make the baseline matter.</strong> Set <code>RETURN_SHIFT = 1.0</code> and rerun. In the reference run, greedy success fell to 9.4% without a baseline and stayed at 96.2% with one. Explain why using the lab above.</li>

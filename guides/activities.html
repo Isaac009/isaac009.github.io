@@ -9,6 +9,11 @@
   <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./activities.css">
   <script defer src="./prediction.js"></script><script defer src="./routes.js"></script><script defer src="./score.js"></script><script defer src="./horizons.js"></script>
   <script defer src="./navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="./exercises/exercises.css">
+  <script defer src="./exercises/engine.js"></script>
+  <script defer src="./exercises/diffusion.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#predict">Skip to the prediction activity</a>
@@ -128,6 +133,44 @@
 </div></header>
 <main>
 <div class="practice-nav"><div class="wrap"><span class="eyebrow">Hands-on activities</span><nav aria-label="Activities"><a href="#predict">Predict a move</a><a href="#draw">Draw routes</a><a href="#score">Score a push</a><a href="#horizons">Compare horizons</a></nav></div></div>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(25)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-dp-index-idea" data-jump="dp-index-idea"><span>01</span>Choose a side of the block<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-training" data-jump="dp-index-training"><span>02</span>Recover the noise in one command<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-demo" data-jump="dp-index-demo"><span>03</span>Refine a draft without moving<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-acting" data-jump="dp-index-acting"><span>04</span>React to a mid-push slip<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-findings" data-jump="dp-index-findings"><span>05</span>Read a relative improvement<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-coordinates" data-jump="dp-foundations-coordinates"><span>06</span>Read a destination on the image grid<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-policy" data-jump="dp-foundations-policy"><span>07</span>Pair observations with commands<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-behavior-cloning" data-jump="dp-foundations-behavior-cloning"><span>08</span>Fit a two-coordinate command<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-training" data-jump="dp-foundations-training"><span>09</span>Set the noise level<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-acting" data-jump="dp-foundations-acting"><span>10</span>Revise an entire action table<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-noise-walkthrough" data-jump="dp-foundations-noise-walkthrough"><span>11</span>Keep track of dot 9<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-execution-overlay" data-jump="dp-foundations-execution-overlay"><span>12</span>Separate command and fingertip motion<span data-score></span></a></li>
+        <li><a href="./foundations.html#practice-dp-foundations-horizons" data-jump="dp-foundations-horizons"><span>13</span>Count the commands left after a slip<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-frozen-features" data-jump="dp-behavior-cloning-frozen-features"><span>14</span>Take a policy-weight update<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-encoder" data-jump="dp-behavior-cloning-encoder"><span>15</span>Size a head on frozen features<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-newton-connection" data-jump="dp-behavior-cloning-newton-connection"><span>16</span>Choose the gripper’s training label<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-window" data-jump="dp-model-window"><span>17</span>Slice a prediction into commands<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-loss" data-jump="dp-model-loss"><span>18</span>Inspect what an averaged noise loss hides<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-network" data-jump="dp-model-network"><span>19</span>Separate scene effects from starting noise<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-sampling" data-jump="dp-model-sampling"><span>20</span>Combine route frequency with noisy evidence<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-notebook" data-jump="dp-model-notebook"><span>21</span>Audit the mix of evaluation starts<span data-score></span></a></li>
+        <li><a href="#practice-dp-activities-predict" data-jump="dp-activities-predict"><span>22</span>Decide when to return to the block<span data-score></span></a></li>
+        <li><a href="#practice-dp-activities-draw" data-jump="dp-activities-draw"><span>23</span>Test an averaged route against the obstacle<span data-score></span></a></li>
+        <li><a href="#practice-dp-activities-score" data-jump="dp-activities-score"><span>24</span>Rebuild the score from pixel counts<span data-score></span></a></li>
+        <li><a href="#practice-dp-activities-horizons" data-jump="dp-activities-horizons"><span>25</span>Audit the 30 paired trials<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-dp-activities-predict">Practice this chapter →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <section class="wrap practice-chapter" id="predict" aria-labelledby="predict-title">
   <p class="eyebrow chapter-label">01 <span></span> Watch a real push</p>
   <h1 id="predict-title">Predict the next move<span>.</span></h1>
@@ -159,6 +202,24 @@
   </div>
   <noscript><p>After the shift at 0:40, the robot returns to the block and realigns it. <a class="text-link" href="./media/push-t-recovery.mp4">Watch the recovery excerpt</a></p></noscript>
   <p class="lesson-link">Change how often a controller gets a fresh observation in the <a href="./index.html#experiment" class="text-link">replanning experiment</a>.</p>
+<!-- field-exercises -->
+<details class="fx" data-exercise="dp-activities-predict">
+  <summary id="practice-dp-activities-predict"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Decide when to return to the block</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Model the recovery in the clip with a simple rule. The controller returns when its estimate of the block’s leftward shift exceeds a tolerance. A positive camera bias exaggerates the shift.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Find the smallest whole-pixel shift that makes the controller return. Start with Actual shift 3 px, Return tolerance 6 px (fixed), Camera bias 0 px (fixed). What prompts the return in this rule?</li>
+      <li><strong>Intermediate</strong> · Place a 9 px observed shift exactly on the decision boundary. Start with Actual shift 7 px, Return tolerance 3 px, Camera bias 0 px (fixed). What happens at equality?</li>
+      <li><strong>Advanced</strong> · Make the controller miss a displacement at least 3 px beyond the true tolerance. Start with Actual shift 9 px, Return tolerance 4 px, Camera bias 0 px. What would expose this failure in an experiment?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Estimated shift = actual shift + signed bias. Return if estimated shift − tolerance is strictly positive. This hypothetical rule explores a decision boundary. The video alone does not reveal the robot’s internal decision process.</p></details>
+    <a class="fx-next" href="#practice-dp-activities-draw">Next exercise · Test an averaged route against the obstacle →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
 </section>
 <section class="drawing-section" id="draw" aria-labelledby="draw-title"><div class="wrap practice-chapter">
   <p class="eyebrow chapter-label">02 <span></span> Make a demonstration</p><h2 id="draw-title">Teach it your own paths.</h2>
@@ -189,6 +250,24 @@
   <p id="draw-reading" class="draw-reading"></p>
   <details class="draw-method"><summary>How the comparison works</summary><p>Each saved path contributes equally. The exercise lines up points that are the same fraction of the way along their routes, then averages their x and y coordinates. “Sample one route” picks a complete demonstration at random. A diffusion policy learns a distribution from demonstrations and can generate a new route. <a class="text-link" href="./index.html#demo">Explore the denoising sampler</a></p></details>
   <noscript><p>This drawing exercise needs JavaScript. Two symmetric paths around opposite sides of the obstacle have a straight average through its center.</p></noscript>
+<!-- field-exercises -->
+<details class="fx" data-exercise="dp-activities-draw">
+  <summary id="practice-dp-activities-draw"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Test an averaged route against the obstacle</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">At x = 300 the obstacle is centered at y = 130 with radius 44. Both route endpoints on this vertical slice clear the obstacle. Test their pointwise average.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Make the average cross the exact center of the obstacle. Start with Upper route y 20 px, Lower route y 190 px (fixed), Fingertip radius 0 px (fixed). Why does the mean collide?</li>
+      <li><strong>Intermediate</strong> · Give both originals at least 40 px clearance while their average still hits the center. Start with Upper route y 30 px, Lower route y 210 px, Fingertip radius 0 px (fixed). Would duplicating both examples equally fix the mean?</li>
+      <li><strong>Advanced</strong> · Center the mean, give it −52 px clearance, and leave at least 45 px for each original fingertip. Start with Upper route y 50 px, Lower route y 210 px, Fingertip radius 0 px. What changes when the fingertip has a nonzero radius?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Clearance on the centerline is |y − 130| minus the obstacle and fingertip radii. A positive value means separation on that slice. This calculation does not certify the rest of either drawn path.</p></details>
+    <a class="fx-next" href="#practice-dp-activities-score">Next exercise · Rebuild the score from pixel counts →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
 </div></section>
 <section class="wrap practice-chapter" id="score" aria-labelledby="score-title">
   <p class="eyebrow chapter-label">03 <span></span> Evaluate a push</p>
@@ -242,6 +321,24 @@
   <p>Try a worked example. Align the shapes, then set the horizontal offset to +12 and leave the other controls at zero. Four fifths of the block still sits inside the target. The shared area is 4,320 pixels, but the combined footprint is 6,480. That makes the IoU two thirds.</p></details>
   <p class="score-source">The researchers scored the final overhead image and used the lowest overlap in their human demonstrations as the threshold for a successful trial. This exercise uses two idealized T-shaped silhouettes and reports their overlap directly. <a class="text-link" href="./index.html#findings">Compare the robot results</a> · <a class="text-link" href="https://arxiv.org/html/2303.04137v4#S6.SS1">Read the evaluation in the paper</a></p>
   <noscript><p>With a perfectly aligned block, shared and combined areas are equal, giving an IoU of 1. Enable JavaScript to move the block and calculate other poses.</p></noscript>
+<!-- field-exercises -->
+<details class="fx" data-exercise="dp-activities-score">
+  <summary id="practice-dp-activities-score"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Rebuild the score from pixel counts</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Count pixels shared by both masks, plus the pixels unique to the block and the target. Reconstruct intersection over union (IoU) without moving the block.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Reach 80% IoU while each mask has ten unique pixels. Start with Shared pixels 20 px, Block only 10 px (fixed), Target only 10 px (fixed). Why count shared pixels just once in the denominator?</li>
+      <li><strong>Intermediate</strong> · Build a union of 120 pixels with 50% IoU. Start with Shared pixels 20 px, Block only 10 px, Target only 20 px (fixed). Which errors reduce IoU?</li>
+      <li><strong>Advanced</strong> · Make coverage 75% while IoU is 60% and the union is 100 pixels. Start with Shared pixels 30 px, Block only 0 px, Target only 20 px. Why can coverage exceed IoU?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>IoU = shared / (shared + block only + target only). Target coverage uses shared / (shared + target only). These synthetic mask counts permit unequal areas, as can happen with segmented images.</p></details>
+    <a class="fx-next" href="#practice-dp-activities-horizons">Next exercise · Audit the 30 paired trials →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
 </section>
 <section class="drawing-section" id="horizons" aria-labelledby="horizons-title"><div class="wrap practice-chapter">
   <p class="eyebrow chapter-label">04 <span></span> Run a reproducible experiment</p>
@@ -338,6 +435,24 @@
     <p>A run stops when the block covers more than 95% of the target or reaches 96 moves. The score uses the shared area divided by the combined area in that final frame, as in <a class="text-link" href="#score">Score a push</a>. The CSV includes both coverage and overlap, plus the move count, plan count and stopping reason.</p>
     <p>This CPU exercise uses a shorter sampler than the authors’ 100-step DDPM teaching example. The results cover 60 simulated runs with this policy and stopping rule. <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ state-based notebook</a> · <a class="text-link" href="https://pypi.org/project/gym-pusht/0.1.5/">Push-T simulator</a></p>
   </details>
+<!-- field-exercises -->
+<details class="fx" data-exercise="dp-activities-horizons">
+  <summary id="practice-dp-activities-horizons"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Audit the 30 paired trials</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Compare four-move and eight-move replanning on the same 30 initial poses. Set the win and tie counts, then see how the denominator changes the headline.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Recreate the recorded result of 16 eight-move wins with three ties. Start with Four-move wins 4, Tied pairs 3 (fixed). How many poses favored four moves?</li>
+      <li><strong>Intermediate</strong> · Create an even split among decisive pairs, with 12 eight-move wins. Start with Four-move wins 11, Tied pairs 3. Why is the all-pairs rate below 50%?</li>
+      <li><strong>Advanced</strong> · Give eight moves at least 60% of decisive wins while keeping its share of all pairs at or below 50%. Start with Four-move wins 16, Tied pairs 1. Do these counts establish the larger average overlap?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Every pair is either a four-move win, an eight-move win or a tie. The decisive rate excludes ties. Only 11 four-move wins and three ties reproduce the measured counts. Other settings are hypothetical.</p></details>
+    <a class="fx-next" href="#practice">Review all exercises →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
 </div></section>
 <nav class="reading-path wrap" aria-label="Guide reading order">
   <a href="./model.html" rel="prev"><span>Previous</span>Inside the model</a>

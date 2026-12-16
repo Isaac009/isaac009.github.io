@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./ppo.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#critic">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>6×</strong><div><b>Fewer episodes</b><span>To reach 90% training success: about 1,500 versus 9,000 for REINFORCE.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-ppo">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 3 sections">
     <div><p class="eyebrow">Better advantages</p>
@@ -265,7 +290,25 @@ policy_loss = -torch.min(ratio * adv, torch.clamp(ratio, 1 - CLIP, 1 + CLIP) * a
       <p>It takes about a minute. The GAE and rollout helpers it uses live in <code>common/rollout.py</code>. If you ran lesson 2 first, <code>outputs/03_ppo/ppo_vs_reinforce.png</code> includes REINFORCE for comparison.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-ppo" open>
+  <summary id="practice-rl-ppo"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Find where PPO stops the incentive</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Work through the clipped objective for one sampled action. Change its probability ratio, advantage, and clip range to inspect both useful and harmful directions of an update.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · For advantage +1 and ε = 0.2, reach a clipped objective of 1.20 while the unclipped objective is at least 1.30. Start with New / old probability ratio 1 ×, Advantage 1 (fixed), Clip range ε 0.2 (fixed). Why does the clipped objective flatten here?</li>
+      <li><strong>Intermediate</strong> · Change the sign of the advantage. Find a clipped objective of −0.80 and an unclipped objective of −0.60. Start with New / old probability ratio 1 ×, Advantage 1, Clip range ε 0.2 (fixed). Which direction is clipped for an action with negative advantage?</li>
+      <li><strong>Advanced</strong> · Find a ratio at least 0.20 above the upper clip edge while both objectives equal −1.40. Show an out-of-range update that has not become flat. Start with New / old probability ratio 1.5 ×, Advantage 1, Clip range ε 0.2. What does this example show about PPO clipping?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The objective to maximize is min(ratio × A, clip(ratio, 1 − ε, 1 + ε) × A). The lesson’s usual ε is 0.2. Clipping removes the incentive for further helpful movement beyond one edge, depending on the sign of A. It is not a hard constraint on the actual ratio and does not freeze every out-of-range update. This is one sample’s surrogate objective, not a complete PPO loss or a guarantee of policy improvement.</p></details>
+    <a class="fx-next" href="./tiny-vla.html#practice-rl-tiny-vla">Next exercise · Decode an action token →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>λ.</strong> Run with <code>LAM = 0.0</code> and <code>LAM = 1.0</code>. Which learns faster? Which is noisier?</li>

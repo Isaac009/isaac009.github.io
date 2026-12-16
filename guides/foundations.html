@@ -15,6 +15,11 @@
   <script defer src="./paired-replay.js"></script>
   <link rel="stylesheet" href="./execution-overlay.css">
   <script defer src="./navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="./exercises/exercises.css">
+  <script defer src="./exercises/engine.js"></script>
+  <script defer src="./exercises/diffusion.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#coordinates">Skip to the prerequisites</a>
@@ -163,7 +168,45 @@
       <figcaption>From (78, 52) to (80, 51). The ring marks where the fingertip is asked to go.</figcaption>
     </figure>
   </div></header>
-  <div class="wrap technical-layout">
+  <!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(25)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-dp-index-idea" data-jump="dp-index-idea"><span>01</span>Choose a side of the block<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-training" data-jump="dp-index-training"><span>02</span>Recover the noise in one command<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-demo" data-jump="dp-index-demo"><span>03</span>Refine a draft without moving<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-acting" data-jump="dp-index-acting"><span>04</span>React to a mid-push slip<span data-score></span></a></li>
+        <li><a href="./index.html#practice-dp-index-findings" data-jump="dp-index-findings"><span>05</span>Read a relative improvement<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-coordinates" data-jump="dp-foundations-coordinates"><span>06</span>Read a destination on the image grid<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-policy" data-jump="dp-foundations-policy"><span>07</span>Pair observations with commands<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-behavior-cloning" data-jump="dp-foundations-behavior-cloning"><span>08</span>Fit a two-coordinate command<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-training" data-jump="dp-foundations-training"><span>09</span>Set the noise level<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-acting" data-jump="dp-foundations-acting"><span>10</span>Revise an entire action table<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-noise-walkthrough" data-jump="dp-foundations-noise-walkthrough"><span>11</span>Keep track of dot 9<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-execution-overlay" data-jump="dp-foundations-execution-overlay"><span>12</span>Separate command and fingertip motion<span data-score></span></a></li>
+        <li><a href="#practice-dp-foundations-horizons" data-jump="dp-foundations-horizons"><span>13</span>Count the commands left after a slip<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-frozen-features" data-jump="dp-behavior-cloning-frozen-features"><span>14</span>Take a policy-weight update<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-encoder" data-jump="dp-behavior-cloning-encoder"><span>15</span>Size a head on frozen features<span data-score></span></a></li>
+        <li><a href="./behavior-cloning.html#practice-dp-behavior-cloning-newton-connection" data-jump="dp-behavior-cloning-newton-connection"><span>16</span>Choose the gripper’s training label<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-window" data-jump="dp-model-window"><span>17</span>Slice a prediction into commands<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-loss" data-jump="dp-model-loss"><span>18</span>Inspect what an averaged noise loss hides<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-network" data-jump="dp-model-network"><span>19</span>Separate scene effects from starting noise<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-sampling" data-jump="dp-model-sampling"><span>20</span>Combine route frequency with noisy evidence<span data-score></span></a></li>
+        <li><a href="./model.html#practice-dp-model-notebook" data-jump="dp-model-notebook"><span>21</span>Audit the mix of evaluation starts<span data-score></span></a></li>
+        <li><a href="./activities.html#practice-dp-activities-predict" data-jump="dp-activities-predict"><span>22</span>Decide when to return to the block<span data-score></span></a></li>
+        <li><a href="./activities.html#practice-dp-activities-draw" data-jump="dp-activities-draw"><span>23</span>Test an averaged route against the obstacle<span data-score></span></a></li>
+        <li><a href="./activities.html#practice-dp-activities-score" data-jump="dp-activities-score"><span>24</span>Rebuild the score from pixel counts<span data-score></span></a></li>
+        <li><a href="./activities.html#practice-dp-activities-horizons" data-jump="dp-activities-horizons"><span>25</span>Audit the 30 paired trials<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-dp-foundations-coordinates">Practice this chapter →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
+<div class="wrap technical-layout">
     <nav class="track-nav" aria-label="Foundations sections">
       <p class="eyebrow">On this page</p>
       <a href="#coordinates">Read a position</a><a href="#policy">Read a demonstration</a><a href="#behavior-cloning">Imitate a command</a><a href="#training">Learn from noise</a><a href="#acting">Make a new plan</a><a href="#noise-walkthrough">See the noise steps</a><a href="#execution-overlay">Follow the executed push</a><a href="#horizons">Four or eight moves?</a>
@@ -177,13 +220,49 @@
         <details class="method-note"><summary>Try it. From (78, 52), where is (80, 51)?</summary>
           <p>Two squares to the right and one up. The differences are +2 and −1. The command stores the destination (80, 51). You calculated the movement needed to reach it.</p>
         </details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-coordinates">
+  <summary id="practice-dp-foundations-coordinates"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Read a destination on the image grid</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The fingertip starts at (78, 52). Enter the next destination. Image x increases to the right and y increases downward.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Move two grid squares to the right. Start with Destination x 78, Destination y 52 (fixed). Which x value belongs in the destination command?</li>
+      <li><strong>Intermediate</strong> · Recreate the lesson’s two-square move right and one-square move up. Start with Destination x 78, Destination y 52. Why is the vertical change negative?</li>
+      <li><strong>Advanced</strong> · Move exactly five squares in a straight line, ending left and below the start. Start with Destination x 79, Destination y 52. Is there more than one integer solution?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Subtract each start coordinate from its destination. The length of that displacement is the square root of the sum of its two squared components.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-policy">Next exercise · Pair observations with commands →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="policy">
         <p class="eyebrow chapter-label">Prerequisites</p>
         <h2>Read a demonstration.</h2>
         <p>Imagine someone steering the fingertip. The robot records a camera frame and the fingertip’s measured position. Together they form an <strong>observation</strong>. The destination the person commands next is an <strong>action</strong>. A recording that pairs observations with the person’s actions is a <strong>demonstration</strong>.</p>
         <p>A <strong>policy</strong> uses observations to choose actions. Teaching a policy from demonstrations is called <strong>imitation learning</strong>.</p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-policy">
+  <summary id="practice-dp-foundations-policy"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Pair observations with commands</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">A recording holds one image and one issued command per tick. Build training examples from consecutive images and the commands beginning at the last observed tick.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Collect 24 distinct one-image, one-command training pairs. Start with Recording length 16 ticks, Images per example 1 (fixed), Commands per example 1 (fixed). Which part of a demonstration is the action label?</li>
+      <li><strong>Intermediate</strong> · Start the first command at index 1 and extract 12 complete windows of four commands. Start with Recording length 16 ticks, Images per example 1, Commands per example 4 (fixed). What do the two consecutive images provide?</li>
+      <li><strong>Advanced</strong> · Make 15 complete examples spanning 18 ticks each. Place the first command at index 2. Start with Recording length 10 ticks, Images per example 1, Commands per example 1. Why split recordings before making overlapping windows?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The last observed tick also holds the first label. Each window spans images + commands − 1 ticks. Slide it by one tick without padding. Tick indices begin at zero.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-behavior-cloning">Next exercise · Fit a two-coordinate command →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="behavior-cloning">
         <p class="eyebrow chapter-label">Behavior cloning</p>
         <h2>Imitate the next command.</h2>
@@ -191,7 +270,25 @@
         <p><a class="text-link" href="./behavior-cloning.html">Work through one driving command and compare it with Newton’s grasp.</a></p>
         <p>What if two people see the same scene and choose different routes around the block? A policy trained to give one answer with squared error tends toward their average. That could send the fingertip straight into the block. Diffusion Policy learns a distribution over demonstrated pushes so it can sample one coherent route.</p>
         <p>A <strong>distribution</strong> describes the possible plans and how likely each is. <strong>Sampling</strong> means drawing one plan from those possibilities. <strong>Conditioning</strong> means those possibilities depend on what the robot sees. A fingertip already on the left might make a left approach more likely.</p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-behavior-cloning">
+  <summary id="practice-dp-foundations-behavior-cloning"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Fit a two-coordinate command</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The expert asks for (80, 51). Change a direct policy’s prediction and compare the two signed errors with their mean squared error.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Repair the one-square shortfall in the lesson. Start with Predicted x 79, Predicted y 51 (fixed). What was the starting loss?</li>
+      <li><strong>Intermediate</strong> · Miss two squares to the left and two below the expert. Start with Predicted x 80, Predicted y 51. Why is the mean squared error still positive?</li>
+      <li><strong>Advanced</strong> · Find an error of 12.5 averaged over both axes. Overshoot x and undershoot y. Start with Predicted x 80, Predicted y 51. Can you infer the exact predicted pair from the loss alone?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Prediction minus the expert target gives a signed error. Average the squares of both coordinate errors so a positive and a negative miss cannot cancel.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-training">Next exercise · Set the noise level →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="training">
         <p class="eyebrow chapter-label">Training</p>
         <h2>Give the model a mistake it can measure.</h2>
@@ -205,14 +302,50 @@
         <details class="method-note"><summary>Work out the loss for one number</summary>
           <p>Suppose the actual noise was −1.20 and the estimate was −0.80. They differ by 0.40. Squaring that gives 0.40 × 0.40 = <strong>0.16</strong>. Squaring makes misses in either direction count. The training loss averages squared errors across many numbers. <a class="text-link" href="./model.html#loss">Change the estimate in the loss calculator.</a></p>
         </details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-training">
+  <summary id="practice-dp-foundations-training"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Set the noise level</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">A normalized action of 0.6 is mixed with one fixed sample of noise. Change the retained signal power and watch the two contributions combine.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Retain the entire clean signal. Start with Signal power 36 %, Noise sample 1 (fixed). What happens to the noise contribution?</li>
+      <li><strong>Intermediate</strong> · Produce a signal term of 0.48 and a noise term of −0.30. Start with Signal power 100 %, Noise sample 1. What is the noisy input?</li>
+      <li><strong>Advanced</strong> · Cancel a nonzero signal with nonzero noise so the noisy action is exactly zero. Start with Signal power 100 %, Noise sample 0.5. Does a noisy input of zero prove that the clean action was zero?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>For cumulative signal power a, the noisy action is √a × 0.6 + √(1 − a) × the noise sample. Fixing a draw isolates the effect of the schedule. The endpoints show the mathematical limits.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-acting">Next exercise · Revise an entire action table →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="acting">
         <p class="eyebrow chapter-label">Using the trained model</p>
         <h2>Turn scattered dots into a push.</h2>
         <p>Now the robot is at a new table position. It has its recent observations and the weights it learned. With no demonstrated answer for this moment, it starts by filling the action table with random numbers.</p>
         <p>An <strong>encoder</strong> turns the camera view into numbers the network can use. On each <strong>denoising step</strong>, the network looks at the whole table and estimates its noise using the scene and the current noise level. A calculation called the <strong>scheduler</strong> uses that estimate to revise the table for the next, lower noise level. After a series of revisions, the rows describe an ordered path that fits the scene. The first usable destination might be the (80, 51) in the diagram. Starting from a different random table can produce another route around the same block.</p>
         <p>All those revisions happen on the computer. Physical motion begins when the controller receives a fingertip destination. After following a short stretch, the robot looks again and plans from the block’s actual position. <a class="text-link" href="./index.html#demo">Try the interactive sampler.</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-acting">
+  <summary id="practice-dp-foundations-acting"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Revise an entire action table</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">A draft stores two coordinates per destination. Each denoising call returns one prediction for every entry in the table.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Make the guide’s 32-entry draft. Start with Destinations 8, Denoising calls 1 (fixed). How many destinations are in this plan?</li>
+      <li><strong>Intermediate</strong> · Preserve the 32-entry table while producing 320 scalar predictions over the full refinement. Start with Destinations 8, Denoising calls 2. How many network calls produced that total?</li>
+      <li><strong>Advanced</strong> · Use exactly 384 scalar predictions with 40 to 50 entries in each draft. Start with Destinations 8, Denoising calls 2. Does equal output volume guarantee equal latency?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The table has shape destinations × 2. Counting entries across calls gives a volume of outputs, not a count of network calls or a direct measurement of computing time.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-noise-walkthrough">Next exercise · Keep track of dot 9 →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="noise-walkthrough" aria-labelledby="noise-walkthrough-title">
         <p class="eyebrow chapter-label">Visual walkthrough</p>
         <h2 id="noise-walkthrough-title">One push, two directions.</h2>
@@ -313,7 +446,25 @@
           <p>The planning panels replay the state-based policy from the guide’s experiment. It received the fingertip positions, block positions, and block angles from frames 42 and 43. Starting with random seed 859, we captured the initial plan and each of ten denoising updates. The two views share a playback clock so you can compare how their shapes change. Motion between slider stops connects the captured positions. The dots are numbered 1–16 in plan order. Dot 1 aligns with the older observation. Dot 2 is the first command the controller can send, so the initial selection, dot 9, is its eighth move. The scene stays still while the policy plans. <a class="text-link" href="./activities.html#horizons">Explore the experiment</a> · <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ dataset and teaching notebook</a></p>
         </details>
         <p><a class="text-link" href="#first-plan-dots">Follow your selected dot into the controller.</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-noise-walkthrough">
+  <summary id="practice-dp-foundations-noise-walkthrough"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Keep track of dot 9</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Dot 9 begins at (365, 269) in the recorded example and (219, 377) in the fresh draw. Move the second dot to compare positions at a single slot.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Align the two x-coordinates while leaving the draft y unchanged. Start with Draft x 219 px, Draft y 377 px (fixed). Why is there still a gap?</li>
+      <li><strong>Intermediate</strong> · Place the draft dot exactly on its recorded counterpart. Start with Draft x 219 px, Draft y 377 px. Does this match establish that the whole plan is identical?</li>
+      <li><strong>Advanced</strong> · Place the draft 50 pixels from the recorded dot, above it and to the right. Start with Draft x 219 px, Draft y 377 px. Must a useful sampler drive this gap to zero?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Euclidean gap compares the same numbered destination across two plans. Moving this dot by hand is a geometry exercise. A learned sampler updates all slots together and can generate a different valid path.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-execution-overlay">Next exercise · Separate command and fingertip motion →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="execution-overlay" aria-labelledby="execution-title">
         <p class="eyebrow chapter-label">Execution replay</p>
         <h2 id="execution-title">Where did the fingertip go?</h2>
@@ -404,7 +555,25 @@
           <p>After each group of four or eight commands, the policy used that run’s two latest observations to generate 16 fresh dots. Dot 1 aligns with the older observation, so each new plan begins sending at dot 2. We used ten denoising updates, rounded command coordinates to two decimals, and supplied the same starting noise whenever both runs replanned together. The first plan used seed 859. Later plans used 859000 plus the number of completed moves. The replay covers 16 moves, or 1.6 simulated seconds. <a class="text-link" href="./activities.html#horizons">Compare final overlap across starting poses.</a></p>
         </details>
         <script id="execution-samples" type="application/json">{"startTip":[405.40258,326.71317],"startBlock":[369.122896,339.519816,2.404622],"runs":{"4":[{"command":[399.18,310.75],"tip":[[405.13519,326.1141],[404.86173,325.4812],[404.58615,324.82757],[404.31162,324.16389],[404.04068,323.49881],[403.77532,322.83926],[403.51708,322.19072],[403.26711,321.55748],[403.02627,320.94282],[402.79514,320.34916]],"block":[367.716757,334.568618,2.351361]},{"command":[393.9,305.47],"tip":[[402.52128,319.72544],[402.21598,319.08391],[401.88857,318.43455],[401.54677,317.78541],[401.19686,317.14295],[400.84396,316.51225],[400.4922,315.89727],[400.14487,315.30101],[399.80456,314.72569],[399.47326,314.17288]],"block":[365.929291,329.505765,2.296729]},{"command":[390.46,299.75],"tip":[[399.11809,313.58641],[398.74738,312.97886],[398.36793,312.36054],[397.9853,311.73977],[397.60393,311.12326],[397.2274,310.51632],[396.85851,309.9231],[396.4994,309.3468],[396.15173,308.78979],[395.81667,308.25378]],"block":[363.779849,324.520743,2.242937]},{"command":[386.67,294.97],"tip":[[395.45716,307.69214],[395.08167,307.1156],[394.69717,306.53292],[394.3093,305.95114],[393.92261,305.37591],[393.54073,304.81166],[393.16652,304.26185],[392.80218,303.72908],[392.44939,303.21528],[392.10937,302.72178]],"block":[361.411741,319.868713,2.192407]},{"command":[383.5,288.24],"tip":[[391.75125,302.18216],[391.38225,301.61105],[391.00822,301.02045],[390.63392,300.42016],[390.26314,299.81813],[389.89888,299.22072],[389.54349,298.63299],[389.19874,298.05888],[388.86595,297.5014],[388.54606,296.9628]],"block":[358.826256,315.434505,2.143473]},{"command":[379.34,281.24],"tip":[[388.19809,296.37469],[387.83113,295.75286],[387.45265,295.11026],[387.06875,294.45748],[386.68433,293.80309],[386.30336,293.15394],[385.92894,292.51548],[385.56352,291.89196],[385.20895,291.28662],[384.8666,290.70189]],"block":[355.945664,311.000941,2.092931]},{"command":[373.0,274.89],"tip":[[384.47406,290.07598],[384.04528,289.42339],[383.59181,288.75599],[383.12311,288.08341],[382.64693,287.41341],[382.16951,286.75218],[381.69588,286.10457],[381.23001,285.47433],[380.77502,284.8643],[380.33328,284.27654]],"block":[352.561438,306.309756,2.037152]},{"command":[368.59,268.83],"tip":[[379.86245,283.65186],[379.37306,283.0039],[378.87372,282.34379],[378.37142,281.68056],[377.87175,281.02148],[377.37921,280.3723],[376.89728,279.73753],[376.42866,279.12064],[375.97538,278.52422],[375.5389,277.95014]],"block":[348.895887,301.769954,1.98068]},{"command":[347.22,266.31],"tip":[[374.90653,277.37448],[374.12377,276.8033],[373.22852,276.24143],[372.25224,275.69262],[371.22089,275.15974],[370.1558,274.64494],[369.07438,274.14975],[367.99069,273.6752],[366.91603,273.22191],[365.85935,272.79016]],"block":[342.776961,295.381345,1.897804]},{"command":[340.71,260.07],"tip":[[364.76251,272.31756],[363.64451,271.817],[362.52076,271.29908],[361.40366,270.77246],[360.30304,270.24414],[359.22662,269.71974],[358.18031,269.20372],[357.16856,268.69957],[356.19458,268.20995],[355.26054,267.73686]],"block":[334.745142,288.970648,1.811756]},{"command":[333.8,258.38],"tip":[[354.29871,267.26482],[353.32426,266.79833],[352.34945,266.34096],[351.38412,265.89546],[350.436,265.4639],[349.51116,265.04781],[348.61416,264.64827],[347.74843,264.26595],[346.91636,263.90123],[346.11954,263.55425]],"block":[327.247543,284.234166,1.743497]},{"command":[330.51,252.35],"tip":[[345.32598,263.16462],[344.54298,262.74477],[343.77625,262.30494],[343.0302,261.85353],[342.30816,261.39736],[341.61255,260.94196],[340.94503,260.49171],[340.30667,260.0501],[339.69801,259.61981],[339.11921,259.20288]],"block":[321.576007,281.180362,1.695409]},{"command":[322.95,247.4],"tip":[[338.49447,258.75131],[337.83924,258.27653],[337.16616,257.78795],[336.48553,257.29321],[335.80567,256.79848],[335.13323,256.30871],[334.47345,255.82781],[333.83039,255.35881],[333.20713,254.90402],[332.60596,254.46515]],"block":[315.928029,278.416074,1.647222]},{"command":[317.06,241.97],"tip":[[331.96956,253.9891],[331.31134,253.48807],[330.64226,252.97207],[329.97117,252.44925],[329.30518,251.9262],[328.64994,251.40819],[328.00985,250.89941],[327.38828,250.40309],[326.78774,249.9217],[326.21003,249.45707]],"block":[310.540665,275.971609,1.599592]},{"command":[309.43,238.72],"tip":[[325.58006,248.978],[324.91459,248.49216],[324.22736,248.00577],[323.52961,247.5238],[322.83041,247.05018],[322.13705,246.58799],[321.45528,246.13955],[320.78962,245.70661],[320.1435,245.29039],[319.51946,244.89171]],"block":[305.204959,273.711523,1.550169]},{"command":[303.03,235.55],"tip":[[318.85534,244.47935],[318.16579,244.06016],[317.46279,243.63971],[316.75606,243.22246],[316.05342,242.81193],[315.36107,242.41089],[314.68388,242.02145],[314.02559,241.64518],[313.389,241.28321],[312.77614,240.9363]],"block":[299.964972,271.68851,1.500254]}],"8":[{"command":[399.18,310.75],"tip":[[405.13519,326.1141],[404.86173,325.4812],[404.58615,324.82757],[404.31162,324.16389],[404.04068,323.49881],[403.77532,322.83926],[403.51708,322.19072],[403.26711,321.55748],[403.02627,320.94282],[402.79514,320.34916]],"block":[367.716757,334.568618,2.351361]},{"command":[393.9,305.47],"tip":[[402.52128,319.72544],[402.21598,319.08391],[401.88857,318.43455],[401.54677,317.78541],[401.19686,317.14295],[400.84396,316.51225],[400.4922,315.89727],[400.14487,315.30101],[399.80456,314.72569],[399.47326,314.17288]],"block":[365.929291,329.505765,2.296729]},{"command":[390.46,299.75],"tip":[[399.11809,313.58641],[398.74738,312.97886],[398.36793,312.36054],[397.9853,311.73977],[397.60393,311.12326],[397.2274,310.51632],[396.85851,309.9231],[396.4994,309.3468],[396.15173,308.78979],[395.81667,308.25378]],"block":[363.779849,324.520743,2.242937]},{"command":[386.67,294.97],"tip":[[395.45716,307.69214],[395.08167,307.1156],[394.69717,306.53292],[394.3093,305.95114],[393.92261,305.37591],[393.54073,304.81166],[393.16652,304.26185],[392.80218,303.72908],[392.44939,303.21528],[392.10937,302.72178]],"block":[361.411741,319.868713,2.192407]},{"command":[380.92,286.52],"tip":[[391.72545,302.16496],[391.31027,301.56306],[390.87422,300.93111],[390.42583,300.28143],[389.97207,299.62408],[389.51854,298.96716],[389.06973,298.31715],[388.62918,297.67917],[388.19965,297.05719],[387.78323,296.45424]],"block":[358.452026,314.846523,2.137031]},{"command":[375.23,280.97],"tip":[[387.32456,295.81704],[386.83668,295.1588],[386.33031,294.49033],[385.81421,293.82035],[385.29549,293.15586],[384.77986,292.5024],[384.27185,291.86432],[383.77503,291.24491],[383.29212,290.64663],[382.82517,290.07124]],"block":[354.906976,309.624351,2.077932]},{"command":[369.55,273.83],"tip":[[382.31887,289.44852],[381.78613,288.79416],[381.23758,288.12102],[380.68186,287.43961],[380.12597,286.75838],[379.5755,286.08411],[379.03486,285.42216],[378.50751,284.77667],[377.99605,284.15082],[377.50242,283.54692]],"block":[350.91373,304.49933,2.017892]},{"command":[362.62,266.88],"tip":[[376.95869,282.89714],[376.38033,282.21714],[375.78003,281.51977],[375.16819,280.81548],[374.55324,280.11269],[373.94194,279.41813],[373.33969,278.7371],[372.75069,278.07371],[372.17818,277.43106],[371.62459,276.81143]],"block":[346.403734,299.403688,1.9552]},{"command":[341.59,263.93],"tip":[[370.88138,276.18691],[369.99389,275.56472],[368.99986,274.95063],[367.93054,274.34914],[366.81168,273.76377],[365.66437,273.19713],[364.50578,272.65114],[363.34975,272.12715],[362.20733,271.62598],[361.08722,271.14808]],"block":[339.221238,292.651048,1.867795]},{"command":[335.08,257.45],"tip":[[359.93106,270.62878],[358.75762,270.08156],[357.5821,269.51746],[356.41665,268.94551],[355.27093,268.37299],[354.15245,267.80575],[353.06693,267.2484],[352.01865,266.70453],[351.01064,266.1769],[350.04493,265.66752]],"block":[330.402613,286.311409,1.781409]},{"command":[328.18,255.56],"tip":[[349.05371,265.15894],[348.05199,264.65609],[347.0519,264.16284],[346.06311,263.68222],[345.09325,263.2165],[344.14822,262.76736],[343.23252,262.33597],[342.34943,261.9231],[341.50127,261.52918],[340.68953,261.15435]],"block":[323.199395,282.139128,1.719323]},{"command":[324.78,249.63],"tip":[[339.88104,260.73924],[339.08323,260.29606],[338.30196,259.83485],[337.54172,259.36384],[336.80591,258.88969],[336.09701,258.41777],[335.41671,257.95236],[334.76611,257.49681],[334.14577,257.0537],[333.55583,256.62498]],"block":[316.662965,278.888969,1.665684]},{"command":[319.03,244.33],"tip":[[332.93863,256.15905],[332.30578,255.66802],[331.66674,255.16181],[331.02914,254.64852],[330.39907,254.13471],[329.78133,253.62561],[329.17962,253.12538],[328.59675,252.63724],[328.03479,252.16365],[327.49518,251.70645]],"block":[311.364617,276.476625,1.621055]},{"command":[315.18,241.75],"tip":[[326.94034,251.24112],[326.37886,250.77395],[325.81769,250.30997],[325.26237,249.85319],[324.7173,249.40673],[324.18586,248.973],[323.67066,248.55378],[323.17359,248.15037],[322.696,247.76363],[322.23876,247.39411]],"block":[306.961403,274.567032,1.581853]},{"command":[307.13,237.08],"tip":[[321.72189,246.99535],[321.16247,246.57719],[320.57461,246.14769],[319.96988,245.71341],[319.35769,245.27966],[318.74566,244.85066],[318.13989,244.42975],[317.54517,244.01953],[316.96524,243.62195],[316.40294,243.23847]],"block":[302.417263,272.69161,1.539384]},{"command":[300.13,235.73],"tip":[[315.79038,242.8566],[315.14372,242.47984],[314.47626,242.11094],[313.79883,241.752],[313.12019,241.40464],[312.44738,241.06999],[311.78596,240.74888],[311.14027,240.4418],[310.51361,240.14902],[309.90844,239.87061]],"block":[297.419863,270.793554,1.491388]}]}}</script>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-execution-overlay">
+  <summary id="practice-dp-foundations-execution-overlay"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Separate command and fingertip motion</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Two fingertips begin at the same point. Their controllers follow a fraction of the remaining gap to two different fixed targets on each tick.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Make the fingertips separate by 0.93 units after one tick. Start with Command gap 0 units, Response per tick 30 % (fixed), Ticks 1 (fixed). Why is this close to, but different from, the recorded 0.92?</li>
+      <li><strong>Intermediate</strong> · Split a command difference evenly into 2 units of movement and 2 units of lag. Start with Command gap 3 units, Response per tick 30 %, Ticks 1 (fixed). Which quantity represents motion you would actually observe?</li>
+      <li><strong>Advanced</strong> · Find a response and tick count that transfer 3.5 units and leave 0.5 units of lag. Start with Command gap 3 units, Response per tick 20 %, Ticks 1. Why does each tick move less than the previous one?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>After n ticks, lag = command gap × (1 − response fraction)ⁿ. The fingertip gap is the command gap minus that lag. This first-order teaching model omits the simulator’s contacts, inertia and changing commands.</p></details>
+    <a class="fx-next" href="#practice-dp-foundations-horizons">Next exercise · Count the commands left after a slip →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="horizons">
         <p class="eyebrow chapter-label">Connect it to the experiment</p>
         <h2>What changes with four or eight moves?</h2>
@@ -415,7 +584,25 @@
         <p>See how that trade-off played out from the same 30 starting poses. The chart scores each run by how closely the block covered its target at the end. <a class="text-link" href="./activities.html#horizon-margins">Compare four and eight moves on each pose.</a></p>
         <p>How would a policy learn to change the whole plan by predicting arrows? <a class="text-link" href="./flow-matching.html">Try the flow matching walkthrough.</a></p>
         <p class="source-line">Further reading from the researchers. <a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy project</a> · <a href="https://arxiv.org/html/2303.04137v4#S3">Method in the paper</a> · <a href="https://github.com/real-stanford/diffusion_policy/blob/5ba07ac6661db573af695b419a7947ecb704690f/diffusion_policy/policy/diffusion_unet_image_policy.py">Image policy implementation</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="dp-foundations-horizons">
+  <summary id="practice-dp-foundations-horizons"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Count the commands left after a slip</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The plan always contains 16 slots. A slip happens just after a move in the first execution chunk. Count how long the controller continues before looking again.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · After a slip on move two, allow exactly two more moves before the next look. Start with Executed per plan 8 moves, Slip after move 2 (fixed), Control rate 10 Hz (fixed). Which horizon did you change?</li>
+      <li><strong>Intermediate</strong> · Use four plans over 24 moves with three stale moves after the slip. Start with Executed per plan 8 moves, Slip after move 1, Control rate 10 Hz (fixed). Which slip in a chunk creates the shortest wait?</li>
+      <li><strong>Advanced</strong> · Schedule three plans over 24 moves. Wait 200 ms after the slip with at least four stale moves. Start with Executed per plan 4 moves, Slip after move 2, Control rate 10 Hz. Does doubling the control rate halve the number of stale moves?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The next observation occurs after the last move of the chunk, so stale moves = chunk length − slip index. Divide by the control rate for the wait in seconds. This excludes planning latency.</p></details>
+    <a class="fx-next" href="./behavior-cloning.html#practice-dp-behavior-cloning-frozen-features">Next exercise · Take a policy-weight update →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
     </article>
   </div>
 <nav class="reading-path wrap" aria-label="Guide reading order">

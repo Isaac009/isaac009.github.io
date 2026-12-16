@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./low-level.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#dds">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>5</strong><div><b>Numbers per motor</b><span>Target angle and velocity, extra torque, two gains.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-low-level">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 2 sections">
     <div><p class="eyebrow">Messages</p>
@@ -331,7 +356,25 @@ t=   4.8s  right elbow  target=+0.40  measured=+0.42 rad</code></pre>
       <p>The limp forearm starts hanging at 1.25 rad. During the wave the measured angle trails the target by up to 0.14 rad while it swings, and gets within 0.02 rad at the turning points. That is the PD lab’s lag and sag, at 1 Hz. If the controller says it received no <code>rt/lowstate</code>, the simulator isn’t running. If the readings jump around, two simulators are fighting over the same DDS domain: close the extra window.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-low-level" open>
+  <summary id="practice-g1-low-level"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Trace a motor torque request</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Use the elbow’s 25 N·m limit to distinguish requested torque from applied torque. Then inspect how damping interacts with the simulator’s time step.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Choose a position error that requests 10 N·m with kp = 40 and kd = 1. Start with Position error 0.5 rad, Stiffness kp 40 N·m/rad (fixed), Damping kd 1 N·m·s/rad (fixed). Why does the request differ from kp times the position error?</li>
+      <li><strong>Intermediate</strong> · Request 30 N·m while observing the elbow apply only 25 N·m. Change the position error and stiffness. Start with Position error 0.5 rad, Stiffness kp 40 N·m/rad, Damping kd 1 N·m·s/rad (fixed). What happens if you keep increasing the positive request beyond this point?</li>
+      <li><strong>Advanced</strong> · Keep requested and applied torque between 10 and 20 N·m. At the same time, put the damping step ratio between 0.8 and 1.2. Start with Position error 0.5 rad, Stiffness kp 80 N·m/rad, Damping kd 20 N·m·s/rad. What can you conclude from this damping step ratio?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>This single snapshot sets measured velocity to +2 rad/s, target velocity to zero, and feed-forward torque to zero. Requested torque is kp × position error − 2kd and is clipped to ±25 N·m. The damping step ratio is kd × 0.005 / 0.0445, using the lesson’s 5 ms step and elbow inertia. A ratio below 2 is the isolated explicit-damping condition, not a stability guarantee for the complete PD robot.</p></details>
+    <a class="fx-next" href="./walking-policy.html#practice-g1-walking-policy">Next exercise · Decode a knee action →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Weak knees.</strong> Set the knee gains to kp 30 and lower the robot onto the floor with <kbd>8</kbd>. How far do the knees sag? Predict it from the PD lab first.</li>

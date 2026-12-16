@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./walking-policy.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#loop">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>20</strong><div><b>Milliseconds per step</b><span>Ten 2 ms physics steps run on each set of targets.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-walking-policy">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 3 sections">
     <div><p class="eyebrow">The loop</p>
@@ -276,7 +301,25 @@
       <p>That is 0.59 m/s for a 0.5 m/s command, with its heading wandering 19° over 20 s. Lesson 5 uses this scorecard to test your own policy.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-walking-policy" open>
+  <summary id="practice-g1-walking-policy"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Decode a knee action</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The walker turns a network action into an offset from its 0.67 rad knee pose. Compare the new target with the preceding target without assuming the knee instantly reaches either one.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · With the lesson’s 0.5 rad action scale, make the new knee target exactly 0.92 rad. Start with New action 0, Action scale 0.5 rad (fixed), Previous action 0 (fixed). What does an action of zero request?</li>
+      <li><strong>Intermediate</strong> · Keep the target at 0.92 rad while reducing the maximum offset for a unit action to 0.25 rad. Start with New action 0.5, Action scale 0.5 rad, Previous action 0 (fixed). Why is the same network action insufficient after halving the scale?</li>
+      <li><strong>Advanced</strong> · Keep the 0.92 rad target and 0.25 rad maximum offset, but make the target change from the previous action no larger than 0.05 rad. Start with New action 0.5, Action scale 0.5 rad, Previous action -1. Does a small change in target prove the measured knee follows it without lag?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Target angle is 0.67 + scale × action. The preceding target uses the same pose and scale with the previous action. The maximum offset shown assumes actions stay within the exercise’s range of −1 to +1. This decodes targets only. It does not integrate joint motion, model actuator torque, or establish that a changed action scale preserves a trained gait.</p></details>
+    <a class="fx-next" href="./training.html#practice-g1-training">Next exercise · Audit a walking reward →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Change the beat.</strong> In <code>scripts/pg_play_g1.py</code>, set <code>GAIT_FREQ = 1.25</code>, then <code>2.0</code>. The policy trained on 1.25–1.5 Hz. What happens outside that range?</li>

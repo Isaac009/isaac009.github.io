@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./simulator.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#model">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>139</strong><div><b>N·m at each knee</b><span>The strongest motors. The weakest wrist joints get 5.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-simulator">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 1 sections">
     <div><p class="eyebrow">The model</p>
@@ -284,7 +309,25 @@ while True:
       <p>The viewer is MuJoCo’s <em>passive</em> viewer: the script runs the physics and the window only draws it. The pause, reset and actuator sliders in the panels therefore have little effect.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-simulator" open>
+  <summary id="practice-g1-simulator"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Feel the support band</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The simulator can suspend the torso on a spring and damper. Change extension and motion to separate their contributions to the support force.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · With no motion along the band, produce a combined force of 300 N by changing its extension. Start with Band extension 0.5 m, Band-axis velocity 0 m/s (fixed), Damping coefficient 100 N·s/m (fixed). Why is the damping contribution zero here?</li>
+      <li><strong>Intermediate</strong> · Make the spring contribute 400 N while the combined force is only 300 N. Use motion along the band to account for the difference. Start with Band extension 1 m, Band-axis velocity 0 m/s, Damping coefficient 100 N·s/m (fixed). What does the negative damping contribution tell you?</li>
+      <li><strong>Advanced</strong> · Reach 340–350 N of combined force with no more than 300 N from the spring. Arrange for the damper to supply at least 50 N of the total. Start with Band extension 1 m, Band-axis velocity 0.5 m/s, Damping coefficient 100 N·s/m. Will that extra damping contribution remain after the torso stops moving along the band?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>This snapshot uses the lesson’s band equation F = 200 × extension − damping × velocity. Extension is distance minus the band length. Velocity is signed along the convention in that equation. The default damping is 100 N·s/m. Geometry, gravity, contacts, and body acceleration are omitted, so these numbers do not predict a suspended pose or balance.</p></details>
+    <a class="fx-next" href="./low-level.html#practice-g1-low-level">Next exercise · Trace a motor torque request →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Lower the robot.</strong> In the viewer, press <kbd>8</kbd> until the feet touch the floor. Does it match the calculator? What happens if you keep pressing?</li>

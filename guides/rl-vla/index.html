@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./start.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#vla">Skip to the lesson</a>
@@ -146,6 +151,26 @@
     <figcaption>The white ring is the robot. The red box and the green ball are decoys. Touching one ends the try with no reward.</figcaption>
   </figure>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-index">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Start page sections">
     <div><p class="eyebrow">The idea</p>
@@ -227,7 +252,25 @@
       <p>Imitation gives RL a starting point that already succeeds sometimes. RL turns “sometimes” into “reliably”. <strong>Imitation gives the starting point; RL does the improving.</strong> <a class="text-link" href="./rl-finetune.html#why-imitation">Lesson 5 measures this.</a></p>
     </section>
 
-    <section id="course"><p class="eyebrow chapter-label">The course</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-index" open>
+  <summary id="practice-rl-index"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Find a first successful attempt</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The overview explains why an imitation checkpoint helps a robot discover sparse rewards. Explore how reliable individual moves, task length, and a rollout budget change the chance of seeing a success.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the five-move task and 20-attempt budget. Raise the chance of seeing at least one success to 75% or more. Start with Chance of a good move 0.3, Moves required 5 moves (fixed), Independent attempts 20 attempts (fixed). Why can imitation help before the first RL update?</li>
+      <li><strong>Intermediate</strong> · Explore task length as well as move quality. With 20 attempts, obtain 10–15% success per attempt and at least a 90% chance of discovering a success. Start with Chance of a good move 0.5, Moves required 8 moves, Independent attempts 20 attempts (fixed). If the per-attempt probability stays fixed, what does increasing the rollout count do?</li>
+      <li><strong>Advanced</strong> · Work with a rare-success task. Keep success per attempt at or below 2%, reach at least an 80% chance of seeing a success, and keep expected successes at or below 1.8. Start with Chance of a good move 0.4, Moves required 8 moves, Independent attempts 20 attempts. Does an expected count of 1.7 mean this batch must contain a successful attempt?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>One attempt succeeds only if every move is good. With independent moves its success probability is q = p raised to the number of moves. Across N independent attempts, the chance of any success is 1 − (1 − q) raised to N, while the expected number is Nq. Real robot errors are correlated, tasks may allow recovery, and imitation changes more than a single probability. These are assumed probabilities, not measured TinyVLA results.</p></details>
+    <a class="fx-next" href="./rl-basics.html#practice-rl-rl-basics">Next exercise · Update one Q-table entry →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="course"><p class="eyebrow chapter-label">The course</p>
       <h2>Seven lessons, one tiny robot.</h2>
       <p>Everything happens in <strong>LangGrid</strong>, an 8 × 8 table seen through a 32 × 32 pixel camera. Each scene holds three objects: the one the instruction names, a decoy with the same colour and a decoy with the same shape. Neither the picture nor the words alone say where to go. The robot needs both, which is the core VLA problem in miniature.</p>
       <ol class="rlv-course">

@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./finetune.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#recipe">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>61%</strong><div><b>Imitation + GRPO</b><span>39,680 episodes, no critic.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-rl-finetune">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 5 sections">
     <div><p class="eyebrow">The method</p>
@@ -304,7 +329,25 @@ python lessons/05_rl_finetune_vla/compare.py</code></pre>
       <p>On the reference laptop CPU, PPO takes about 8 minutes, GRPO about 10 and PPO from scratch about 8. <code>compare.py</code> writes <code>comparison.png</code> and <code>outcomes.png</code> to <code>outputs/05_rl_finetune_vla/</code>, next to a GIF for each run.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-rl-finetune" open>
+  <summary id="practice-rl-rl-finetune"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Budget informative GRPO groups</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The lesson uses eight attempts per task and collects useful groups by dynamic sampling. Estimate how often a group contains both success and failure, and what that costs in rollouts.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the lesson’s group size of eight. Find an attempt success probability that makes at least 99% of groups informative. Start with Success probability per attempt 0.95, Attempts per group 8 attempts (fixed), Useful groups requested 16 groups (fixed). Why does an all-success group provide no relative reward signal here?</li>
+      <li><strong>Intermediate</strong> · Compare group sizes. Obtain an informative-group probability between 80% and 85%, while collecting 16 useful groups costs at most 320 expected attempts. Start with Success probability per attempt 0.95, Attempts per group 8 attempts, Useful groups requested 16 groups (fixed). Does a higher useful-group percentage alone prove a more efficient configuration?</li>
+      <li><strong>Advanced</strong> · Work in a harder sampling regime where only 30–40% of groups are informative. Request at least 16 useful groups while keeping the expected total at or below 200 attempts. Start with Success probability per attempt 0.95, Attempts per group 8 attempts, Useful groups requested 16 groups. What does an expected budget below 200 attempts guarantee for the next run?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>For independent binary-reward attempts with success probability p, a group of G is informative with probability u = 1 − p^G − (1 − p)^G. Dynamic sampling until K useful groups costs K × G / u attempts in expectation. An all-success or all-failure group has no within-group reward contrast. This model assumes identical independent attempts and tasks, and excludes training time, correlations, and other sources of gradient information.</p></details>
+    <a class="fx-next" href="./real-world.html#practice-rl-real-world">Next exercise · Plan an evaluation you can interpret →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>More data versus RL.</strong> Fine-tune the 1,000-demonstration checkpoint from lesson 4 with <code>--init outputs/checkpoints/vla_bc_1000.pt</code>. Does RL still help when imitation is already good? SimpleVLA-RL reports the biggest gains when demonstrations are scarce.</li>

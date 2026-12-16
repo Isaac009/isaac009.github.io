@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./training.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#task">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>2 h 10</strong><div><b>Minutes of training</b><span>On an RTX 5060 Ti with 8 GB, after 3 min of compiling.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-training">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 4 sections">
     <div><p class="eyebrow">The problem</p>
@@ -292,7 +317,25 @@
       <pre><code>./scripts/pg_train_g1.sh flat --load_checkpoint_path=runs/playground/&lt;run&gt;/checkpoints</code></pre>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-training" open>
+  <summary id="practice-g1-training"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Audit a walking reward</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Explore the exponential speed reward and the cost of ending an episode early. Keep the assumptions visible while comparing a high score with a successful walk.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · With σ = 0.25, reduce the constant speed error until the linear tracking reward is at least 0.95. Start with Constant speed error 0.4 m/s, Tracking width σ 0.25 m²/s² (fixed), Episode duration 20 s (fixed). What is the largest possible value of this tracking reward?</li>
+      <li><strong>Intermediate</strong> · Adjust error and reward width to make linear tracking reward 0.40–0.50. With a full 20 s episode, keep the simplified return between 43 and 45. Start with Constant speed error 0.2 m/s, Tracking width σ 0.25 m²/s², Episode duration 20 s (fixed). What does narrowing σ do for the same nonzero speed error?</li>
+      <li><strong>Advanced</strong> · Construct a run that incurs the 2-point termination penalty yet still earns a simplified return of at least 40, with linear tracking reward at least 0.85. Start with Constant speed error 0.6 m/s, Tracking width σ 0.25 m²/s², Episode duration 10 s. What does this result say about evaluating a walking policy?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Linear tracking reward is exp(−error² / σ). Angular and foot-phase tracking are assumed perfect, contributing 0.75 and 1.0. Multiplying their sum by duration sums constant rewards over 20 ms steps. A run shorter than 20 s is assumed to end in a fall and loses 100 × 0.02 = 2 points. A 20 s run reaches its time limit without that penalty. All other reward terms are omitted. This is reward arithmetic, not a prediction of learning or locomotion.</p></details>
+    <a class="fx-next" href="./testing.html#practice-g1-testing">Next exercise · Predict a commanded arc →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Change the recipe.</h2>
       <p>Change any task setting without editing code with <code>--playground_config_overrides</code>. It takes JSON with dotted names. 50M-step runs take about 35 minutes and are enough to compare.</p>
       <ol class="teaching-steps">

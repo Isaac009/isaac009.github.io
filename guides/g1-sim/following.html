@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./following.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#layers">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>87–96%</strong><div><b>Following rate when they walk at it</b><span>It steps aside facing them. Turning away: 64–76%.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-following">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 6 sections">
     <div><p class="eyebrow">Build</p>
@@ -328,7 +353,25 @@
       </ul>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-following" open>
+  <summary id="practice-g1-following"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Question an unseen-person prediction</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The follower extrapolates a tracked person while they are outside the camera view. Explore how a small velocity error and unmodeled acceleration grow with time.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Choose an unseen interval for which the constant-velocity prediction moves the person exactly 2 m. Start with Time out of view 1 s, Assumed velocity error bound 0.05 m/s (fixed), Assumed acceleration bound 0 m/s² (fixed). What assumption makes this straight-line prediction possible?</li>
+      <li><strong>Intermediate</strong> · Predict at least 1.6 m of travel while keeping the position-error bound no larger than 0.20 m. Acceleration remains zero for this challenge. Start with Time out of view 5 s, Assumed velocity error bound 0.05 m/s, Assumed acceleration bound 0 m/s² (fixed). What happens to the velocity-error contribution if time out of view doubles?</li>
+      <li><strong>Advanced</strong> · Predict at least 2.4 m of travel and include at least 0.18 m of possible error from acceleration. Keep the combined position-error bound at or below 0.50 m. Start with Time out of view 6 s, Assumed velocity error bound 0.05 m/s, Assumed acceleration bound 0.05 m/s². Does meeting this bound establish that a real person will be within 0.50 m of the prediction?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The predicted person travels at a constant 0.4 m/s, within the scripted speeds described in the lesson. Assuming zero initial position error, bounded velocity error e, and bounded unmodeled acceleration a, the position-error magnitude is bounded by e × time + 0.5 × a × time². This worst-case arithmetic is not the tracker’s Kalman covariance or a measured error. If the assumed bounds do not hold, neither does this guarantee.</p></details>
+    <a class="fx-next" href="#practice">Review all exercises →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Size against shape.</strong> Run <code>follow visit --camera --room --detector geometric</code> with <code>--record</code>. Watch where the green disc goes after the person stops by the coat stand. Why does size alone fail here, when it followed <code>loop</code> perfectly in the same room?</li>

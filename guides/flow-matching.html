@@ -13,6 +13,11 @@
   <script defer src="./flow/rl.js"></script>
   <script defer src="./flow/planning-cost.js"></script>
   <script defer src="./navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="./exercises/exercises.css">
+  <script defer src="./exercises/engine.js"></script>
+  <script defer src="./exercises/flow.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#basics">Skip to the walkthrough</a>
@@ -149,7 +154,31 @@
       <p>The training arrow points toward increasing x. Its length is 40 units for one full unit of flow time.</p>
     </figure>
   </div></header>
-  <div class="wrap technical-layout">
+  <!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(11)</span></summary>
+      <ol>
+        <li><a href="#practice-flow-basics" data-jump="flow-basics"><span>01</span>Move one planned destination<span data-score></span></a></li>
+        <li><a href="#practice-flow-learning" data-jump="flow-learning"><span>02</span>Construct a velocity training target<span data-score></span></a></li>
+        <li><a href="#practice-flow-training-progress" data-jump="flow-training-progress"><span>03</span>Pick a checkpoint under a time limit<span data-score></span></a></li>
+        <li><a href="#practice-flow-flow-lab" data-jump="flow-flow-lab"><span>04</span>Recompute the arrow after each update<span data-score></span></a></li>
+        <li><a href="#practice-flow-solver-steps" data-jump="flow-solver-steps"><span>05</span>Budget the recorded solver settings<span data-score></span></a></li>
+        <li><a href="#practice-flow-flow-execution" data-jump="flow-flow-execution"><span>06</span>Separate solver steps from robot moves<span data-score></span></a></li>
+        <li><a href="#practice-flow-comparison" data-jump="flow-comparison"><span>07</span>Compare noise and velocity targets<span data-score></span></a></li>
+        <li><a href="#practice-flow-notebook" data-jump="flow-notebook"><span>08</span>Separate average gains from individual failures<span data-score></span></a></li>
+        <li><a href="#practice-flow-rl-with-both-policies" data-jump="flow-rl-with-both-policies"><span>09</span>Balance value against a flow teacher<span data-score></span></a></li>
+        <li><a href="#practice-flow-reinforcement-learning" data-jump="flow-reinforcement-learning"><span>10</span>Update one horizon value<span data-score></span></a></li>
+        <li><a href="#practice-flow-planning-cost" data-jump="flow-planning-cost"><span>11</span>Find the price of a saved plan<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-flow-basics">Practice this chapter →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
+<div class="wrap technical-layout">
     <nav class="track-nav flow-contents" aria-label="Flow matching sections">
       <div>
         <p class="eyebrow">Learn the method</p>
@@ -179,7 +208,25 @@
         <p>Imagine editing dot 7 before the robot moves. An arrow of <strong>(+8, −4)</strong> means its planned destination changes eight units right and four up over one unit of <strong>flow time</strong>. Flow time, written <strong>τ</strong> (tau), counts progress from a random draft at 0 to a finished plan at 1. Throughout that calculation, the fingertip sits still.</p>
         <details class="method-note"><summary>If you follow that arrow for a quarter step, where does (80, 50) go?</summary>
           <p>One quarter of (+8, −4) is (+2, −1). The next draft puts dot 7 at <strong>(82, 49)</strong>. That small update is called an Euler step.</p></details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-basics">
+  <summary id="practice-flow-basics"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Move one planned destination</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Start dot 7 at (80, 50). Choose a flow-time step and an arrow, then read the next draft before the robot moves.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Use the chapter’s arrow (+8, −4) to place the next draft at (82, 49). Start with Flow-time step 0, Arrow x 8 units/flow time (fixed), Arrow y -4 units/flow time (fixed). What moved during this calculation?</li>
+      <li><strong>Intermediate</strong> · Keep the y arrow at −4. Choose the step and x arrow so the next draft is (84, 48). Start with Flow-time step 0.25, Arrow x 4 units/flow time, Arrow y -4 units/flow time (fixed). Why must both coordinates use the same step?</li>
+      <li><strong>Advanced</strong> · Reach (84, 47) while advancing no more than 0.25 units of flow time. Adjust both arrow components to fit the shorter step. Start with Flow-time step 0.5, Arrow x 4 units/flow time, Arrow y -4 units/flow time. Does a shorter step always create a smaller coordinate change?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>One Euler update adds step × arrow to the planned coordinate. Positive y points down the tabletop view. The arrow stays fixed during this one update. Flow time measures the plan calculation and does not specify seconds of physical motion.</p></details>
+    <a class="fx-next" href="#practice-flow-learning">Next exercise · Construct a velocity training target →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="learning"><p class="eyebrow chapter-label">Learning from demonstrations</p>
         <h2>Where do the right arrows come from?</h2>
         <ol class="teaching-steps">
@@ -192,7 +239,25 @@
           <p>In the figure above, x starts at 20 and ends at 60. At τ = ½ the input is 40, and the target velocity is +40. If the network predicts +36, this component adds (36 − 40)² = <strong>16</strong> to the sum of squared errors. The target stays +40 along this training pair’s straight line.</p>
           <p class="formula"><var>x</var>(τ) = (1 − τ) × noise + τ × demonstration<br>target velocity = demonstration − noise</p>
         </details>
-        <figure id="training-distribution" aria-labelledby="distribution-heading">
+        <!-- field-exercises -->
+<details class="fx" data-exercise="flow-learning">
+  <summary id="practice-flow-learning"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Construct a velocity training target</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Keep the noise coordinate at 20 and mix it with a demonstration. Compare a predicted arrow with the straight-line target using the guide’s scale of 70.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Find the halfway input of 40 for the 20-to-60 training pair. Leave the model’s +36 prediction fixed. Start with Training flow time 0, Predicted velocity 36 units/flow time (fixed), Demonstration coordinate 60 units (fixed). Why is the target arrow +40 even when the mixed coordinate is also 40?</li>
+      <li><strong>Intermediate</strong> · Move the mixed input to 50 and reduce this coordinate’s squared velocity error to zero. Start with Training flow time 0.5, Predicted velocity 36 units/flow time, Demonstration coordinate 60 units (fixed). Should the target velocity shrink as this straight-line pair approaches its demonstration?</li>
+      <li><strong>Advanced</strong> · Construct a new pair with target velocity +80, mixed coordinate 60, and zero scaled squared error. Start with Training flow time 0.5, Predicted velocity 36 units/flow time, Demonstration coordinate 60 units. Would a zero error on this one coordinate establish that the policy pushes successfully?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The mixed coordinate is (1 − time) × 20 + time × demonstration. Target velocity is demonstration − 20. The displayed error is ((prediction − target) / 70)² for one coordinate. The actual training loss averages all 32 scaled coordinates over many chunks.</p></details>
+    <a class="fx-next" href="#practice-flow-training-progress">Next exercise · Pick a checkpoint under a time limit →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<figure id="training-distribution" aria-labelledby="distribution-heading">
           <figcaption><h3 id="distribution-heading">How do thousands of training pairs move together?</h3>
             <p>Take dot 8 from each 16-command training window. Measure its horizontal offset from the fingertip at the start of that window. Negative values are to the left and positive values are to the right. Each bar shows the share of windows in one 20-unit interval. Drag the slider from noise (0) to human commands (1). The diamond marks the selected pair. Choose <strong>Model prediction</strong> to compare that pair’s target arrow with the update the model predicts.</p>
           </figcaption>
@@ -274,7 +339,25 @@
         </details>
         <p>Different demonstration and noise pairs can call for different arrows near the same draft. Across examples the network learns which update to expect given the draft, time and scene. That rule is called a <strong>velocity field</strong>. <a class="text-link" href="https://arxiv.org/html/2210.02747v2#S3">Flow Matching for Generative Modeling</a></p>
         <p>Does a model with smaller arrow errors also place the block more accurately? <a class="text-link" href="#notebook">Test two of these checkpoints yourself.</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-training-progress">
+  <summary id="practice-flow-training-progress"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Pick a checkpoint under a time limit</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Choose a checkpoint from the replay, numbered 0 through 4. The held-out errors are measured. The time per training update is hypothetical.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Find the first checkpoint below 0.75 error, using at most 100 updates. Start with Checkpoint index 0, Time per update 10 ms (fixed), Training runs 1 (fixed). How many practice chunks were processed in these 100 updates?</li>
+      <li><strong>Intermediate</strong> · Reach at most 0.50 error with one run of at most 9 seconds. Start with Checkpoint index 2, Time per update 12 ms, Training runs 1 (fixed). Why compare the saved models on the same held-out examples?</li>
+      <li><strong>Advanced</strong> · Budget three or more full runs at the checkpoint below 0.40 error. Spend exactly 48 seconds in total. Start with Checkpoint index 1, Time per update 10 ms, Training runs 1. Can the replay tell you the spread of errors over three independent runs?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The checkpoints represent 0, 100, 500, 1,500 and 4,000 updates. Each uses 192 chunks per update. The error comes from one held-out episode at four flow times. Serial time excludes evaluation and loading. Changing assumed cost or run count leaves the recorded errors unchanged.</p></details>
+    <a class="fx-next" href="#practice-flow-flow-lab">Next exercise · Recompute the arrow after each update →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="flow-lab"><p class="eyebrow chapter-label">Interactive walkthrough</p>
         <h2>Watch a draft become a push.</h2>
         <p>On the left, we know how the human push ends, so we can draw a training target. On the right, a small model trained for this guide gets fresh noise and two observations. It predicts an arrow for every dot, follows each arrow for one eighth of a unit of flow time, then predicts again from the updated plan.</p>
@@ -300,7 +383,25 @@
         <p class="flow-load" role="status">The diagrams use recorded model outputs from a held-out Push-T episode.</p>
         <noscript><p>Enable JavaScript to scrub the two views. After eight updates the model’s first command is (405.13, 313.31). The human’s first command was (397, 312).</p></noscript>
         <p>Click a dot in either view to track its place in the chunk. Move the slider back one step and add the displayed change to its position. You can predict where the ring will land on the next step.</p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-flow-lab">
+  <summary id="practice-flow-flow-lab"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Recompute the arrow after each update</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Explore one coordinate with a hand-written field pointing toward 60. Its arrow changes as the draft changes, just as the planning loop must ask the model again.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Starting at 20 with gain 1, finish at 50 and leave a final arrow of +10 by choosing the number of updates. Start with Euler updates 1 updates, Field gain 1 (fixed), Starting coordinate 20 units (fixed). Why is the second arrow smaller than the first?</li>
+      <li><strong>Intermediate</strong> · Starting at 20, choose gain and updates to finish between 55 and 57 with a final arrow between +6 and +10. Start with Euler updates 2 updates, Field gain 1, Starting coordinate 20 units (fixed). What does a nonzero final arrow mean here?</li>
+      <li><strong>Advanced</strong> · Choose a new start, gain and update count. Finish between 53 and 54, leave an arrow between +6 and +7, and stay within 0.5 units of the exact solution. Start with Euler updates 1 updates, Field gain 2, Starting coordinate 20 units. What does agreement with the exact solution establish?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>This illustrative scalar field is velocity = gain × (60 − x). Euler uses a step of 1 / updates and recomputes the arrow from the new x each time. The exact result at flow time 1 is 60 + (start − 60) × exp(−gain). These are teaching calculations, separate from the guide’s recorded neural-network outputs.</p></details>
+    <a class="fx-next" href="#practice-flow-solver-steps">Next exercise · Budget the recorded solver settings →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="solver-steps" aria-labelledby="solver-heading"><p class="eyebrow chapter-label">Push-T experiment</p>
         <h2 id="solver-heading">What changes if the solver takes smaller steps?</h2>
         <p>Give the model one update and it follows its first arrow all the way to flow time 1. Give it four updates and it travels one quarter of the way in flow time, asks for a fresh arrow, and repeats. Try both on the same push. The model, robot observations and starting noise stay fixed.</p>
@@ -350,7 +451,25 @@
           </table>
           <p>Going from 8 to 16 updates doubles the number of model calls and brings the average command gap down from 2.57 to 1.08 units here. These numbers measure agreement with a finer solver on one push. To judge task success, you would also measure final block overlap across starting poses.</p>
         </details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-solver-steps">
+  <summary id="practice-flow-solver-steps"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Budget the recorded solver settings</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Choose among the five recorded solver settings. Compare their measured command gaps with a planning-time budget based on an assumed cost per model call.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Generate one plan with a mean command gap at most 2.6 units using exactly eight model calls. Start with Update doublings from one 0 doublings, Assumed time per model call 1 ms (fixed), Plans to generate 1 plans (fixed). What is the reference used by the recorded gap?</li>
+      <li><strong>Intermediate</strong> · Use 16 model calls for one plan, reduce the recorded gap to at most 1.1 units, and model a total planning time of 64 ms. Start with Update doublings from one 3 doublings, Assumed time per model call 10 ms, Plans to generate 1 plans (fixed). Can this calculation establish that the real model takes 64 ms?</li>
+      <li><strong>Advanced</strong> · Plan a workload requiring 384 model calls. Keep the recorded command gap at most 1.1 units and the assumed total planning time at most 800 ms. Start with Update doublings from one 3 doublings, Assumed time per model call 10 ms, Plans to generate 12 plans. What tradeoff appears when the solver takes more updates?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Doublings 0, 1, 2, 3 and 4 select 1, 2, 4, 8 and 16 Euler updates. Gaps are the chapter’s measured mean command distances from a 64-update reference on one pose. Total calls = updates × plans. Time = calls × assumed milliseconds per call, excluding every other cost. Planning time was not measured in these data.</p></details>
+    <a class="fx-next" href="#practice-flow-flow-execution">Next exercise · Separate solver steps from robot moves →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="flow-execution"><p class="eyebrow chapter-label">Controller replay</p>
         <h2>What reaches the fingertip?</h2>
         <p>For this replay, both robots start with the same eight-update plan from the walkthrough. Here all 16 dots are future commands, so dot 1 goes first. One robot observes again after four moves and the other after eight. Scrub to move 5 to see the first command from a fresh plan alongside the command it replaced.</p>
@@ -388,7 +507,25 @@
         <noscript><p>The first four moves match. At the end of move 5, the simulated fingertips are 3.88 tabletop units apart. Enable JavaScript to compare them move by move.</p></noscript>
         <details class="method-note"><summary>How can eight solver steps produce four controller moves?</summary>
           <p>A solver step changes the whole draft while the robot plans. A controller move sends one finished destination to the simulated fingertip for 0.1 seconds. Either robot uses eight solver steps per plan. The four-move robot then sends dots 1–4 before asking for a fresh plan.</p></details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-flow-execution">
+  <summary id="practice-flow-flow-execution"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Separate solver steps from robot moves</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Count plans, model calls and observation age for a short execution. Each finished robot move lasts 0.1 seconds and each plan contains 16 commands.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · With four moves per plan, find the first move that uses plan 2. Its observation should be only 0.1 seconds old. Start with Completed robot moves 0 moves, Commands sent per plan 4 moves (fixed), Euler updates per plan 8 updates (fixed). Why do the chapter’s two command streams first differ at move 5?</li>
+      <li><strong>Intermediate</strong> · Reach the end of move 5 with only one plan requested and an observation age of 0.5 seconds. Start with Completed robot moves 5 moves, Commands sent per plan 4 moves, Euler updates per plan 8 updates (fixed). What is the cost of using the older plan longer?</li>
+      <li><strong>Advanced</strong> · Finish 16 moves using four plans and 32 model calls. Keep the final observation age at 0.4 seconds. Start with Completed robot moves 16 moves, Commands sent per plan 8 moves, Euler updates per plan 16 updates. Can two schedules use the same total model calls while observing at different intervals?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>A plan is requested before each group of four or eight moves. Plans = ceil(completed moves / horizon) and calls = plans × Euler updates. Observation age is read immediately after the selected move and before any next replan. This budget omits planning latency, robot tracking error and contact dynamics.</p></details>
+    <a class="fx-next" href="#practice-flow-comparison">Next exercise · Compare noise and velocity targets →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="comparison"><p class="eyebrow chapter-label">Connect the methods</p>
         <h2>How does this compare with Diffusion Policy?</h2>
         <table><caption>Two ways to generate a chunk from the same kind of observation</caption>
@@ -406,7 +543,25 @@
           <p><a class="text-link" href="./flow/record_flow.py" download>Download the training and replay script</a> · <a class="text-link" href="./flow/trace.json" download>Download the recorded trace</a> · <a class="text-link" href="https://colab.research.google.com/drive/1gxdkgRVfM55zihY9TFLja97cSVZOZq2B">Authors’ Push-T teaching notebook</a></p>
         </details>
         <p><a class="text-link" href="./foundations.html#noise-walkthrough">Follow the diffusion model through the same tabletop scene.</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-comparison">
+  <summary id="practice-flow-comparison"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Compare noise and velocity targets</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Use one clean coordinate and one noise draw to construct two different training targets. Change the diffusion signal fraction to see which quantities depend on the corruption level.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the noise target at +1 while making the flow velocity target −2. Start with Noise draw 1 (fixed), Clean coordinate 1, Diffusion signal fraction 0.5 (fixed). Can these two training targets point in opposite directions for the same pair?</li>
+      <li><strong>Intermediate</strong> · Make the diffusion noise target −1, the flow target +2 and the diffusion noisy coordinate zero at the fixed signal fraction of 0.5. Start with Noise draw 1, Clean coordinate 1, Diffusion signal fraction 0.5 (fixed). Does a noisy input of zero imply that both training targets are zero?</li>
+      <li><strong>Advanced</strong> · Keep targets +1 for diffusion and −2 for flow. Choose a signal fraction giving a diffusion noisy coordinate between −0.37 and −0.36. Start with Noise draw 1, Clean coordinate 1, Diffusion signal fraction 0.5. What changes when only the signal fraction changes for this fixed pair?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The diffusion example predicts the sampled noise ε for x = sqrt(alpha) × clean + sqrt(1 − alpha) × ε. The straight-line flow target is clean − ε. This scalar comparison isolates the target definitions. The corresponding input paths and sampling updates are different, and full policies condition on observations and all chunk coordinates.</p></details>
+    <a class="fx-next" href="#practice-flow-notebook">Next exercise · Separate average gains from individual failures →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="notebook"><p class="eyebrow chapter-label">Hands-on notebook</p>
         <h2>Does a better arrow make a better push?</h2>
         <p>Write the training target and the loop that turns noise into a plan. Then put two versions of your policy in charge of the fingertip. Both get the same 12 starting poses. Which one leaves the block closer to its goal?</p>
@@ -430,7 +585,25 @@
             <figcaption>Pose 200000, move 34 with the later model. The fingertip touched the block but ended 34.1 tabletop units from its command. The block had 0% overlap here and at the end of the trial.</figcaption>
           </figure>
         </details>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-notebook">
+  <summary id="practice-flow-notebook"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Separate average gains from individual failures</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Reconstruct the notebook’s 100-update versus 4,000-update comparison. Keep training error, mean task outcome and one difficult pose as separate measurements.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Match the reported later velocity error by obtaining a relative error reduction between 47.7% and 47.8%. Start with Later held-out velocity error 0.737 MSE, Later mean final overlap 2.2 % (fixed), Later overlap on pose 200007 6.3 % (fixed). What did this held-out error measure?</li>
+      <li><strong>Intermediate</strong> · Keep the error reduction between 47.7% and 47.8%, and reconstruct the reported mean overlap gain of 1.7 percentage points. Start with Later held-out velocity error 0.737 MSE, Later mean final overlap 2.2 %, Later overlap on pose 200007 6.3 % (fixed). Why were both checkpoints evaluated on the same 12 starting poses?</li>
+      <li><strong>Advanced</strong> · Reproduce all three findings. Reduce velocity error by 47.7–47.8%, improve mean overlap by 1.7 points, and make pose 200007 lose 6.3 points. Start with Later held-out velocity error 0.737 MSE, Later mean final overlap 2.2 %, Later overlap on pose 200007 6.3 %. Which conclusion is supported by this comparison?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The fixed earlier results are held-out error 0.737, mean overlap 2.2%, and pose-200007 overlap 6.3%. The chapter reports later values 0.385, 3.9% and 0%. Controls re-score these summaries and hypothetical alternatives without training or simulating a policy. Relative error reduction uses the earlier error as denominator. Overlap differences use percentage points.</p></details>
+    <a class="fx-next" href="#practice-flow-rl-with-both-policies">Next exercise · Balance value against a flow teacher →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="rl-with-both-policies" aria-labelledby="rl-policies-title">
         <p class="eyebrow chapter-label">Diffusion Policy and Flow Matching</p>
         <h2 id="rl-policies-title">What can a robot learn from a reward?</h2>
@@ -441,7 +614,25 @@
         <h3>Learn which action to take</h3>
         <p><strong>Diffusion Policy.</strong> In DPPO, a pretrained diffusion policy tries actions in the environment. If a rollout earns more reward than expected, training makes the denoising choices that produced its actions more likely. Updating the denoiser changes the plans it can generate on the next trial. <a class="text-link" href="https://diffusion-ppo.github.io/">Diffusion Policy Policy Optimization</a></p>
         <p><strong>Flow Matching.</strong> In Flow Q-Learning, the flow model learns to imitate actions in a dataset. A <strong>critic</strong> uses recorded actions, rewards and next states to estimate how much future reward an action will earn. A separate policy learns to produce an action in one step, balancing the critic’s score with staying close to the flow model’s example. This one-step policy supplies the deployed action. <a class="text-link" href="https://seohong.me/projects/fql/">Flow Q-Learning</a></p>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-rl-with-both-policies">
+  <summary id="practice-flow-rl-with-both-policies"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Balance value against a flow teacher</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Explore the value-versus-imitation idea behind the chapter’s Flow Q-Learning discussion. Score a scalar candidate action with an illustrative critic and a penalty for leaving the teacher’s example.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Find the candidate action that achieves the critic’s maximum score of 4 while the teacher stays at zero. Start with Candidate action 0 units, Imitation weight 1 points/unit² (fixed), Flow teacher action 0 units (fixed). Why is the net score lower than the critic score at this action?</li>
+      <li><strong>Intermediate</strong> · With the teacher still at zero, achieve a net score of at least 3.5 while keeping a positive teacher penalty between 0.2 and 0.3 points. Start with Candidate action 1.5 units, Imitation weight 1 points/unit², Flow teacher action 0 units (fixed). What does increasing the imitation weight favor in this model?</li>
+      <li><strong>Advanced</strong> · Bring the teacher closer to a high-value candidate. Obtain critic score at least 3.9, a positive teacher penalty of 0.05–0.1, and net score at least 3.8. Start with Candidate action 1.5 units, Imitation weight 2 points/unit², Flow teacher action -1 units. Which part supplies the deployed action in the chapter’s Flow Q-Learning description?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The illustrative critic is Q(a) = 4 − (a − 1.5)². Net score subtracts weight × (a − teacher)². This scalar proxy shows a tradeoff discussed in Flow Q-Learning. The real method learns its critic from data and trains a separate one-step policy with a flow-model reference. This calculator omits those learning algorithms and all environment dynamics.</p></details>
+    <a class="fx-next" href="#practice-flow-reinforcement-learning">Next exercise · Update one horizon value →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="reinforcement-learning"><p class="eyebrow chapter-label">Reinforcement learning</p>
         <h2>Can the robot learn when to look again?</h2>
         <p>The flow model learned from human pushes. Keep that model fixed and give a second learner one decision. Should the robot send <strong>four or eight moves</strong> from the current plan before observing the table again? <a class="text-link" href="#rl-with-both-policies">See where reward enters each policy.</a></p>
@@ -493,7 +684,25 @@
         </details>
         <div class="notebook-downloads"><a class="primary" href="./flow/push-t-flow-lab.ipynb" download>Download the notebook with RL</a>
           <a class="text-link" href="#notebook">Setup and demonstrations</a></div>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-reinforcement-learning">
+  <summary id="practice-flow-reinforcement-learning"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Update one horizon value</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Recreate the Q-learning update for choosing eight commands. Keep the old estimate at −0.02 points and distinguish the immediate overlap reward from the next-state estimate.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Use the fixed next-state value 0.68 and learning rate 0.1 to reach target 12.72 and an updated estimate between 1.25 and 1.26. Start with Immediate overlap reward 0 points, Next-state bootstrap value 0.68 points (fixed), Learning rate 0.1 (fixed). What does the added 0.68 represent?</li>
+      <li><strong>Intermediate</strong> · Model a terminal transition with reward 6. Remove the bootstrap so the target is 6 and the updated estimate is 0.582. Start with Immediate overlap reward 12.04 points, Next-state bootstrap value 0.68 points, Learning rate 0.1 (fixed). Why is the terminal bootstrap zero?</li>
+      <li><strong>Advanced</strong> · Return to target 12.72 with bootstrap 0.68. Move the old estimate halfway toward that target to obtain Q(8) = 6.35. Start with Immediate overlap reward 12.04 points, Next-state bootstrap value 0.68 points, Learning rate 0.1. Does the larger updated estimate establish that this horizon is reliably better?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>For this undiscounted finite trial, target = reward + next-state value and new Q = old Q + learning rate × (target − old Q). Set the bootstrap to zero for a terminal transition. The fixed old Q and example inputs are rounded values displayed in the lesson. They give 1.254 after the 10% update, close to the recorded result described as about 1.26.</p></details>
+    <a class="fx-next" href="#practice-flow-planning-cost">Next exercise · Find the price of a saved plan →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
       <section id="planning-cost"><p class="eyebrow chapter-label">Reward design</p>
         <h2>What if asking for a new plan costs a point?</h2>
         <p>Each new plan takes eight calls to the flow model. Suppose the block’s overlap with the goal rises from 10% to 16% during one plan. That earns six points. Charge one point for requesting the plan and the reward drops to five.</p>
@@ -524,7 +733,25 @@
         </details>
         <div class="notebook-downloads"><a class="primary" href="./flow/push-t-flow-lab.ipynb" download>Download the experiment notebook</a>
           <a class="text-link" href="#notebook">Setup and demonstrations</a></div>
-      </section>
+      <!-- field-exercises -->
+<details class="fx" data-exercise="flow-planning-cost">
+  <summary id="practice-flow-planning-cost"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Find the price of a saved plan</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Compare a controller that saves plans with one that achieves more overlap. Start from the chapter’s rounded mean difference between the one-point and no-charge learners.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the recorded differences fixed and find a comparison price where saving plans has a nonnegative net advantage. Start with Comparison price 0 points/plan, Plans saved per pose 0.78 plans (fixed), Overlap sacrificed 1.51 percentage points (fixed). Does moving the comparison price change the recorded robot paths?</li>
+      <li><strong>Intermediate</strong> · Explore a hypothetical controller that saves 12 model calls per pose while sacrificing the same 1.51 overlap points. Set its net advantage to 0.29 points. Start with Comparison price 0 points/plan, Plans saved per pose 0.78 plans, Overlap sacrificed 1.51 percentage points (fixed). Why can a controller that saves more plans break even at a lower price for the same overlap loss?</li>
+      <li><strong>Advanced</strong> · Construct a break-even comparison with eight model calls saved per pose. Tie the net scores at a comparison price of 1.5 points per plan. Start with Comparison price 1 points/plan, Plans saved per pose 0.78 plans, Overlap sacrificed 1.51 percentage points. What does a tied mean net score establish?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The reported rounded differences are 0.78 fewer plans and 1.51 fewer overlap percentage points for the one-point learner. Net advantage = comparison price × plans saved − overlap sacrificed. Break-even price = overlap sacrificed / plans saved. Each plan uses eight model calls. Fractional plans and calls are means per pose. Changing the last two inputs explores hypothetical comparisons, while changing the price only re-scores outcomes.</p></details>
+    <a class="fx-next" href="#practice">Review all exercises →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+</section>
     </article>
   </div>
 <nav class="reading-path wrap" aria-label="Guide reading order">

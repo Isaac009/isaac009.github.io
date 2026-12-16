@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./vla.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#anatomy">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>48%</strong><div><b>Greedy success</b><span>500 test tasks, after copying 300 demonstrations.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-tiny-vla">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 4 sections">
     <div><p class="eyebrow">The model</p>
@@ -286,7 +311,25 @@ python lessons/04_vla_from_scratch/train_bc.py</code></pre>
       <p>The tokenizer demo prints one 7-dimensional action as 7 tokens and the bins-versus-error trade-off. Imitation training takes 3–6 minutes on a laptop CPU. It prints training and validation loss, validation token accuracy and task success on 300 new tasks, then saves <code>bc_loss.png</code>, <code>bc_policy.gif</code> and <code>attention.png</code> to <code>outputs/04_vla_from_scratch/</code>.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-tiny-vla" open>
+  <summary id="practice-rl-tiny-vla"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Decode an action token</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Use the lesson’s vertical-motion tokenizer range, about −11.69 to +11.74 mm. Compare bin precision with what happens when a desired command falls outside the encoded range.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · With 16 bins and the original range, choose a command that selects token 10 with at most 0.010 mm of error. Start with Desired vertical movement 3.2 mm, Number of bins 16 bins (fixed), Scale of the encoded range 1 × (fixed). Why do several desired values execute as the same movement?</li>
+      <li><strong>Intermediate</strong> · Use at least token index 100. Make the executed movement fall between 3.15 and 3.25 mm, with absolute error no greater than 0.050 mm. Start with Desired vertical movement 3.2 mm, Number of bins 16 bins, Scale of the encoded range 1 × (fixed). What tradeoff comes with using more bins?</li>
+      <li><strong>Advanced</strong> · Expose clipping despite a fine vocabulary. Select a token index of at least 100, keep the executed positive movement at or below 6 mm, and produce 8–12 mm of absolute command error. Start with Desired vertical movement 3.2 mm, Number of bins 16 bins, Scale of the encoded range 1 ×. Why would adding still more bins fail to remove this large error?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>At range scale 1, the bounds are the same 1st and 99th percentiles used in the lesson’s vla.js tokenizer. Divide the range into equal bins, clip the desired command to the range, and execute the selected bin’s center. Increasing bin count reduces the worst-case rounding error for in-range commands, but not arbitrary clipping error. Changing range scale is a hypothetical tokenizer redesign, not a change to the trained TinyVLA model.</p></details>
+    <a class="fx-next" href="./rl-finetune.html#practice-rl-rl-finetune">Next exercise · Budget informative GRPO groups →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Data scaling.</strong> Run <code>--num_demos 1000 --out outputs/checkpoints/vla_bc_1000.pt</code>, a separate file so lesson 5’s default checkpoint stays. Plot success against 100, 300, 1,000 and 2,000 demonstrations.</li>

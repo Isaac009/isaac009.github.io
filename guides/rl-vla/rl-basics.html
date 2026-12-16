@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script><script defer src="./basics.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#loop">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>100%</strong><div><b>Expert planner</b><span>Shortest safe path, 3.8 moves on average.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="./real-world.html#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-rl-basics">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 1 sections">
     <div><p class="eyebrow">The loop</p>
@@ -276,7 +301,25 @@ python lessons/01_rl_basics/q_learning.py</code></pre>
       <p><code>q_learning.py</code> takes a few seconds. It prints the success rate every 500 episodes, the value map, the arrows, and the two generalization numbers: 100% on its own layout and about 7% on new ones.</p>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-rl-basics" open>
+  <summary id="practice-rl-rl-basics"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Update one Q-table entry</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">Reproduce the worked Q-learning update from the lesson. The old value is 0.450 and the immediate reward is zero, but the next state can still make the action valuable.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the lesson’s next-state value and discount. Choose a learning rate that makes the updated Q approximately 0.600, within 0.001. Start with Learning rate α 0.1, Discount γ 0.9 (fixed), Best next-state Q 0.833 (fixed). Why does Q increase even though the immediate reward is zero?</li>
+      <li><strong>Intermediate</strong> · Lower the discount so the Bellman target is 0.499–0.501. Then choose a learning rate that puts the updated Q between 0.470 and 0.480. Start with Learning rate α 0.5, Discount γ 0.9, Best next-state Q 0.833 (fixed). Which quantity changes the Bellman target in this experiment?</li>
+      <li><strong>Advanced</strong> · Model disappointing future evidence. Set a target of 0.248–0.252 and update Q to 0.298–0.302, with a target-minus-old-Q difference of at most −0.190. Start with Learning rate α 0.2, Discount γ 0.9, Best next-state Q 0.833. Why should this update decrease Q?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>For this nonterminal transition, r = 0 and old Q = 0.450. The target is γ × max Q at the next state, and new Q = old Q + α × (target − old Q). The lesson uses next Q = 0.833, γ = 0.9, and α = 0.5. At a terminal state the target would be the immediate reward alone, without a future-value term. This is one update, not a complete training run.</p></details>
+    <a class="fx-next" href="./policy-gradients.html#practice-rl-policy-gradients">Next exercise · Remove noise with a baseline →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Discount.</strong> Set <code>GAMMA = 0.5</code>, then <code>0.99</code>. How does the value map change? Do the arrows change?</li>

@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#why">Skip to the lesson</a>
@@ -146,6 +151,26 @@
     <figcaption>Rendered from the 29-joint MuJoCo model used in lessons 1 and 2.</figcaption>
   </figure>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="./testing.html#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-index">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Start page sections">
     <div><p class="eyebrow">The idea</p>
@@ -189,7 +214,25 @@
       <p>Both load the same 29-joint G1, with joints in the same order. A policy trained in Playground could in principle drive Unitree’s simulator through DDS. <a class="text-link" href="./testing.html#real">Lesson 5</a> explains what that port would take.</p>
     </section>
 
-    <section id="course"><p class="eyebrow chapter-label">The course</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-index" open>
+  <summary id="practice-g1-index"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Budget the control stack</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The policy chooses targets while the interface republishes motor commands. Give each layer its own clock and leave time for inference.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Set the policy period to 20 ms while the interface continues publishing at 500 Hz. Start with Policy frequency 25 Hz, Command frequency 500 Hz (fixed), Assumed inference time 5 ms (fixed). What does a 20 ms policy period mean?</li>
+      <li><strong>Intermediate</strong> · Keep a 20 ms policy period and arrange exactly 10 command publications per policy decision. Start with Policy frequency 25 Hz, Command frequency 250 Hz, Assumed inference time 5 ms (fixed). Do ten publications require ten fresh network predictions?</li>
+      <li><strong>Advanced</strong> · Design a 20 ms policy cycle with 10–20 command publications per decision. Choose an inference workload that leaves 8–10 ms for the rest of the cycle. Start with Policy frequency 25 Hz, Command frequency 250 Hz, Assumed inference time 20 ms. Does meeting this budget prove that the deployed loop meets every deadline?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>Policy period is 1000 divided by policy frequency. Commands per decision is command frequency divided by policy frequency. Remaining time is the period minus assumed inference time. The later lessons use a 50 Hz policy and 500 Hz command publishing. This arithmetic assumes independent periodic loops and omits communication, scheduling, and sensor processing. A positive budget does not establish real-time performance.</p></details>
+    <a class="fx-next" href="./simulator.html#practice-g1-simulator">Next exercise · Feel the support band →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="course"><p class="eyebrow chapter-label">The course</p>
       <h2>Six lessons, one humanoid.</h2>
       <ol class="g1-course">
         <li><a href="./index.html#why">The big picture</a><p>Why simulate, the three-layer stack and the two simulators.</p><p class="g1-build">You are here</p></li>

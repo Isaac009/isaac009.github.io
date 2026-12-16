@@ -16,6 +16,11 @@
   <link rel="stylesheet" href="./rl-vla.css">
   <script defer src="./core.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/rl.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#pipeline">Skip to the lesson</a>
@@ -147,6 +152,26 @@
     <div class="signal-row"><strong>7 × 256</strong><div><b>Action tokens and bins</b><span>Versus our 2 tokens × 3 bins.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-rl-index" data-jump="rl-index"><span>01</span>Find a first successful attempt<span data-score></span></a></li>
+        <li><a href="./rl-basics.html#practice-rl-rl-basics" data-jump="rl-rl-basics"><span>02</span>Update one Q-table entry<span data-score></span></a></li>
+        <li><a href="./policy-gradients.html#practice-rl-policy-gradients" data-jump="rl-policy-gradients"><span>03</span>Remove noise with a baseline<span data-score></span></a></li>
+        <li><a href="./ppo.html#practice-rl-ppo" data-jump="rl-ppo"><span>04</span>Find where PPO stops the incentive<span data-score></span></a></li>
+        <li><a href="./tiny-vla.html#practice-rl-tiny-vla" data-jump="rl-tiny-vla"><span>05</span>Decode an action token<span data-score></span></a></li>
+        <li><a href="./rl-finetune.html#practice-rl-rl-finetune" data-jump="rl-rl-finetune"><span>06</span>Budget informative GRPO groups<span data-score></span></a></li>
+        <li><a href="#practice-rl-real-world" data-jump="rl-real-world"><span>07</span>Plan an evaluation you can interpret<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-rl-real-world">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 6 sections">
     <div><p class="eyebrow">The landscape</p>
@@ -243,7 +268,25 @@
         <li>HIL-SERL <a class="text-link" href="https://arxiv.org/abs/2410.21845">arXiv:2410.21845</a> · DSRL <a class="text-link" href="https://arxiv.org/abs/2506.15799">arXiv:2506.15799</a></li></ul>
     </section>
 
-    <section id="questions"><p class="eyebrow chapter-label">A habit to keep</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="rl-real-world" open>
+  <summary id="practice-rl-real-world"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Plan an evaluation you can interpret</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The course reports success on hundreds of tasks before comparing policies. Explore how test count, observed success, and episode duration affect uncertainty and the evaluation budget.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · Keep the observed success rate at 80%. Add episodes until the full 95% interval lies between 70% and 90%. Start with Independent evaluation episodes 20 episodes, Observed success rate 80 % (fixed), Time per episode including reset 30 s (fixed). Why is an 80% result on 20 trials less precise than on hundreds of trials?</li>
+      <li><strong>Intermediate</strong> · Explore a stronger observed result. Find a test count and observed success rate whose entire 95% interval lies between 90% and 98.5%. Start with Independent evaluation episodes 20 episodes, Observed success rate 80 %, Time per episode including reset 30 s (fixed). What does this interval still leave out when comparing two VLA training methods?</li>
+      <li><strong>Advanced</strong> · Plan a more precise evaluation. Keep the full interval between 76% and 84% and fit the serial evaluation into at most 200 minutes. Start with Independent evaluation episodes 100 episodes, Observed success rate 80 %, Time per episode including reset 60 s. Before shortening real episodes to fit the time budget, what must stay valid?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>The observed percentage is converted to a whole success count by rounding N × percentage / 100. The displayed interval is the two-sided 95% Wilson score interval for independent Bernoulli outcomes, using z = 1.96. Its long-run coverage interpretation is about the interval procedure, not a 95% posterior probability for this particular interval. Runtime assumes serial episodes including resets. Correlated tasks, policy-seed variation, distribution shifts, and biased evaluation selection are not represented.</p></details>
+    <a class="fx-next" href="#practice">Review all exercises →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="questions"><p class="eyebrow chapter-label">A habit to keep</p>
       <h2>Five questions to ask any VLA + RL paper.</h2>
       <p>The field moves fast. When you read a new paper, ask the questions this course trained you to ask:</p>
       <ol class="teaching-steps">

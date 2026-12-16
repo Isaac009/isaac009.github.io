@@ -78,6 +78,7 @@
 .guide-copy h3{font-size:2.25rem;line-height:1.24;margin:18px 0}
 .guide-copy>p:not(.eyebrow){font-size:1rem;line-height:1.85;color:var(--muted);max-width:560px}
 .guide-formats{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;padding:0;margin:23px 0;color:#50654b;font-size:.875rem}
+.guide-formats a{text-decoration:underline;text-underline-offset:.22em}
 .guide-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px 25px;margin-top:27px}
 .guide-path{background:#edf2e6;padding:42px;display:flex;flex-direction:column;justify-content:center}
 .guide-path>div{position:relative;padding:0 0 30px 27px;border-left:1px solid #b3c5a4}

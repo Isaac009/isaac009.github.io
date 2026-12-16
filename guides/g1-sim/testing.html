@@ -17,6 +17,11 @@
   <link rel="stylesheet" href="./g1.css">
   <script defer src="./core.js"></script><script defer src="./testing.js"></script>
   <script defer src="../navigation.js"></script>
+<!-- field-exercises -->
+  <link rel="stylesheet" href="../exercises/exercises.css">
+  <script defer src="../exercises/engine.js"></script>
+  <script defer src="../exercises/g1.js"></script>
+<!-- /field-exercises -->
 </head>
 <body id="top">
 <a class="skip" href="#check">Skip to the lesson</a>
@@ -148,6 +153,26 @@
     <div class="signal-row"><strong>41%</strong><div><b>Of the turn rate asked</b><span>0.33 rad/s for a 0.8 rad/s command.</span></div></div>
   </div>
 </div></header>
+<!-- field-exercises -->
+<nav class="fx-index" aria-label="Interactive exercises">
+  <div class="wrap">
+    <details class="fx-list">
+      <summary id="practice">All exercises <span>(7)</span></summary>
+      <ol>
+        <li><a href="./index.html#practice-g1-index" data-jump="g1-index"><span>01</span>Budget the control stack<span data-score></span></a></li>
+        <li><a href="./simulator.html#practice-g1-simulator" data-jump="g1-simulator"><span>02</span>Feel the support band<span data-score></span></a></li>
+        <li><a href="./low-level.html#practice-g1-low-level" data-jump="g1-low-level"><span>03</span>Trace a motor torque request<span data-score></span></a></li>
+        <li><a href="./walking-policy.html#practice-g1-walking-policy" data-jump="g1-walking-policy"><span>04</span>Decode a knee action<span data-score></span></a></li>
+        <li><a href="./training.html#practice-g1-training" data-jump="g1-training"><span>05</span>Audit a walking reward<span data-score></span></a></li>
+        <li><a href="#practice-g1-testing" data-jump="g1-testing"><span>06</span>Predict a commanded arc<span data-score></span></a></li>
+        <li><a href="./following.html#practice-g1-following" data-jump="g1-following"><span>07</span>Question an unseen-person prediction<span data-score></span></a></li>
+      </ol>
+    </details>
+    <span class="fx-total">Beginner · Intermediate · Advanced</span>
+    <a class="fx-start" href="#practice-g1-testing">Practice this lesson →</a>
+  </div>
+</nav>
+<!-- /field-exercises -->
 <div class="wrap technical-layout">
   <nav class="track-nav" aria-label="Lesson 5 sections">
     <div><p class="eyebrow">Measure</p>
@@ -250,7 +275,25 @@
       </ul>
     </section>
 
-    <section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
+    <!-- field-exercises -->
+<details class="fx" data-exercise="g1-testing" open>
+  <summary id="practice-g1-testing"><span class="fx-name"><span class="fx-kicker">Interactive exercise</span><span>Predict a commanded arc</span></span><span class="fx-count">3 levels</span></summary>
+  <div class="fx-body">
+    <p class="fx-intro">The lesson’s 0.8 m/s forward command and 0.4 rad/s turn command describe a 2 m circle. Predict the ideal path before comparing it with recorded walking.</p>
+    <div class="fx-stage">
+      <p>Enable JavaScript for live controls and feedback, or work through these tasks on paper.</p>
+      <ol>
+      <li><strong>Beginner</strong> · At a forward speed of 0.8 m/s, choose a turn rate that gives a 2 m ideal radius. Start with Turn rate 0.2 rad/s, Forward speed 0.8 m/s (fixed), Run duration 10 s (fixed). Why does this constant body-frame command trace a curve?</li>
+      <li><strong>Intermediate</strong> · Keep the radius at 2 m but accumulate only 114–116° of heading change during the fixed 10 s run. Start with Turn rate 0.4 rad/s, Forward speed 0.8 m/s, Run duration 10 s (fixed). What happens to radius when both speeds are halved?</li>
+      <li><strong>Advanced</strong> · Complete nearly one 2 m-radius circle in at most 20 s. Accumulate 350–370° of heading change and finish within 0.10 m of the starting point. Start with Turn rate 0.4 rad/s, Forward speed 0.8 m/s, Run duration 10 s. Why measure heading change as well as final distance from the start?</li>
+      </ol>
+    </div>
+    <details class="fx-method"><summary>How the model works</summary><p>For constant body-frame forward speed v and positive turn rate ω, the ideal radius is v / ω. Heading change is ω × time. Distance from the starting point is 2 × radius × |sin(heading change / 2)|. This is a kinematic reference with perfect tracking, no slip, and no falls. It is not a replay or a prediction of either learned policy’s actual path.</p></details>
+    <a class="fx-next" href="./following.html#practice-g1-following">Next exercise · Question an unseen-person prediction →</a>
+  </div>
+</details>
+<!-- /field-exercises -->
+<section id="exercises"><p class="eyebrow chapter-label">Exercises</p>
       <h2>Check your understanding.</h2>
       <ol class="teaching-steps">
         <li><strong>Pick the best checkpoint.</strong> The best evaluation in lesson 4 came at 170M steps, not at the end. Point <code>--checkpoint</code> at <code>checkpoints/000170393600</code> and rerun the forward and turn tests. Is it better on these tests?</li>
