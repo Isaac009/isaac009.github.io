@@ -90,6 +90,7 @@ function generate(page, data) {
   const base = file.includes('/') ? '../exercises/' : './exercises/';
   let html = fs.readFileSync(target, 'utf8').replace(/<!-- field-exercises -->[\s\S]*?<!-- \/field-exercises -->\n/g, '');
   html = insert(html, html.indexOf('</head>'), `  <link rel="stylesheet" href="${base}exercises.css">
+  <script defer src="${file.includes('/') ? '../../' : '../'}assets/analytics.js" data-guide="${course}"></script>
   <script defer src="${base}engine.js"></script>
   <script defer src="${base}${course}.js"></script>`);
   const units = pages.filter(p => p.course === course).flatMap(p => p.ids.map(id => {

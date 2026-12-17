@@ -144,6 +144,7 @@
     stage.replaceChildren(levels, body, note);
     const sessions = item.levels.map(level => ({values:level.start.slice(), choice:null}));
     let selected = read(item.id).level;
+    const track = (action, detail) => globalThis.trackChallenge?.(item.id, selected, action, detail);
     const buttons = names.map((name,i) => {
       const btn = el('button','fx-level',name);
       levels.append(btn);
@@ -151,6 +152,7 @@
       return btn;
     });
     function select(i, focus = false) {
+      if (i !== selected) globalThis.trackChallenge?.(item.id, i, 'level');
       selected = i;
       render();
       save(item.id,i,false);
@@ -189,6 +191,7 @@
         };
       });
       const hint = el('details','fx-hint');
+      hint.ontoggle = () => { if (hint.open) track('hint'); };
       hint.append(el('summary',null,'Show a hint'),el('p',null,level.hint));
       const form = el('form','fx-form');
       const question = el('fieldset','fx-question');
@@ -218,7 +221,7 @@
         radio.name = 'answer-' + item.id;
         radio.value = i;
         radio.checked = i === session.choice;
-        radio.onchange = () => { session.choice = i; clear(); };
+        radio.onchange = () => { session.choice = i; clear(); track('answer'); };
         option.append(radio,el('span',null,choice));
         question.append(option);
       });
@@ -250,8 +253,11 @@
           values[i] = +range.value;
           update(i);
         };
-        range.oninput = () => adjust(range.value);
-        input.onchange = () => adjust(input.value === '' ? values[i] : input.value);
+        range.oninput = () => { adjust(range.value); track('control', 'slider'); };
+        input.onchange = () => {
+          adjust(input.value === '' ? values[i] : input.value);
+          track('control', 'number');
+        };
         input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); range.focus(); } };
         row.append(title,input);
         if (unit) row.append(el('span','fx-unit',unit));
@@ -263,16 +269,20 @@
         const result = item.compute(values);
         const misses = level.goals.filter(goal => !met(result[goal[0]],goal));
         if (misses.length) {
+          track('attempt', 'targets');
           feedback.textContent = misses.map(goal => {
             const [i,lower] = goal;
             return (lower !== null && result[i] < lower ? 'Raise ' : 'Lower ') + item.metrics[i][0].toLowerCase() + ' to ' + goalText(goal,item.metrics[i][1]) + '.';
           }).join(' ') + ' Use the hint if you get stuck.';
         } else if (session.choice === null) {
+          track('attempt', 'incomplete');
           feedback.textContent = 'Target reached. Choose an explanation above to finish.';
         } else if (session.choice !== level.answer) {
+          track('attempt', 'retry');
           feedback.textContent = 'Target reached. Reconsider your answer. ' + level.why;
         } else {
           save(item.id,selected,true);
+          track('attempt', 'passed');
           feedback.classList.add('fx-success');
           feedback.textContent = names[selected] + ' complete. ' + level.why;
           next.hidden = selected === names.length-1;
@@ -280,6 +290,7 @@
         }
       };
       reset.onclick = () => {
+        track('reset');
         session.values = level.start.slice();
         session.choice = null;
         render();

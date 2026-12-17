@@ -21,6 +21,7 @@
     return node;
   };
   let levelIndex = progress.last(lesson.id);
+  const track = (action, detail) => globalThis.trackChallenge?.(lesson.id, levelIndex, action, detail);
   let values = {};
   let refs;
 
@@ -46,7 +47,7 @@
     copy.append(document.createTextNode(' '), el('small', { 'data-level-status': index }, 'Not completed'));
     label.append(radio, copy);
     levels.append(label);
-    radio.addEventListener('change', () => { levelIndex = index; remember(); render(); });
+    radio.addEventListener('change', () => { levelIndex = index; track('level'); remember(); render(); });
   });
   levelsField.append(levels);
   const stage = el('div', { class: 'practice-stage' });
@@ -220,8 +221,8 @@
             update();
           }
         }
-        input.addEventListener('input', () => { exact.value = input.value; applyValue(); });
-        exact.addEventListener('input', applyValue);
+        input.addEventListener('input', () => { exact.value = input.value; applyValue(); track('control', 'slider'); });
+        exact.addEventListener('input', () => { applyValue(); track('control', 'number'); });
       }
       controls.append(row);
     });
@@ -266,10 +267,11 @@
     const submit = el('button', { type: 'submit', class: 'action' }, 'Check answer');
     const reset = el('button', { type: 'button', class: 'action secondary' }, 'Reset experiment');
     refs.next = el('button', { type: 'button', class: 'action secondary', hidden: '' }, 'Next challenge →');
-    reset.addEventListener('click', () => { remember(); render(true); });
+    reset.addEventListener('click', () => { track('reset'); remember(); render(true); });
     refs.next.addEventListener('click', () => {
       if (levelIndex < 2) {
         levelIndex++;
+        track('level');
         remember();
         mount.querySelector(`input[name="practice-level"][value="${levelIndex}"]`).checked = true;
         render(true);
@@ -277,7 +279,7 @@
     });
     actions.append(submit, reset, refs.next);
     refs.feedback = el('p', { class: 'feedback', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
-    answers.addEventListener('change', () => { remember(); clearFeedback(); });
+    answers.addEventListener('change', () => { track('answer'); remember(); clearFeedback(); });
     form.append(answers, actions, refs.feedback);
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -285,6 +287,7 @@
       clearFeedback();
       const invalid = controls.querySelector('input:invalid');
       if (invalid) {
+        track('attempt', 'invalid');
         refs.feedback.textContent = 'Check the highlighted value. Use the range and step shown below its slider.';
         invalid.focus();
         return;
@@ -292,29 +295,35 @@
       const selected = form.querySelector('input[name="practice-answer"]:checked');
       const { goals: currentGoals } = evaluate();
       if (!selected) {
+        track('attempt', 'incomplete');
         refs.feedback.textContent = 'Choose an explanation, then check your answer. The experiment targets above also need to be reached.';
         return;
       }
       const choice = Number(selected.value);
       if (choice !== level.answer) {
+        track('attempt', 'retry');
         refs.feedback.textContent = `Try again. ${level.options[choice].explanation}`;
         return;
       }
       const missed = currentGoals.filter(goal => !goal.met);
       if (missed.length) {
+        track('attempt', 'targets');
         const targets = missed.map(goal => goal.label.replace(/\.$/, '')).join('. ');
         refs.feedback.textContent = `Your explanation is correct. Adjust the experiment to meet the remaining targets. ${targets}. ${level.options[choice].explanation}`;
         return;
       }
       progress.complete(lesson.id, levelIndex);
+      track('attempt', 'passed');
       refs.feedback.dataset.success = 'true';
       refs.feedback.textContent = `Challenge complete. ${level.options[choice].explanation}${levelIndex === 2 ? ' Continue with the workspace commands below to apply what you learned.' : ''}`;
       refs.next.hidden = levelIndex === 2;
       showProgress();
     });
     const hint = el('details');
+    hint.ontoggle = () => { if (hint.open) track('hint'); };
     hint.append(el('summary', {}, 'Need a hint?'), el('p', {}, level.hint));
     const method = el('details');
+    method.ontoggle = () => { if (method.open) track('model'); };
     method.append(el('summary', {}, 'How this experiment works'), el('p', { class: 'formula' }, experiment.formula), el('p', { class: 'model-note' }, experiment.modelNote));
     const review = el('p');
     review.append(el('a', { href: experiment.lessonHref }, experiment.lessonLabel));

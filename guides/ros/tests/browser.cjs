@@ -77,6 +77,14 @@ async function overflow(page) {
     if (!base) ({server, base} = await startServer());
     if (!base.endsWith('/')) base += '/';
     browser = await chromium.launch({headless: true, ...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {}), args: ['--disable-dev-shm-usage']});
+    // Keep automated course traffic out of production reports when GUIDE_BASE_URL is live.
+    async function testContext(options) {
+      const context = await browser.newContext(options);
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'doNotTrack', {value: '1', configurable: true});
+      });
+      return context;
+    }
     function observeContext(context) { context.on('page', page => {
       page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
       page.on('console', message => { if (message.type() === 'error') errors.push(`${page.url()}: ${message.text()}`); });
@@ -84,7 +92,7 @@ async function overflow(page) {
         if (response.url().startsWith(base) && response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
       });
     }); }
-    const context = await browser.newContext({viewport: {width: 1440, height: 1000}});
+    const context = await testContext({viewport: {width: 1440, height: 1000}});
     observeContext(context);
     const page = await context.newPage();
     let completed = 0;
@@ -342,7 +350,7 @@ async function overflow(page) {
     await watcher.close();
     console.log('PASS progress refresh across tabs and restored-page events');
 
-    const noJS = await browser.newContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
+    const noJS = await testContext({javaScriptEnabled: false, viewport: {width: 390, height: 844}});
     observeContext(noJS);
     const readable = await noJS.newPage();
     await readable.goto(new URL('index.html', base).href);
@@ -360,7 +368,7 @@ async function overflow(page) {
     await noJS.close();
     console.log('PASS no-JavaScript narrative, commands and challenge fallback');
 
-    const blocked = await browser.newContext();
+    const blocked = await testContext();
     observeContext(blocked);
     await blocked.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {get() { throw new DOMException('Blocked for test', 'SecurityError'); }});
@@ -377,7 +385,7 @@ async function overflow(page) {
     await blocked.close();
     console.log('PASS blocked storage: interactive works with honest visit-only progress');
 
-    const corrupt = await browser.newContext();
+    const corrupt = await testContext();
     observeContext(corrupt);
     const repair = await corrupt.newPage();
     await repair.goto(new URL('index.html', base).href);

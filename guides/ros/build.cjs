@@ -33,6 +33,7 @@ function writePage(id, title, description, content) {
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../labs.css">
   <link rel="stylesheet" href="./assets/guide.css">
+  <script defer src="../../assets/analytics.js" data-guide="ros"></script>
   <script defer src="../navigation.js"></script>
   <script defer src="./lessons/beginner.js"></script>
   <script defer src="./lessons/intermediate.js"></script>
