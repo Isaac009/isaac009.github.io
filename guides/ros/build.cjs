@@ -107,8 +107,13 @@ const setup = `<section class="course-section setup" id="code">
       <a class="text-link" href="https://github.com/Isaac009/isaac009.github.io/tree/main/guides/ros/workspace">Browse the code on GitHub</a>
     </div>
     <h3>Set up once</h3>
-    <p>Start with <a class="text-link" href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy Desktop for Ubuntu 24.04</a>. Extract the ZIP into your home folder so the script is at <code>~/ros-course/ros_env.sh</code>. In Bash, install the tools and update the dependency index. If you have never initialized rosdep, run <code>sudo rosdep init</code> before <code>rosdep update</code>.</p>
-    ${codeBlock('sudo apt update\nsudo apt install ros-dev-tools python3-matplotlib ros-jazzy-rosbag2-storage-mcap\n# On a fresh rosdep installation, run sudo rosdep init here.\nrosdep update', 'Install the tools')}
+    <p>Install <a class="text-link" href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy Desktop for Ubuntu 24.04</a>. Extract the ZIP into your home folder so the script is at <code>~/ros-course/ros_env.sh</code>. Open a Bash terminal. The first block installs the tools, initializes rosdep if needed and updates its index of dependencies.</p>
+    ${codeBlock(`sudo apt update
+sudo apt install ros-dev-tools python3-matplotlib ros-jazzy-rosbag2-storage-mcap
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  sudo rosdep init
+fi
+rosdep update`, 'Install the tools')}
     ${codeBlock('source ~/ros-course/ros_env.sh\ncd ~/ros-course/ros2_ws\nrosdep install --from-paths src --ignore-src --rosdistro jazzy -y\ncolcon build --symlink-install\nsource install/setup.bash\nros2 pkg executables hello_ros', 'Build and check the workspace')}
     <p>Look for <code>talker</code>, <code>listener</code> and <code>shouter</code> in the output. In each new terminal, run <code>source ~/ros-course/ros_env.sh</code>. The script loads Jazzy and your built packages.</p>
     <p><a class="text-link" href="./environment.html">Begin with lesson 1</a> · <a class="text-link" href="./workspace/README.md">Workspace notes</a></p>
@@ -219,7 +224,7 @@ ${sections}
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">${escape(lab.title)}</h2>
       <p>${escape(lab.intro)}</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
 ${challenges}
       </ol>

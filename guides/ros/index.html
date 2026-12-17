@@ -291,12 +291,14 @@
       <a class="text-link" href="https://github.com/Isaac009/isaac009.github.io/tree/main/guides/ros/workspace">Browse the code on GitHub</a>
     </div>
     <h3>Set up once</h3>
-    <p>Start with <a class="text-link" href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy Desktop for Ubuntu 24.04</a>. Extract the ZIP into your home folder so the script is at <code>~/ros-course/ros_env.sh</code>. In Bash, install the tools and update the dependency index. If you have never initialized rosdep, run <code>sudo rosdep init</code> before <code>rosdep update</code>.</p>
+    <p>Install <a class="text-link" href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy Desktop for Ubuntu 24.04</a>. Extract the ZIP into your home folder so the script is at <code>~/ros-course/ros_env.sh</code>. Open a Bash terminal. The first block installs the tools, initializes rosdep if needed and updates its index of dependencies.</p>
     <div class="code-block">
         <div class="code-bar"><span>Install the tools</span><button type="button" class="copy" data-copy hidden aria-label="Copy Install the tools">Copy</button></div>
         <pre tabindex="0"><code>sudo apt update
 sudo apt install ros-dev-tools python3-matplotlib ros-jazzy-rosbag2-storage-mcap
-# On a fresh rosdep installation, run sudo rosdep init here.
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  sudo rosdep init
+fi
 rosdep update</code></pre>
       </div>
     <div class="code-block">

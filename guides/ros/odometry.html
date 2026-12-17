@@ -202,14 +202,14 @@ theta += w * PERIOD</code></pre>
     <section class="practice" id="lesson-practice" data-lesson-practice="odometry" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Compare wheels and integration time</h2>
-      <p>Use the exact wheel geometry from fake_base.py. Compare its fixed 1/30-second distance increment with a hypothetical measured callback interval.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Use the exact wheel geometry from fake_base.py. First connect wheel rates to an ideal straight or curved path, then compare the source’s fixed 1/30-second distance increment with a hypothetical measured callback interval.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Make both wheels roll forward</strong> With zero turn rate, set both wheel rates to exactly 5 rad/s.</li>
           <li><strong>Intermediate · Create a left arc</strong> Keep both wheels moving forward while making the right wheel at least 3 rad/s faster.</li>
           <li><strong>Advanced · Expose a delayed update</strong> Model a callback at least 60 ms apart, a forward speed of 0.6 m/s, and a left turn. Produce at least 16 mm of one-step distance discrepancy.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>left = (v − 0.17ω) / 0.08; right = (v + 0.17ω) / 0.08; interval error = |v × (Δt − 1/30)|</p><p>An ideal no-slip differential drive and one constant-speed integration step. The interval slider is a timing scenario, not a live ROS timer. Error is the absolute difference in path-length increments, not a measured localization error.</p></details>
+      <details><summary>How the experiment works</summary><p>left = (v − 0.17ω) / 0.08; right = (v + 0.17ω) / 0.08; interval error = |v × (Δt − 1/30)|</p><p>An ideal no-slip differential drive. The first two diagrams show the continuous constant-command path over one second; fake_base.py approximates motion with Euler updates. The advanced diagram compares one integration step. The interval slider is a timing scenario, not a live ROS timer. Error is the absolute difference in path-length increments, not a measured localization error.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>

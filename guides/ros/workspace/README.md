@@ -4,7 +4,7 @@ The downloadable companion to the ROS course: greetings, turtlesim control and a
 
 ## Prerequisites
 
-Use Ubuntu 24.04, Bash, system Python 3.12, and [ROS 2 Jazzy desktop](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). Turtlesim, RViz, and Gazebo need a graphical desktop; Gazebo also needs a working graphics driver. These examples run in simulation and do not control physical hardware.
+Use Ubuntu 24.04, Bash, system Python 3.12, and [ROS 2 Jazzy desktop](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html). Turtlesim and RViz need a graphical desktop. The Gazebo window also needs a working graphics driver. These examples run in simulation and do not control physical hardware.
 
 Download `ros-course.zip` and extract its `ros-course/` directory into your home folder:
 
@@ -69,6 +69,17 @@ ros2 service call /talker/reset std_srvs/srv/Trigger '{}'
 ```
 
 Expect one greeting, a successful positive rate update, and a response reporting the counter reset. The next timer publication after reset starts at `hello 0`. Use Ctrl+C in terminal 1 to stop the launch.
+
+## Run Gazebo without a display
+
+Lesson 11 opens the Gazebo and RViz windows by default. If you have no display or the graphics driver fails, stop the old launch with Ctrl+C and use the terminal-only version from lesson 12.
+
+```bash
+source ~/ros-course/ros_env.sh
+ros2 launch my_robot sim.launch.py gui:=false
+```
+
+Leave that terminal open. The same world, physics and ROS bridges run in both modes. Check the clock and odometry in a second terminal using the steps in lesson 12.
 
 ## Included examples
 

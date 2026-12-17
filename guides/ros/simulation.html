@@ -204,7 +204,7 @@
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Budget telemetry across two clocks</h2>
       <p>Choose an odometry publication rate per simulated second, an achieved real-time factor, and an assumed payload size. Observe the resulting wall-time sample rate and payload bandwidth.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Sample more often</strong> Reduce the simulated interval between odometry samples to at most 25 ms.</li>
           <li><strong>Intermediate · Account for slower simulation</strong> Keep the source’s 30 Hz odometry setting and model a simulation at half real time. Obtain 15 samples per wall-clock second.</li>
@@ -231,7 +231,7 @@ colcon build --symlink-install --packages-select my_robot
 source install/setup.bash
 ros2 launch my_robot sim.launch.py</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> With the declared ros_gz dependencies installed and a graphical session available, Gazebo starts the playground world, spawns my_robot and opens RViz. Stop any fake-base launch first.</p>
+        <p class="command-expect"><strong>What to expect.</strong> Stop any fake-base launch first. Gazebo starts the playground world, spawns my_robot and opens RViz. If the graphics window fails or you have no display, stop the launch with Ctrl+C and run ros2 launch my_robot sim.launch.py gui:=false. The same clock, odometry and commands work with the windows closed.</p>
       </section>
       <section class="command">
         <h3>Terminal 2 · inspect both transports</h3>

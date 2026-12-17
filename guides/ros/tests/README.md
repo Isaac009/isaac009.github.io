@@ -20,7 +20,7 @@ npx playwright install chromium
 node guides/ros/tests/browser.cjs
 ```
 
-The runner starts a temporary local HTTP server for the repository and closes it when finished. It checks all challenge flows, visual updates, keyboard interaction, progress storage and error cases, JavaScript-disabled reading, responsive layouts, all five shared guide menus, public navigation, and the download response.
+The runner starts a temporary local HTTP server for the repository and closes it when finished. It tests all 36 challenges, both wrong explanations for each one, slider and numeric input, invalid settings, mobile zoom, wheel and arc changes, keyboard interaction and saved progress. It also checks reading without JavaScript, responsive layouts, all five guide menus, public navigation and the download response.
 
 Optional environment variables:
 

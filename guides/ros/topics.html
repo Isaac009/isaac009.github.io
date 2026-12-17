@@ -173,24 +173,29 @@
 
       <section class="concept-section" id="concept-1">
         <p>The talker node creates a std_msgs/msg/String publisher on the relative name chatter. With no namespace, this resolves to /chatter. A timer publishes hello 0, hello 1, and so on. The listener creates a subscription to the same topic and logs each message in on_msg.</p>
-        <p>The executable name is what ros2 run starts; the node name is what appears in the ROS graph. Both are talker here, but they need not be identical. Keep the talker running in one terminal and start the listener in another; source ros_env.sh in both.</p>
+        <p>The executable name is what ros2 run starts; the node name is what appears in the ROS graph. Both are talker here, but they need not be identical. Start one talker in terminal 1 and leave it running. Expect Published: &quot;hello 0&quot;, then increasing numbers at about two messages per second.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Run two communicating nodes</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run two communicating nodes">Copy</button></div>
-        <pre tabindex="0"><code># Terminal 1
-source ~/ros-course/ros_env.sh
-ros2 run hello_ros talker
-
-# Terminal 2
-source ~/ros-course/ros_env.sh
-ros2 run hello_ros listener</code></pre>
+        <div class="code-bar"><span>Terminal 1: start the publisher</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1: start the publisher">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker</code></pre>
       </div>
       </section>
       <section class="concept-section" id="concept-2">
+        <h3>Listen from another terminal</h3>
+        <p>Open terminal 2 while the talker continues running in terminal 1. Source the same environment, then start the listener. You should see Heard: &quot;hello N&quot; for each received greeting. N may already be greater than zero because the talker started first.</p>
+        <p>If no greetings appear, check that the talker is still running and that both terminals use the same ROS_DOMAIN_ID. Leave both processes running for the following inspection steps.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2: start the subscriber</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2: start the subscriber">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros listener</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-3">
         <h3>Inspect the interface before using it</h3>
         <p>A topic is a named stream with a declared message type. ros2 topic list -t shows both, ros2 interface show reveals the fields, and ros2 topic echo adds an inspection subscriber. A topic can have multiple publishers and subscribers.</p>
         <p>The listener starts with whichever message arrives after discovery; it does not replay all earlier greetings. ros2 topic hz estimates the arrival rate observed by its own subscription, so a short or busy run can differ from the requested timer rate.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Use a third terminal; Ctrl+C stops echo</span><button type="button" class="copy" data-copy hidden aria-label="Copy Use a third terminal; Ctrl+C stops echo">Copy</button></div>
+        <div class="code-bar"><span>Terminal 3: inspect; Ctrl+C stops echo</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3: inspect; Ctrl+C stops echo">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 node list
 ros2 topic list -t
@@ -199,38 +204,44 @@ ros2 topic info /chatter --verbose
 ros2 topic echo /chatter</code></pre>
       </div>
       </section>
-      <section class="concept-section" id="concept-3">
+      <section class="concept-section" id="concept-4">
         <h3>Compose a processing chain</h3>
         <p>Shouter subscribes to chatter, uppercases the text, appends its suffix parameter, and publishes on shout. Its default output for hello 0 is HELLO 0!. It reads suffix inside every message callback, so a valid parameter update affects the next message.</p>
-        <p>You can reuse the listener executable for the output topic. Rename that instance to shout_listener and remap chatter to shout. These are launch-time naming changes; no second copy of listener.py is needed.</p>
+        <p>Press Ctrl+C in terminal 3 to stop topic echo, then start the shouter there. Keep the talker and original listener running. The shouter logs the incoming and transformed text.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Add the transformer and a second listener</span><button type="button" class="copy" data-copy hidden aria-label="Copy Add the transformer and a second listener">Copy</button></div>
-        <pre tabindex="0"><code># Terminal 3
-source ~/ros-course/ros_env.sh
-ros2 run hello_ros shouter
-
-# Terminal 4
-source ~/ros-course/ros_env.sh
+        <div class="code-bar"><span>Terminal 3: start the shouter after stopping echo</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3: start the shouter after stopping echo">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros shouter</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-5">
+        <h3>Reuse a node on a different topic</h3>
+        <p>Open terminal 4 for a second listener. Rename this instance to shout_listener and remap its chatter subscription to shout. The -r options change the node name and topic name when this process starts; no second copy of listener.py is needed.</p>
+        <p>The original listener in terminal 2 still hears hello N. The new listener in terminal 4 hears HELLO N!. Stop all four processes with Ctrl+C in their respective terminals when you finish, before launching the next lesson’s graph.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 4: listen to the transformed messages</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 4: listen to the transformed messages">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 run hello_ros listener --ros-args -r __node:=shout_listener -r chatter:=shout</code></pre>
       </div>
       </section>
-      <section class="concept-section" id="concept-4">
+      <section class="concept-section" id="concept-6">
         <h3>Rate and queue depth solve different problems</h3>
-        <p>The publisher and subscriptions in these nodes use a depth of 10. This configures queue history; it does not make callbacks faster. Long callback work can delay later callbacks in these simple spun nodes.</p>
-        <p>The browser lab uses an intentionally simple queue budget: offered messages minus processing capacity. It lets you find sustainable rates and short bursts. Actual DDS delivery also depends on QoS, middleware buffering, scheduling, and backpressure, so its overflow count is not a prediction of measured ROS packet loss.</p>
+        <p>The publisher and subscriptions in these nodes use a depth of 10. This configures how many recent messages can be kept in a queue; it does not make callbacks faster. A callback is the function ROS calls when an event occurs, such as a message arriving. Long callback work can delay later callbacks in these nodes.</p>
+        <p>The browser lab uses a hypothetical processing time. A 50 ms callback has capacity for 1000 / 50 = 20 messages per second. A 10 Hz publisher sends ten messages per second, using 50% of that capacity. Above 100% offered load, work arrives faster than it can be processed.</p>
+        <p>Over a burst, the model subtracts the completed-message budget from the offered-message count. Up to ten pending messages fit its queue budget; any excess appears as Beyond depth 10. Actual DDS delivery also depends on QoS, buffering, and scheduling, so this excess is not a prediction of measured ROS packet loss.</p>
       </section>
     </section>
     <section class="practice" id="lesson-practice" data-lesson-practice="topics" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Can the subscriber keep up?</h2>
       <p>Budget a depth-10 queue while varying the publisher rate, hypothetical callback duration, and burst length.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Leave room for callbacks</strong> With each callback taking 50 ms, lower the publisher rate until the offered load is at most 50%.</li>
-          <li><strong>Intermediate · Increase throughput</strong> Deliver at least 40 messages/s while keeping offered load at or below 80%. Improve the hypothetical callback duration as well as the rate.</li>
+          <li><strong>Intermediate · Increase throughput</strong> Set the publisher to at least 40 Hz while keeping offered load at or below 80%. Adjust the hypothetical callback duration as well as the rate.</li>
           <li><strong>Advanced · Budget a short burst</strong> Use a rate of at least 30 Hz and callbacks of at least 40 ms for a burst of at least 2 seconds. Allow 5–10 pending messages but no overflow.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>capacity = 1000 / callback milliseconds; pending = max(0, floor(rate × duration) − floor(1000 × duration / callback milliseconds)); overflow = max(0, pending − 10)</p><p>A coarse FIFO budget, not a DDS simulation. One callback runs at a time, arrivals are uniform, and processing capacity is floor(duration / callback time). The real listener only logs messages; these hypothetical callback durations are not measurements.</p></details>
+      <details><summary>How the experiment works</summary><p>capacity (messages/s) = 1000 / callback milliseconds; offered load (%) = 100 × rate / capacity; pending = max(0, floor(rate × duration) − floor(capacity × duration)); overflow = max(0, pending − 10). Rate is in Hz and duration is in seconds.</p><p>A coarse first-in, first-out queue budget, not a DDS simulation. One callback runs at a time and arrivals are uniform. Capacity is measured in messages/s; floor(capacity × duration in seconds) is the completed-message budget. floor rounds down to a whole message. The real listener only logs messages; these hypothetical callback durations are not measurements.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -269,13 +280,13 @@ ros2 topic hz /chatter</code></pre>
         <p class="command-expect"><strong>What to expect.</strong> An observed rate near 2 Hz after several messages; press Ctrl+C to stop the monitor.</p>
       </section>
       <section class="command">
-        <h3>Publish one message by hand</h3>
+        <h3>Publish one message by hand — terminal 3 after stopping hz</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Publish one message by hand</span><button type="button" class="copy" data-copy hidden aria-label="Copy Publish one message by hand">Copy</button></div>
+        <div class="code-bar"><span>Publish one message by hand — terminal 3 after stopping hz</span><button type="button" class="copy" data-copy hidden aria-label="Copy Publish one message by hand — terminal 3 after stopping hz">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 topic pub --once /chatter std_msgs/msg/String &#39;{data: hi}&#39;</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> An active listener receives hi. The talker can continue publishing its own greetings.</p>
+        <p class="command-expect"><strong>What to expect.</strong> Press Ctrl+C to stop the previous hz monitor first. An active listener receives hi. The talker can continue publishing its own greetings.</p>
       </section>
     </section>
     <section id="sources">

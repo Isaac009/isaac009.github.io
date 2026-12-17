@@ -149,6 +149,26 @@ test('the downloadable ZIP contains the lesson source snapshots with safe relati
   assert.ok(localTargets(fs.readFileSync(home, 'utf8'), home).includes(archive), 'course home does not link to the download');
 });
 
+test('setup and terminal examples can be followed one block at a time', () => {
+  const home = fs.readFileSync(path.join(guides, 'index.html'), 'utf8');
+  assert.match(home, /if \[ ! -f .*20-default\.list \]; then\n  sudo rosdep init\nfi\nrosdep update/);
+  for (const lesson of lessons.slice(0, 4)) {
+    for (const {code} of [...lesson.sections, ...lesson.commands]) {
+      if (!code) continue;
+      assert.doesNotMatch(code, /# Terminal \d[\s\S]+# Terminal \d/);
+      assert.doesNotMatch(code, /^ros2 (?:run|launch) .+\n[^#\n]/m, lesson.id);
+    }
+  }
+  const steps = byId.integration.commands.map(cmd => cmd.code);
+  const launch = steps.findIndex(code => code.includes('ros2 launch my_robot sim.launch.py'));
+  const inspect = steps.findIndex(code => code.includes('ros2 topic echo /odom --once'));
+  const record = steps.findIndex(code => code.includes('ros2 bag record'));
+  const drive = steps.findIndex(code => code.includes('ros2 topic pub'));
+  assert.ok(launch >= 0 && launch < inspect && inspect < record && record < drive);
+  assert.equal(steps[inspect].split('ros2 topic echo /clock --once').length, 3);
+  assert.match(steps[drive], /linear: \{x: 0\.0\}.*angular: \{z: 0\.0\}/);
+});
+
 test('the homepage recording has a complete finite sample for every scrubber position', () => {
   const html = fs.readFileSync(path.join(guides, 'index.html'), 'utf8');
   const embedded = JSON.parse(html.match(/<script id="pose-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -175,8 +195,10 @@ for (const lesson of lessons) {
     for (const resource of lesson.resources) assert.equal(new URL(resource.url).protocol, 'https:');
     assert.ok(entry.title && entry.intro && entry.formula && entry.modelNote);
     assert.equal(entry.lessonHref, '#concept');
-    assert.ok(entry.controls.some(control => control.key === entry.plot.x));
-    assert.ok(entry.metrics.some(metric => metric.key === entry.plot.y));
+    for (const plot of [entry.plot, ...(entry.plots || [])]) {
+      assert.ok(entry.controls.some(control => control.key === plot.x));
+      assert.ok(entry.metrics.some(metric => metric.key === plot.y));
+    }
     assert.equal(new Set(entry.controls.map(control => control.key)).size, entry.controls.length);
     assert.equal(new Set(entry.metrics.map(metric => metric.key)).size, entry.metrics.length);
     assert.equal(entry.levels.length, 3);
@@ -266,6 +288,10 @@ test('motion gates, rigid transforms and differential-drive geometry preserve th
   near(turnFirst.angularSpeed, 4 * Math.PI / 3);
   assert.equal(byId.motion.experiment.compute({heading: 0, distance: 6, gain: 4}).linearSpeed, 2);
   assert.equal(byId.motion.experiment.compute({heading: 60, distance: 0, gain: 4}).angularSpeed, 0);
+  const arrived = byId.motion.experiment.compute({heading: 15, distance: 0, gain: 15});
+  near(arrived.nextErrorAbs, 15);
+  near(arrived.linearSpeed, 0);
+  near(arrived.angularSpeed, 0);
   const rotated = byId.transforms.experiment.compute({heading: 90, worldDx: 2, offset: 0});
   near(rotated.localX, 1); near(rotated.localY, -2); near(rotated.distance, Math.sqrt(5));
   const spin = byId.description.experiment.compute({speed: 0, yaw: 1, radius: 0.08});

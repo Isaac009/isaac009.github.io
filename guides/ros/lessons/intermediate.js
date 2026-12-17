@@ -28,10 +28,11 @@
           title: 'Turn first, then approach',
           paragraphs: [
             'Subtract the current position from the goal to obtain dx and dy. hypot(dx, dy) gives distance; atan2(dy, dx) gives the direction of the goal. Wrap the difference from the current heading with atan2(sin(error), cos(error)) so crossing ±π does not command an almost-full revolution.',
-            'Angular speed is k_angular times that wrapped error. Forward motion is enabled only when the absolute heading error is less than 0.5 radians, about 28.6 degrees. Then linear speed is the smaller of k_linear × distance and 2.0. Inside the tolerance, the node publishes a zero Twist and logs Arrived once. Increasing a gain changes commands; it does not establish that a sampled control loop is stable.'
+            'Check the stopping condition first: when distance is below the tolerance, the node publishes a zero Twist and logs Arrived once. Both forward and turning commands are zero, even if a heading error remains. Otherwise, angular speed is k_angular times the wrapped error in radians.',
+            'Outside the stopping tolerance, forward motion is enabled only when the absolute heading error is less than 0.5 radians, about 28.6 degrees. Then linear speed is the smaller of k_linear × distance and 2.0; otherwise it is zero. Increasing a gain changes commands; it does not establish that a sampled control loop is stable.'
           ],
-          codeLabel: 'The command rule in the local controller',
-          code: 'heading_error = math.atan2(math.sin(target_heading - self.pose.theta),\n                           math.cos(target_heading - self.pose.theta))\ncmd.angular.z = k_angular * heading_error\nif abs(heading_error) < 0.5:\n    cmd.linear.x = min(k_linear * distance, 2.0)'
+          codeLabel: 'The command rule, with arrival logging omitted',
+          code: 'heading_error = math.atan2(math.sin(target_heading - self.pose.theta),\n                           math.cos(target_heading - self.pose.theta))\ncmd = Twist()  # Both commands start at zero.\nif distance < tolerance:\n    self.pub.publish(cmd)\n    return\ncmd.angular.z = k_angular * heading_error\nif abs(heading_error) < 0.5:\n    cmd.linear.x = min(k_linear * distance, 2.0)\nself.pub.publish(cmd)'
         },
         {
           title: 'Know which parameters actually won',
@@ -49,20 +50,20 @@
         }
       ],
       commands: [
-        {title: 'Terminal 1 · Start one simulator and controller', code: shell + 'ros2 launch turtle_play turtle_goal.launch.py goal_x:=8.0 goal_y:=8.0 k_angular:=4.0', expect: 'A turtlesim window opens. The controller steers toward (8, 8), then publishes zero commands and logs Arrived.'},
+        {title: 'Terminal 1 · Start one simulator and controller', code: shell + '# Stop earlier turtlesim launches and command publishers first.\nros2 launch turtle_play turtle_goal.launch.py goal_x:=8.0 goal_y:=8.0 k_angular:=4.0', expect: 'A turtlesim window opens. The controller steers toward (8, 8), then publishes zero commands and logs Arrived. Leave this launch running while you use Terminal 2.'},
         {title: 'Terminal 2 · Inspect the running loop', code: shell + 'ros2 param get /go_to_goal k_linear\nros2 param get /go_to_goal k_angular\nros2 topic echo /turtle1/cmd_vel --once\nros2 topic info /turtle1/cmd_vel --verbose', expect: 'The launch uses k_linear 1.5 and k_angular 4.0. There should be one controller publisher; a completed approach produces a zero Twist.'},
         {title: 'Terminal 2 · Send the turtle to a new goal', code: shell + 'ros2 param set /go_to_goal goal_x 3.0\nros2 param set /go_to_goal goal_y 3.0', expect: 'The turtle starts a new approach without restarting the node. The two parameter updates are separate, so it may briefly steer toward the intermediate goal.'},
         {title: 'Optional comparison · Terminal 1: replace the goal launch', code: shell + '# Close the goal launch with Ctrl+C first.\nros2 run turtlesim turtlesim_node', expect: 'A fresh simulator opens with no automatic controller. Leave it running for the next command.'},
-        {title: 'Optional comparison · Terminal 2: drive an open-loop circle', code: shell + 'ros2 run turtle_play circle --ros-args -p speed:=1.0 -p turn_rate:=0.5', expect: 'With only circle commanding the turtle, the nominal radius is speed / turn_rate = 2 turtlesim distance units. There is no goal-position feedback.'}
+        {title: 'Optional comparison · Terminal 2: drive an open-loop circle', code: shell + 'ros2 run turtle_play circle --ros-args -p speed:=1.0 -p turn_rate:=0.5', expect: 'With only circle commanding the turtle, the nominal radius is speed / turn_rate = 2 turtlesim distance units. There is no goal-position feedback. Stop circle and turtlesim with Ctrl+C in their respective terminals before the next lesson.'}
       ],
       sourceFiles: ['ros2_ws/src/turtle_play/turtle_play/go_to_goal.py', 'ros2_ws/src/turtle_play/turtle_play/circle.py', 'ros2_ws/src/turtle_play/launch/turtle_goal.launch.py', 'ros2_ws/src/turtle_play/config/go_to_goal.yaml'],
       resources: [{title: 'ROS 2 Jazzy: understanding topics', url: docs + 'Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Topics/Understanding-ROS2-Topics.html'}, {title: 'ROS 2 Jazzy: understanding parameters', url: docs + 'Tutorials/Beginner-CLI-Tools/Understanding-ROS2-Parameters/Understanding-ROS2-Parameters.html'}],
       experiment: {
         title: 'Make one steering decision',
-        intro: 'Adjust the heading error, distance, and angular gain. Watch exactly when the controller permits forward motion.',
+        intro: 'Adjust the heading error, distance, and angular gain. This lab holds k_linear at 0.5 and the stopping tolerance at 0.1 distance units. The terminal launch below uses k_linear = 1.5, so its forward commands can be faster at the same distance.',
         lessonHref: '#concept', lessonLabel: 'Review the lesson',
         modelNote: 'This is one controller calculation, using the direct node’s k_linear = 0.5 and tolerance = 0.1. The next-error estimate holds the target bearing fixed for 50 ms; a moving turtle changes that bearing. It is not a full turtlesim rollout or a stability test.',
-        formula: 'ω = kθ × error; v = min(0.5 × distance, 2) only if |error| < 0.5 rad. Fixed-bearing next error = error × (1 − 0.05kθ).',
+        formula: 'Use the wrapped error in radians. If distance < 0.1, both v = 0 and ω = 0. Otherwise, ω = kθ × error; v = min(0.5 × distance, 2) when |error| < 0.5 rad, and v = 0 otherwise. Next absolute fixed-bearing error = |error − 0.05 × ω| × 180/π degrees. When stopped, the heading error stays unchanged.',
         controls: [control('heading', 'Heading error', -180, 180, 5, 60, '°'), control('distance', 'Distance to goal', 0, 6, 0.1, 3, 'units'), control('gain', 'Angular gain', 0.5, 20, 0.5, 4, 's⁻¹')],
         metrics: [metric('linearSpeed', 'Forward command', 'units/s'), metric('angularSpeed', 'Turning command', 'rad/s'), metric('nextErrorAbs', 'Next fixed-bearing error', '°')],
         plot: {x: 'heading', y: 'linearSpeed'},
@@ -88,7 +89,7 @@
             hint: 'Set a small heading error, then reduce distance. With k_linear = 0.5, half a unit of distance produces 0.25 units/s.'
           },
           {
-            title: 'Balance correction and command size', task: 'Start with a 15–25° heading error. Choose a gain that leaves at most 5° after one idealized 50 ms step, while turning no faster than 4 rad/s and still moving forward.', active: ['heading', 'distance', 'gain'], initial: {heading: 25, distance: 1, gain: 4},
+            title: 'Balance correction and command size', task: 'Set the heading-error magnitude to 15–25°. Choose a gain that leaves at most 5° after one idealized 50 ms step, while turning no faster than 4 rad/s and still moving forward.', active: ['heading', 'distance', 'gain'], initial: {heading: 25, distance: 1, gain: 4},
             requirements: [requirement('headingAbs', 15, 25, 'Starting error magnitude is 15–25°'), requirement('nextErrorAbs', 0, 5, 'Estimated next error is at most 5°'), requirement('angularAbs', 0, 4, 'Turning magnitude is at most 4 rad/s'), requirement('linearSpeed', 0.1, 2, 'Forward command stays positive')],
             question: 'Does reaching zero estimated error prove a larger gain is always better?',
             options: [option('Yes; the single calculation proves stability.', 'The calculation holds the goal bearing fixed and leaves out delays and evolving position.'), option('Yes; gain never changes the command magnitude.', 'Angular command is gain multiplied by heading error, so a larger gain asks for a larger turn rate.'), option('No; sampled dynamics, delays, and command limits still matter.', 'This snapshot exposes a correction-versus-command tradeoff. Stability requires examining the actual closed loop.')], answer: 2,
@@ -122,7 +123,7 @@
         {
           title: 'QoS determines who can communicate',
           paragraphs: [
-            'QoS includes reliability, durability, and history. A reliable reader cannot match a best-effort writer; a best-effort reader can match a reliable writer. Use ros2 topic info --verbose to inspect both endpoints rather than treating a visible topic name as proof that data can flow. The stored profiles in these bags list reliable and volatile, while history is recorded as unknown; do not read depth: 0 as proof of an unlimited queue.',
+            'Quality of service (QoS) includes reliability, durability, and history. Here, a reader is a subscription and a writer is a publisher. A reliable reader cannot match a best-effort writer; a best-effort reader can match a reliable writer, provided the other QoS policies are also compatible. Use ros2 topic info --verbose to inspect both endpoints rather than treating a visible topic name as proof that data can flow. The stored profiles in these bags list reliable and volatile, while history is recorded as unknown; do not read depth: 0 as proof of an unlimited queue.',
             'A queue can absorb a brief processing stall, but increasing depth does not fix an incompatible reliability policy or a reader that is permanently too slow. The browser exercise isolates that queue arithmetic. It is not rosbag2’s read-ahead queue or a measurement of DDS loss.',
             'ros2 bag play --clock publishes a ROS clock. A consuming node must also opt into simulated time with use_sim_time; publishing /clock does not set that parameter for every node. Keep clock configuration consistent when replaying timestamped data through time-sensitive consumers such as TF.'
           ]
@@ -131,7 +132,7 @@
           title: 'Read the bytes with the right message type',
           paragraphs: [
             'bags/plot_bags.py opens each bag with rosbag2_py.SequentialReader, filters /turtle1/pose, deserializes each record as turtlesim.msg.Pose, and plots the x and y fields. Run it from a scratch output directory because it writes paths.png in the current directory. Supplying a bag without poses would leave its arrays empty; check ros2 bag info before using this small script.',
-            'For a new recording, use a new output folder and finish with Ctrl+C so rosbag2 can close the recording and write metadata. Compare message counts, duration, and paths. Different counts alone do not establish a bug: the three existing recordings have different lengths.'
+            'To record the replay demonstration, start the recorder in Terminal 3 before starting playback in Terminal 2. Leave turtlesim running in Terminal 1. Use a new output folder and finish recording with Ctrl+C so rosbag2 can close it and write metadata. Compare message counts, duration, and paths. Different counts alone do not establish a bug: the three existing recordings have different lengths.'
           ],
           codeLabel: 'The reader’s essential conversion',
           code: "reader.set_filter(rosbag2_py.StorageFilter(topics=['/turtle1/pose']))\ntopic, data, stamp = reader.read_next()\npose = deserialize_message(data, Pose)"
@@ -140,18 +141,19 @@
       commands: [
         {title: 'Terminal 1 · Inspect an existing bag', code: shell + 'cd ~/ros-course\nros2 bag info bags/drive', expect: 'MCAP storage, about 147.553 s, /turtle1/pose with 9,223 messages, and /turtle1/cmd_vel with 703 messages.'},
         {title: 'Terminal 1 · Start a fresh simulator', code: shell + '# Close earlier turtlesim/controllers first.\nros2 run turtlesim turtlesim_node', expect: 'A fresh turtle starts in its default pose. Keep this process running during replay.'},
-        {title: 'Terminal 2 · Replay only commands', code: shell + 'cd ~/ros-course\nros2 bag play bags/drive --topics /turtle1/cmd_vel --rate 1.0', expect: 'The turtle responds to recorded velocities. No recorded Pose publisher is injected into the live /turtle1/pose topic.'},
-        {title: 'Terminal 3 · Inspect QoS and optionally record', code: shell + 'ros2 topic info /turtle1/pose --verbose\ncd ~/ros-course/bags\n# Uses a new timestamped directory; Ctrl+C ends the recording.\nros2 bag record --topics /turtle1/pose /turtle1/cmd_vel', expect: 'Endpoint details include reliability and durability. The recorder prints its output directory; use that directory with ros2 bag info afterward.'},
-        {title: 'Compare the supplied paths without replacing bags/paths.png', code: shell + 'plot_dir=$(mktemp -d /tmp/ros-bag-plots.XXXXXX)\ncd "$plot_dir"\npython3 ~/ros-course/bags/plot_bags.py \\\n  ~/ros-course/bags/drive \\\n  ~/ros-course/bags/drive2 \\\n  ~/ros-course/bags/replay\npwd', expect: 'The script prints each pose count and endpoint, then writes paths.png inside the new temporary directory shown by pwd.'}
+        {title: 'Terminal 3 · Inspect the live pose publisher', code: shell + 'ros2 topic info /turtle1/pose --verbose', expect: 'Endpoint details include reliability and durability. The live turtlesim publisher should be present before playback begins.'},
+        {title: 'Optional · Terminal 3: start recording before playback', code: shell + 'cd ~/ros-course/bags\n# Uses a new timestamped directory. Leave this process running.\nros2 bag record --topics /turtle1/pose /turtle1/cmd_vel', expect: 'The recorder prints its output directory. Leave it running while Terminal 2 replays the commands. After playback ends, press Ctrl+C here to finish the recording; inspect the printed directory with ros2 bag info.'},
+        {title: 'Terminal 2 · Replay only commands', code: shell + 'cd ~/ros-course\nros2 bag play bags/drive --topics /turtle1/cmd_vel --rate 1.0', expect: 'The turtle responds to recorded velocities. No recorded Pose publisher is injected into the live /turtle1/pose topic. Keep Terminal 1 running; playback finishes on its own. If you started a recorder in Terminal 3, stop that recorder after playback.'},
+        {title: 'Terminal 2 · Compare the supplied paths after playback', code: shell + 'plot_dir=$(mktemp -d /tmp/ros-bag-plots.XXXXXX)\ncd "$plot_dir"\npython3 ~/ros-course/bags/plot_bags.py \\\n  ~/ros-course/bags/drive \\\n  ~/ros-course/bags/drive2 \\\n  ~/ros-course/bags/replay\npwd', expect: 'The script prints each pose count and endpoint, then writes paths.png inside the new temporary directory shown by pwd. This leaves the supplied bags/paths.png unchanged. Stop turtlesim in Terminal 1 with Ctrl+C when finished.'}
       ],
       sourceFiles: ['bags/drive/metadata.yaml', 'bags/drive2/metadata.yaml', 'bags/replay/metadata.yaml', 'bags/plot_bags.py'],
       resources: [{title: 'ROS 2 Jazzy: recording and playing back data', url: docs + 'Tutorials/Beginner-CLI-Tools/Recording-And-Playing-Back-Data/Recording-And-Playing-Back-Data.html'}, {title: 'ROS 2 Jazzy: QoS compatibility', url: docs + 'Concepts/Intermediate/About-Quality-of-Service-Settings.html'}],
       experiment: {
         title: 'Budget a replay and a reader queue',
-        intro: 'Use the drive bag’s measured duration and average pose rate to explore faster playback and a temporarily stalled reader.',
+        intro: 'Use the drive bag’s measured duration and average pose rate to explore faster playback and a temporarily stalled reader. The first two challenges allow queue overflow: their targets concern duration and arrivals. Only the Advanced challenge requires enough capacity for zero modeled overflow.',
         lessonHref: '#concept', lessonLabel: 'Review the lesson',
         modelNote: 'The recording is real; the queue is a teaching model. It starts empty, assumes uniform arrivals at the bag’s average rate, and assumes no consumption during one stall. Bursts, middleware behavior, scheduling, and QoS compatibility are omitted. Queue overflow here is not a measured message-loss count.',
-        formula: 'Playback seconds = 147.552764154 / rate. Arrivals during stall = ceil((9223 / 147.552764154) × rate × stall). Overflow = max(0, arrivals − depth).',
+        formula: 'Playback seconds = 147.552764154 / rate. Arrivals during stall = ceil((9223 / 147.552764154) × rate × stall), where ceil rounds up to a whole message. Overflow = max(0, arrivals − depth).',
         controls: [control('rate', 'Playback rate', 0.25, 4, 0.25, 1, '×'), control('stall', 'Reader stall', 0, 2, 0.1, 0.5, 's'), control('depth', 'Reader queue capacity', 1, 200, 1, 10, 'messages')],
         metrics: [metric('duration', 'Playback duration', 's'), metric('arrivals', 'Arrivals during stall', 'messages', 0), metric('overflow', 'Model overflow', 'messages', 0)],
         plot: {x: 'rate', y: 'arrivals'},
@@ -161,14 +163,14 @@
         },
         levels: [
           {
-            title: 'Compress the replay clock', task: 'Choose a playback rate that puts the approximately 147.553-second recording into 73–75 seconds.', active: ['rate'], initial: {rate: 1, stall: 0.5, depth: 10},
+            title: 'Compress the replay clock', task: 'Choose a playback rate that puts the approximately 147.553-second recording into 73–75 seconds. Overflow is allowed in this challenge; focus on the duration target.', active: ['rate'], initial: {rate: 1, stall: 0.5, depth: 10},
             requirements: [requirement('duration', 73, 75, 'Playback duration is 73–75 s')],
             question: 'What does --rate 2.0 change?',
             options: [option('It doubles linear.x inside every Twist.', 'Playback rate changes when messages are published, not their serialized velocity fields.'), option('It compresses the intervals between published messages.', 'At 2×, the nominal publication schedule takes about half as long; the recorded message values stay the same.'), option('It teleports the turtle to each recorded Pose.', 'A Pose topic is an observation stream, not turtlesim’s teleport service.')], answer: 1,
             hint: 'Divide the stored duration by the playback multiplier. Try 2×.'
           },
           {
-            title: 'Make the reader catch up sooner', task: 'Finish playback within 75 seconds while keeping arrivals during a stall at 20 messages or fewer. Adjust the replay rate and stall duration.', active: ['rate', 'stall'], initial: {rate: 1, stall: 0.5, depth: 10},
+            title: 'Reduce arrivals during a stall', task: 'Finish playback within 75 seconds while keeping arrivals during a stall at 20 messages or fewer. Adjust the replay rate and stall duration. Capacity stays at 10 slots, so a valid solution can still overflow; the next challenge adds a zero-overflow target.', active: ['rate', 'stall'], initial: {rate: 1, stall: 0.5, depth: 10},
             requirements: [requirement('duration', 0, 75, 'Playback duration is at most 75 s'), requirement('arrivals', 0, 20, 'At most 20 messages arrive during the stall')],
             question: 'Why is the average recorded rate insufficient to guarantee a queue size?',
             options: [option('Messages may arrive in bursts, even with the same average rate.', 'Real queues need margin for burstiness and scheduling. This calculator deliberately assumes uniform arrivals.'), option('A bag cannot store timestamps.', 'Bag records do include timestamps; playback uses timing information.'), option('Reliable QoS makes queues infinite.', 'Reliability is not unlimited history or processing capacity.')], answer: 0,
@@ -211,7 +213,7 @@
         {
           title: 'Follow an offset without rewriting the controller',
           paragraphs: [
-            'follow.launch.py starts turtlesim, goto_server, both broadcasters, the tail transform, and follower. follower requests the /spawn service to create turtle2 at (2, 2). Running the launch with target:=tail changes only the frame to chase. The waypoint action client can move turtle1 while turtle2 follows the chosen frame.',
+            'follow.launch.py starts turtlesim, goto_server, both broadcasters, the tail transform, and follower. follower requests the /spawn service to create turtle2 at (2, 2). Running the launch with target:=tail changes only the frame to chase. The waypoints executable sends goals to goto_server to move turtle1 while turtle2 follows. You can use this ready-made client here; lesson 9 explains its action requests.',
             'You can also change /follower’s target parameter while running; the timer reads it on each iteration. This is why a useful frame tree reduces controller complexity: the same lookup composes the moving world transforms and the static tail offset.'
           ]
         },
@@ -219,24 +221,24 @@
           title: 'Treat missing transforms as information',
           paragraphs: [
             'The follower catches TransformException and logs a throttled Waiting message. A brief warning at startup is normal while turtle2 spawns and the buffer fills. Persistent warnings require checking frame names, broadcasters, /turtle2/pose, and timestamps—not increasing control gains.',
-            'Use one follow launch at a time. Another turtlesim or another publisher for the same child frame can make the graph ambiguous. An old broadcaster using wall time and a listener using simulated time can also make a connected-looking tree unusable at the requested time. Inspect the frame direction with tf2_echo before interpreting its numbers.'
+            'Use one follow launch at a time. Another turtlesim or another publisher for the same child frame can make the graph ambiguous. An old broadcaster using wall time and a listener using simulated time can also make a connected-looking tree unusable at the requested time. Inspect the frame direction with tf2_echo before interpreting its numbers. When finished, stop the waypoint client if it is still running, then stop the launch with Ctrl+C.'
           ]
         }
       ],
       commands: [
-        {title: 'Terminal 1 · Launch the complete follow system', code: shell + '# Stop previous turtlesim launches first.\nros2 launch turtle_play follow.launch.py target:=tail', expect: 'Two turtles appear. turtle2 pursues the frame one unit behind turtle1; brief startup transform warnings may precede motion.'},
+        {title: 'Terminal 1 · Launch the complete follow system', code: shell + '# Stop previous turtlesim launches first.\nros2 launch turtle_play follow.launch.py target:=tail', expect: 'Two turtles appear. turtle2 pursues the frame one unit behind turtle1; brief startup transform warnings may precede motion. Leave the launch running during the remaining steps.'},
         {title: 'Terminal 2 · Inspect the relative transform', code: shell + 'ros2 run tf2_ros tf2_echo turtle2 tail', expect: 'Repeated translation and rotation values express tail in turtle2 coordinates. Press Ctrl+C to stop the inspection.'},
-        {title: 'Terminal 2 · Make turtle1 visit its waypoints', code: shell + 'ros2 run turtle_play waypoints', expect: 'The action client sends successive goals to the server already started by the launch; turtle2 follows the moving tail frame.'},
+        {title: 'Terminal 2 · Make turtle1 visit its waypoints', code: shell + 'ros2 run turtle_play waypoints', expect: 'After stopping tf2_echo with Ctrl+C, run this client in the same terminal. It sends successive goals to the server already started by the launch; turtle2 follows the moving tail frame. Let the client run while you inspect the system in Terminal 3.'},
         {title: 'Terminal 3 · Change the frame being chased', code: shell + 'ros2 param get /follower target\nros2 param set /follower target turtle1\nros2 topic info /tf --verbose', expect: 'The target changes from tail to turtle1 without restarting follower. /tf has the dynamic turtle broadcasters; the fixed tail relationship is on /tf_static.'}
       ],
       sourceFiles: ['ros2_ws/src/turtle_play/turtle_play/turtle_tf.py', 'ros2_ws/src/turtle_play/turtle_play/follower.py', 'ros2_ws/src/turtle_play/launch/follow.launch.py'],
       resources: [{title: 'ROS 2 Jazzy: introducing TF2', url: docs + 'Tutorials/Intermediate/Tf2/Introduction-To-Tf2.html'}, {title: 'ROS 2 Jazzy: writing a Python TF2 listener', url: docs + 'Tutorials/Intermediate/Tf2/Writing-A-Tf2-Listener-Py.html'}],
       experiment: {
         title: 'See the target in the follower frame',
-        intro: 'The follower is at world (2, 2). turtle1 is at (2 + world Δx, 3), facing +90°. Rotate the follower and attach an offset along turtle1’s own x axis.',
+        intro: 'The follower stays at world (2, 2). World Δx moves turtle1 horizontally to (2 + world Δx, 3); turtle1 always faces +90°. Turn the follower and set the target’s offset along turtle1’s own x axis. Offset 0 places the target at turtle1; offset −1 places it at tail, one unit behind.',
         lessonHref: '#concept', lessonLabel: 'Review the lesson',
         modelNote: 'This is exact planar coordinate arithmetic for a single snapshot. It omits timestamps, interpolation, discovery, and motion. “World Δx” positions turtle1 relative to the follower; the tail offset rotates with turtle1, whose heading is fixed at +90° here.',
-        formula: 'world Δy = 1 + tail offset; follower x = cos(θ)Δx + sin(θ)Δy; follower y = −sin(θ)Δx + cos(θ)Δy.',
+        formula: 'Convert the follower heading to radians: θ = heading × π/180. World Δy = 1 + tail offset; target x in the follower frame = cos(θ)Δx + sin(θ)Δy; target y in the follower frame = −sin(θ)Δx + cos(θ)Δy. Positive x is ahead; positive y is left.',
         controls: [control('heading', 'Follower world heading', -180, 180, 15, 0, '°'), control('worldDx', 'World Δx to turtle1', -4, 4, 0.25, 2, 'units'), control('offset', 'Offset along turtle1 x', -2, 0, 0.25, 0, 'units')],
         metrics: [metric('localX', 'Target ahead', 'units'), metric('localY', 'Target to the left', 'units'), metric('bearing', 'Follower steering error', '°')],
         plot: {x: 'heading', y: 'localY'},
@@ -256,14 +258,14 @@
             hint: 'At +90°, the follower faces world +y. World +x is then on its right.'
           },
           {
-            title: 'Find a target straight ahead', task: 'Keep the follower facing +90°. Move turtle1 horizontally in world until it appears exactly 1 unit ahead with no left/right error.', active: ['heading', 'worldDx'], initial: {heading: 0, worldDx: 2, offset: 0},
+            title: 'Find a target straight ahead', task: 'Set the follower heading to +90°. Move turtle1 horizontally with World Δx until it appears exactly 1 unit ahead with no left/right error.', active: ['heading', 'worldDx'], initial: {heading: 0, worldDx: 2, offset: 0},
             requirements: [requirement('heading', 90, 90, 'Follower faces +90° in world'), requirement('localX', 0.99, 1.01, 'Target is 1 unit ahead'), requirement('localY', -0.01, 0.01, 'Left/right error is zero')],
             question: 'Which lookup expresses turtle1 in turtle2 coordinates?',
             options: [option('lookup_transform("turtle2", "turtle1", Time())', 'The first argument names the coordinate frame for the answer; the second names the frame being located.'), option('lookup_transform("turtle1", "turtle2", Time())', 'This reverses the requested relationship and expresses turtle2 in turtle1 coordinates.'), option('lookup_transform("world", "turtle1", Time())', 'That gives a world-frame answer, so it does not directly provide the follower’s steering error.')], answer: 0,
             hint: 'At +90°, the local left/right component is the negative of world Δx. Set world Δx to zero.'
           },
           {
-            title: 'Compose a moving frame and a fixed offset', task: 'Attach tail exactly 1 unit behind turtle1. Place and orient the follower so tail is 1 unit straight ahead, although turtle1 itself remains 1 unit above it in world.', active: ['heading', 'worldDx', 'offset'], initial: {heading: 90, worldDx: 2, offset: 0},
+            title: 'Compose a moving frame and a fixed offset', task: 'Attach tail exactly 1 unit behind turtle1. Move turtle1 with World Δx so it is 1 world unit to the right of the fixed follower, then turn the follower until tail is 1 unit straight ahead.', active: ['heading', 'worldDx', 'offset'], initial: {heading: 90, worldDx: 2, offset: 0},
             requirements: [requirement('offset', -1, -1, 'Tail offset is −1 unit'), requirement('worldDx', 1, 1, 'turtle1 is 1 world unit to the right'), requirement('localX', 0.99, 1.01, 'Tail is 1 unit ahead'), requirement('localY', -0.01, 0.01, 'Tail has no left/right error')],
             question: 'Does publishing turtle1 → tail on /tf_static mean tail is stationary in world?',
             options: [option('Yes; every static frame is fixed in world.', 'Static refers to the relationship with the parent, not with every ancestor.'), option('No; tail moves with turtle1 while their relative transform stays fixed.', 'TF composes the moving world → turtle1 transform with the fixed turtle1 → tail transform.'), option('Only if follower uses Time() instead of a timestamp.', 'The parent-child relationship determines whether it moves in world; query time does not change that fact.')], answer: 1,
@@ -298,7 +300,7 @@
           title: 'Translate body motion into wheel motion',
           paragraphs: [
             'fake_base subscribes to /cmd_vel and updates at 30 Hz. It integrates the requested body velocity, updates left and right wheel angles, publishes JointState with the exact URDF joint names, and broadcasts odom → base_link. If no command arrives for more than one second, it clears its stored Twist.',
-            'For radius r and separation b, the left wheel rate is (v − ωb/2)/r and the right is (v + ωb/2)/r. A positive yaw rate makes the right wheel faster. The constants in fake_base.py must match the URDF: r = 0.08 m and b = 0.34 m. The browser sliders explore hypothetical geometry; they do not edit either file.'
+            'Let v be forward speed in m/s and ω be yaw rate in rad/s. For radius r and separation b in metres, the left wheel rate is (v − ωb/2)/r and the right is (v + ωb/2)/r, both in rad/s. Positive yaw turns the body left: the outside right wheel travels farther and turns faster. The constants in fake_base.py must match the URDF: r = 0.08 m and b = 0.34 m. The browser sliders explore hypothetical geometry; they do not edit either file.'
           ],
           codeLabel: 'Wheel increments in fake_base.py',
           code: 'self.left += (v - w * WHEEL_SEPARATION / 2) / WHEEL_RADIUS * PERIOD\nself.right += (v + w * WHEEL_SEPARATION / 2) / WHEEL_RADIUS * PERIOD'
@@ -312,19 +314,19 @@
         }
       ],
       commands: [
-        {title: 'Terminal 1 · Display the local robot', code: shell + 'ros2 launch my_robot display.launch.py', expect: 'RViz opens with a blue body, two dark wheels, a red laser, and TF axes. The fixed frame is odom; fake_base is running.'},
-        {title: 'Terminal 2 · Publish a gentle turning command continuously', code: shell + 'ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist \\\n  "{linear: {x: 0.2}, angular: {z: 0.5}}"', expect: 'The displayed body curves left. For the local geometry, wheel rates are about 1.44 rad/s left and 3.56 rad/s right. Ctrl+C stops publishing; fake_base clears the command after about one second.'},
-        {title: 'Terminal 3 · Inspect the wheel states and base transform', code: shell + 'ros2 topic echo /joint_states --once\nros2 run tf2_ros tf2_echo odom base_link', expect: 'JointState names are left_wheel_joint and right_wheel_joint, with angles in radians. The base transform changes while the velocity publisher is active.'},
-        {title: 'After editing the description or launch file', code: shell + 'cd ~/ros-course/ros2_ws\ncolcon build --symlink-install --packages-select my_robot\nsource install/setup.bash\n# Close the old display launch before restarting it.\nros2 launch my_robot display.launch.py', expect: 'The restarted robot_state_publisher receives the current installed URDF. A running node does not automatically reload the edited file.'}
+        {title: 'Terminal 1 · Display the local robot', code: shell + 'ros2 launch my_robot display.launch.py', expect: 'RViz opens with a blue body, two dark wheels, a red laser, and TF axes. The fixed frame is odom; fake_base is running. Leave this launch open while using Terminals 2 and 3. This display uses kinematics, with no physics engine running.'},
+        {title: 'Terminal 2 · Publish a gentle turning command continuously', code: shell + 'ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist \\\n  "{linear: {x: 0.2}, angular: {z: 0.5}}"', expect: 'The displayed body curves left. For the local geometry, wheel rates are about 1.44 rad/s left and 3.56 rad/s right. Leave this publisher running during the Terminal 3 inspection. Ctrl+C stops publishing; fake_base clears the command after about one second.'},
+        {title: 'Terminal 3 · Inspect the wheel states and base transform', code: shell + 'ros2 topic echo /joint_states --once\nros2 run tf2_ros tf2_echo odom base_link', expect: 'JointState names are left_wheel_joint and right_wheel_joint, with angles in radians. The base transform changes while the velocity publisher is active. tf2_echo runs continuously; press Ctrl+C here when finished, then stop the publisher in Terminal 2 and the launch in Terminal 1.'},
+        {title: 'Terminal 1 · Rebuild after stopping the display launch', code: shell + '# Stop the old display launch with Ctrl+C before running this block.\ncd ~/ros-course/ros2_ws\ncolcon build --symlink-install --packages-select my_robot\nsource install/setup.bash\nros2 launch my_robot display.launch.py', expect: 'After editing the URDF or launch file, rebuild and restart so robot_state_publisher receives the current installed description. A running node does not automatically reload the edited file.'}
       ],
       sourceFiles: ['ros2_ws/src/my_robot/urdf/my_robot.urdf', 'ros2_ws/src/my_robot/launch/display.launch.py', 'ros2_ws/src/my_robot/my_robot/fake_base.py', 'ros2_ws/src/my_robot/rviz/robot.rviz'],
       resources: [{title: 'ROS 2 Jazzy: building a visual robot model', url: docs + 'Tutorials/Intermediate/URDF/Building-a-Visual-Robot-Model-with-URDF-from-Scratch.html'}, {title: 'robot_state_publisher documentation', url: docs + 'p/robot_state_publisher/'}],
       experiment: {
         title: 'Turn a body command into two wheel rates',
-        intro: 'Start with this robot’s 0.08 m wheels and 0.34 m wheel separation. Compare straight motion, turning, and a hypothetical smaller wheel.',
+        intro: 'Start with this robot’s 0.08 m wheels and 0.34 m wheel separation. Compare straight motion, turning, and a hypothetical smaller wheel. The arrows show wheel direction; compare the two rates to see why the outside wheel travels farther in a turn. This is a kinematic calculation, not a physics simulation.',
         lessonHref: '#concept', lessonLabel: 'Review the lesson',
         modelNote: 'These are ideal no-slip differential-drive equations, as used by fake_base. The separation stays at the URDF’s 0.34 m. Radius changes are hypothetical and do not edit the robot files. The 10 rad/s challenge budget is a teaching constraint, not a measured motor limit.',
-        formula: 'Left wheel = (v − 0.17ω) / r; right wheel = (v + 0.17ω) / r. Body travel per 30 Hz update = v / 30.',
+        formula: 'For forward speed v in m/s, yaw rate ω in rad/s, and radius r in metres: left wheel rate = (v − 0.17ω) / r; right wheel rate = (v + 0.17ω) / r, both in rad/s. Body travel per 30 Hz update = 1000 × v / 30 mm.',
         controls: [control('speed', 'Forward speed', 0, 1, 0.05, 0.2, 'm/s'), control('yaw', 'Turn rate', -2, 2, 0.1, 0, 'rad/s'), control('radius', 'Wheel radius', 0.04, 0.16, 0.01, 0.08, 'm')],
         metrics: [metric('left', 'Left wheel rate', 'rad/s'), metric('right', 'Right wheel rate', 'rad/s'), metric('travelMm', 'Travel per update', 'mm')],
         plot: {x: 'speed', y: 'right'},

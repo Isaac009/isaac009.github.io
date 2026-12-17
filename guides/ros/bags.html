@@ -186,14 +186,14 @@
       </section>
       <section class="concept-section" id="concept-3">
         <h3>QoS determines who can communicate</h3>
-        <p>QoS includes reliability, durability, and history. A reliable reader cannot match a best-effort writer; a best-effort reader can match a reliable writer. Use ros2 topic info --verbose to inspect both endpoints rather than treating a visible topic name as proof that data can flow. The stored profiles in these bags list reliable and volatile, while history is recorded as unknown; do not read depth: 0 as proof of an unlimited queue.</p>
+        <p>Quality of service (QoS) includes reliability, durability, and history. Here, a reader is a subscription and a writer is a publisher. A reliable reader cannot match a best-effort writer; a best-effort reader can match a reliable writer, provided the other QoS policies are also compatible. Use ros2 topic info --verbose to inspect both endpoints rather than treating a visible topic name as proof that data can flow. The stored profiles in these bags list reliable and volatile, while history is recorded as unknown; do not read depth: 0 as proof of an unlimited queue.</p>
         <p>A queue can absorb a brief processing stall, but increasing depth does not fix an incompatible reliability policy or a reader that is permanently too slow. The browser exercise isolates that queue arithmetic. It is not rosbag2’s read-ahead queue or a measurement of DDS loss.</p>
         <p>ros2 bag play --clock publishes a ROS clock. A consuming node must also opt into simulated time with use_sim_time; publishing /clock does not set that parameter for every node. Keep clock configuration consistent when replaying timestamped data through time-sensitive consumers such as TF.</p>
       </section>
       <section class="concept-section" id="concept-4">
         <h3>Read the bytes with the right message type</h3>
         <p>bags/plot_bags.py opens each bag with rosbag2_py.SequentialReader, filters /turtle1/pose, deserializes each record as turtlesim.msg.Pose, and plots the x and y fields. Run it from a scratch output directory because it writes paths.png in the current directory. Supplying a bag without poses would leave its arrays empty; check ros2 bag info before using this small script.</p>
-        <p>For a new recording, use a new output folder and finish with Ctrl+C so rosbag2 can close the recording and write metadata. Compare message counts, duration, and paths. Different counts alone do not establish a bug: the three existing recordings have different lengths.</p>
+        <p>To record the replay demonstration, start the recorder in Terminal 3 before starting playback in Terminal 2. Leave turtlesim running in Terminal 1. Use a new output folder and finish recording with Ctrl+C so rosbag2 can close it and write metadata. Compare message counts, duration, and paths. Different counts alone do not establish a bug: the three existing recordings have different lengths.</p>
         <div class="code-block">
         <div class="code-bar"><span>The reader’s essential conversion</span><button type="button" class="copy" data-copy hidden aria-label="Copy The reader’s essential conversion">Copy</button></div>
         <pre tabindex="0"><code>reader.set_filter(rosbag2_py.StorageFilter(topics=[&#39;/turtle1/pose&#39;]))
@@ -205,14 +205,14 @@ pose = deserialize_message(data, Pose)</code></pre>
     <section class="practice" id="lesson-practice" data-lesson-practice="bags" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Budget a replay and a reader queue</h2>
-      <p>Use the drive bag’s measured duration and average pose rate to explore faster playback and a temporarily stalled reader.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Use the drive bag’s measured duration and average pose rate to explore faster playback and a temporarily stalled reader. The first two challenges allow queue overflow: their targets concern duration and arrivals. Only the Advanced challenge requires enough capacity for zero modeled overflow.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
-          <li><strong>Beginner · Compress the replay clock</strong> Choose a playback rate that puts the approximately 147.553-second recording into 73–75 seconds.</li>
-          <li><strong>Intermediate · Make the reader catch up sooner</strong> Finish playback within 75 seconds while keeping arrivals during a stall at 20 messages or fewer. Adjust the replay rate and stall duration.</li>
+          <li><strong>Beginner · Compress the replay clock</strong> Choose a playback rate that puts the approximately 147.553-second recording into 73–75 seconds. Overflow is allowed in this challenge; focus on the duration target.</li>
+          <li><strong>Intermediate · Reduce arrivals during a stall</strong> Finish playback within 75 seconds while keeping arrivals during a stall at 20 messages or fewer. Adjust the replay rate and stall duration. Capacity stays at 10 slots, so a valid solution can still overflow; the next challenge adds a zero-overflow target.</li>
           <li><strong>Advanced · Pay for faster playback with capacity</strong> Run at least 3× and absorb a stall of at least 0.5 s with no modeled overflow, using no more than 100 queue slots.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>Playback seconds = 147.552764154 / rate. Arrivals during stall = ceil((9223 / 147.552764154) × rate × stall). Overflow = max(0, arrivals − depth).</p><p>The recording is real; the queue is a teaching model. It starts empty, assumes uniform arrivals at the bag’s average rate, and assumes no consumption during one stall. Bursts, middleware behavior, scheduling, and QoS compatibility are omitted. Queue overflow here is not a measured message-loss count.</p></details>
+      <details><summary>How the experiment works</summary><p>Playback seconds = 147.552764154 / rate. Arrivals during stall = ceil((9223 / 147.552764154) × rate × stall), where ceil rounds up to a whole message. Overflow = max(0, arrivals − depth).</p><p>The recording is real; the queue is a teaching model. It starts empty, assumes uniform arrivals at the bag’s average rate, and assumes no consumption during one stall. Bursts, middleware behavior, scheduling, and QoS compatibility are omitted. Queue overflow here is not a measured message-loss count.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -244,6 +244,26 @@ ros2 run turtlesim turtlesim_node</code></pre>
         <p class="command-expect"><strong>What to expect.</strong> A fresh turtle starts in its default pose. Keep this process running during replay.</p>
       </section>
       <section class="command">
+        <h3>Terminal 3 · Inspect the live pose publisher</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · Inspect the live pose publisher</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · Inspect the live pose publisher">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic info /turtle1/pose --verbose</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Endpoint details include reliability and durability. The live turtlesim publisher should be present before playback begins.</p>
+      </section>
+      <section class="command">
+        <h3>Optional · Terminal 3: start recording before playback</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Optional · Terminal 3: start recording before playback</span><button type="button" class="copy" data-copy hidden aria-label="Copy Optional · Terminal 3: start recording before playback">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course/bags
+# Uses a new timestamped directory. Leave this process running.
+ros2 bag record --topics /turtle1/pose /turtle1/cmd_vel</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The recorder prints its output directory. Leave it running while Terminal 2 replays the commands. After playback ends, press Ctrl+C here to finish the recording; inspect the printed directory with ros2 bag info.</p>
+      </section>
+      <section class="command">
         <h3>Terminal 2 · Replay only commands</h3>
         <div class="code-block">
         <div class="code-bar"><span>Terminal 2 · Replay only commands</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Replay only commands">Copy</button></div>
@@ -251,24 +271,12 @@ ros2 run turtlesim turtlesim_node</code></pre>
 cd ~/ros-course
 ros2 bag play bags/drive --topics /turtle1/cmd_vel --rate 1.0</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The turtle responds to recorded velocities. No recorded Pose publisher is injected into the live /turtle1/pose topic.</p>
+        <p class="command-expect"><strong>What to expect.</strong> The turtle responds to recorded velocities. No recorded Pose publisher is injected into the live /turtle1/pose topic. Keep Terminal 1 running; playback finishes on its own. If you started a recorder in Terminal 3, stop that recorder after playback.</p>
       </section>
       <section class="command">
-        <h3>Terminal 3 · Inspect QoS and optionally record</h3>
+        <h3>Terminal 2 · Compare the supplied paths after playback</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Terminal 3 · Inspect QoS and optionally record</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · Inspect QoS and optionally record">Copy</button></div>
-        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
-ros2 topic info /turtle1/pose --verbose
-cd ~/ros-course/bags
-# Uses a new timestamped directory; Ctrl+C ends the recording.
-ros2 bag record --topics /turtle1/pose /turtle1/cmd_vel</code></pre>
-      </div>
-        <p class="command-expect"><strong>What to expect.</strong> Endpoint details include reliability and durability. The recorder prints its output directory; use that directory with ros2 bag info afterward.</p>
-      </section>
-      <section class="command">
-        <h3>Compare the supplied paths without replacing bags/paths.png</h3>
-        <div class="code-block">
-        <div class="code-bar"><span>Compare the supplied paths without replacing bags/paths.png</span><button type="button" class="copy" data-copy hidden aria-label="Copy Compare the supplied paths without replacing bags/paths.png">Copy</button></div>
+        <div class="code-bar"><span>Terminal 2 · Compare the supplied paths after playback</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · Compare the supplied paths after playback">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 plot_dir=$(mktemp -d /tmp/ros-bag-plots.XXXXXX)
 cd &quot;$plot_dir&quot;
@@ -278,7 +286,7 @@ python3 ~/ros-course/bags/plot_bags.py \
   ~/ros-course/bags/replay
 pwd</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The script prints each pose count and endpoint, then writes paths.png inside the new temporary directory shown by pwd.</p>
+        <p class="command-expect"><strong>What to expect.</strong> The script prints each pose count and endpoint, then writes paths.png inside the new temporary directory shown by pwd. This leaves the supplied bags/paths.png unchanged. Stop turtlesim in Terminal 1 with Ctrl+C when finished.</p>
       </section>
     </section>
     <section id="sources">

@@ -41,7 +41,11 @@
     completed: id => [...(state.completed[id] || [])],
     last: id => state.last?.id === id ? state.last.level : 0,
     available: () => available,
-    visit(id, level) { state.last = { id, level }; save(); },
+    visit(id, level) {
+      if (state.last?.id === id && state.last.level === level) return;
+      state.last = { id, level };
+      save();
+    },
     complete(id, level) { state.completed[id] = [...new Set([...(state.completed[id] || []), level])]; state.last = { id, level }; save(); }
   };
   document.querySelectorAll('[data-copy]').forEach(button => {
@@ -61,11 +65,16 @@
       }
     });
   });
+  function refresh() {
+    restore();
+    paint();
+    window.dispatchEvent(new Event('ros-progress-restored'));
+  }
   window.addEventListener('pageshow', event => {
-    if (event.persisted) { restore(); paint(); }
+    if (event.persisted && available) refresh();
   });
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) { restore(); paint(); }
+    if (event.key === key || event.key === null) refresh();
   });
   paint();
 })();

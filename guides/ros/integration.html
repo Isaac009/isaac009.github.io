@@ -194,6 +194,7 @@ ros2 interface show turtle_interfaces/action/GoToGoal</code></pre>
         <p>A useful action test starts turtlesim and goto_server, waits for readiness, sends an in-range goal, checks acceptance and feedback, and asserts a succeeded result near the target. Separate cases should cover a rejected coordinate, a second goal while busy, explicit cancellation and a missing pose. Reset state between cases so a passing result does not depend on the previous run.</p>
         <p>A useful fake-base test supplies a known Twist, checks the sign and approximate rate of wheel motion, observes odom → base_link, then stops commands and checks the one-second stale-command behavior with scheduling tolerance. Use the backend’s actual outputs and clocks. Do not assume that the Gazebo backend inherits fake_base.py’s timeout.</p>
         <p>For a full simulation check, confirm the world spawns, required bridges have endpoints, the clock advances, and an explicit zero command stops commanded motion. Record the launch command, initial pose, configuration and observations so another run can reproduce the test.</p>
+        <p>The local sequence starts Gazebo without windows in Terminal 1. Terminal 2 records the run. Terminal 3 sends motion and stop commands, then reads the final pose. Compare that pose with the starting pose to test whether the robot actually moved. The recorder uses --use-sim-time so its recording timestamps follow /clock; merely listing /clock among recorded topics would not change the recorder’s clock.</p>
       </section>
       <section class="concept-section" id="concept-4">
         <h3>Know what the current test suite proves</h3>
@@ -206,7 +207,7 @@ ros2 interface show turtle_interfaces/action/GoToGoal</code></pre>
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Budget repeats for an intermittent fault</h2>
       <p>Assume each independent test run has a known chance of exposing one particular fault. Choose repeats and runtime, then compare detection probability with the time budget.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Repeat a flaky scenario</strong> For a fault exposed in 20% of independent runs, raise the probability of seeing it at least once to 85% or more.</li>
           <li><strong>Intermediate · Look for a rarer failure</strong> Set the assumed fault probability to 5% and reach at least a 95% chance of observing it.</li>
@@ -238,29 +239,75 @@ source install/setup.bash</code></pre>
         <h3>Run and inspect the existing tests</h3>
         <div class="code-block">
         <div class="code-bar"><span>Run and inspect the existing tests</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run and inspect the existing tests">Copy</button></div>
-        <pre tabindex="0"><code>colcon test --packages-select turtle_play my_robot --event-handlers console_direct+
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course/ros2_ws
+colcon test --packages-select turtle_play my_robot --event-handlers console_direct+
 colcon test-result --verbose</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The current generated lint checks run and their results are reported. Failures should be read individually; this command does not run the behavioral scenarios described above.</p>
+        <p class="command-expect"><strong>What to expect.</strong> For the supplied workspace, expect: &quot;Summary: 6 tests, 0 errors, 0 failures, 2 skipped&quot;. The skipped checks are copyright checks. Read and resolve any failures individually; these generated lint checks do not run the behavioral scenarios described above.</p>
       </section>
       <section class="command">
-        <h3>Inspect graph boundaries during a selected demo</h3>
+        <h3>Terminal 1 · launch a fresh simulation</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Inspect graph boundaries during a selected demo</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect graph boundaries during a selected demo">Copy</button></div>
-        <pre tabindex="0"><code>ros2 node list
+        <div class="code-bar"><span>Terminal 1 · launch a fresh simulation</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · launch a fresh simulation">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 launch my_robot sim.launch.py gui:=false</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Stop earlier ROS and Gazebo launches first. Gazebo runs the playground and spawns my_robot without opening any windows. Leave this terminal running. To watch the same test in Gazebo and RViz, omit gui:=false when starting the launch.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · verify the running system</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · verify the running system</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · verify the running system">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 node list
 ros2 topic list -t
 ros2 topic info /cmd_vel --verbose
+ros2 topic echo /clock --once
+ros2 topic echo /clock --once
+ros2 topic echo /odom --once
 ros2 action list -t</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> Compare the output with the backend you deliberately launched. /go_to is present only when goto_server runs; /cmd_vel belongs to my_robot, while turtlesim uses /turtle1/cmd_vel.</p>
+        <p class="command-expect"><strong>What to expect.</strong> Look for a subscriber on /cmd_vel. The second clock timestamp (sec and nanosec) should be later than the first. Write down the starting x and y under pose.pose.position in /odom. If an echo keeps waiting, press Ctrl-C and investigate readiness before continuing. /go_to is absent because goto_server is not running in this setup.</p>
       </section>
       <section class="command">
-        <h3>Record a simulation observation for later inspection</h3>
+        <h3>Terminal 2 · record before sending commands</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Record a simulation observation for later inspection</span><button type="button" class="copy" data-copy hidden aria-label="Copy Record a simulation observation for later inspection">Copy</button></div>
-        <pre tabindex="0"><code>ros2 bag record --topics /cmd_vel /odom /joint_states /tf /tf_static /clock</code></pre>
+        <div class="code-bar"><span>Terminal 2 · record before sending commands</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · record before sending commands">Copy</button></div>
+        <pre tabindex="0"><code>mkdir -p ~/ros-course/recordings
+ros_course_bag=&quot;$HOME/ros-course/recordings/simulation-$(date +%Y%m%d-%H%M%S)&quot;
+ros2 bag record --output &quot;$ros_course_bag&quot; --use-sim-time --topics /cmd_vel /odom /joint_states /tf /tf_static /clock</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> Run this only during the Gazebo scenario and stop with Ctrl-C. The recording preserves messages for inspection; replaying a bag is not itself a fresh physics test and can create competing publishers if the original system is still running.</p>
+        <p class="command-expect"><strong>What to expect.</strong> The recorder writes to a new timestamped directory and waits for simulation clock messages before recording. Keep it running. In Terminal 3, send the motion and stop commands below; do not stop the recorder yet.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · exercise motion and an explicit stop</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · exercise motion and an explicit stop</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · exercise motion and an explicit stop">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 topic pub --rate 10 --times 30 -w 2 --max-wait-time-secs 10 /cmd_vel geometry_msgs/msg/Twist &quot;{linear: {x: 0.15}, angular: {z: 0.3}}&quot;
+stop=&quot;{linear: {x: 0.0}, angular: {z: 0.0}}&quot;
+ros2 topic pub --once -w 2 --max-wait-time-secs 2 /cmd_vel geometry_msgs/msg/Twist &quot;$stop&quot; ||
+  ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist &quot;$stop&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The first publisher waits up to 10 seconds for two subscribers (-w 2), the bridge and the recorder. It then sends 30 commands for a left arc. If it times out, check both terminals before retrying. The stop publisher also waits for both subscribers. If that fails, the command after || retries the stop with just one subscriber. The Gazebo backend does not inherit the fake base’s one-second command timeout.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · inspect the stopped state</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · inspect the stopped state</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · inspect the stopped state">Copy</button></div>
+        <pre tabindex="0"><code>ros2 topic echo /odom</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Compare x and y with the starting pose. Both should have increased on the left arc. After settling, successive positions should stay nearly constant and twist.twist.linear.x and twist.twist.angular.z should be close to zero. If motion continues, inspect competing /cmd_vel publishers. Stop echo with Ctrl-C after checking several samples.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · finish and inspect the recording</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · finish and inspect the recording</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · finish and inspect the recording">Copy</button></div>
+        <pre tabindex="0"><code># Stop the recorder with Ctrl-C, then use the same terminal.
+ros2 bag info &quot;$ros_course_bag&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Look for a nonzero duration and messages on all six topics. The expected /cmd_vel count is 31 if the recorder receives all 30 motion commands and the stop. A lower count means the recording missed commands. Keep the printed directory with your observations. Stop the launch in Terminal 1 when finished. Recording or replaying messages does not itself verify the behavioral assertions or perform a fresh physics test.</p>
       </section>
     </section>
     <section id="sources">
@@ -273,6 +320,7 @@ ros2 action list -t</code></pre>
         <li><a href="./workspace/ros2_ws/src/turtle_play/package.xml">ros2_ws/src/turtle_play/package.xml</a></li>
         <li><a href="./workspace/ros2_ws/src/my_robot/setup.py">ros2_ws/src/my_robot/setup.py</a></li>
         <li><a href="./workspace/ros2_ws/src/my_robot/package.xml">ros2_ws/src/my_robot/package.xml</a></li>
+        <li><a href="./workspace/ros2_ws/src/my_robot/launch/sim.launch.py">ros2_ws/src/my_robot/launch/sim.launch.py</a></li>
         <li><a href="./workspace/ros2_ws/src/turtle_interfaces/CMakeLists.txt">ros2_ws/src/turtle_interfaces/CMakeLists.txt</a></li>
         <li><a href="./workspace/ros2_ws/src/my_robot/test/test_flake8.py">ros2_ws/src/my_robot/test/test_flake8.py</a></li>
         <li><a href="./workspace/ros2_ws/src/my_robot/test/test_pep257.py">ros2_ws/src/my_robot/test/test_pep257.py</a></li>

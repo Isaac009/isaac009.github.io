@@ -1,6 +1,6 @@
 """Action client: sends turtle1 through a list of waypoints, one at a time."""
-import rclpy
 from action_msgs.msg import GoalStatus
+import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions

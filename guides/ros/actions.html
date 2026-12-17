@@ -207,13 +207,14 @@ ros2 interface show turtle_interfaces/action/GoToGoal</code></pre>
         <h3>Cancel deliberately and observe the final state</h3>
         <p>The waypoint client keeps ROS alive after Ctrl-C, requests cancellation of the current goal, and waits up to two seconds for the cancellation response. The server checks is_cancel_requested inside its loop, marks the goal canceled, and publishes a zero Twist in finally while ROS is still running.</p>
         <p>Run only one velocity-producing controller for turtle1 during this exercise. A zero Twist from the action server cannot stop a different node that keeps publishing motion commands. Also test no-pose rejection and an out-of-window goal; success feedback alone does not exercise those paths.</p>
+        <p>For the no-pose case, stop both turtlesim and goto_server, then restart only goto_server before sending a goal. The server must be fresh: it keeps its last received pose, so stopping turtlesim after a pose arrived does not restore the no-pose condition. This demo does not check pose freshness.</p>
       </section>
     </section>
     <section class="practice" id="lesson-practice" data-lesson-practice="actions" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Leave room for callbacks</h2>
       <p>Reserve one executor worker for a long execute callback. Budget the remaining workers for a hypothetical 60 pose callbacks per second, then examine how often the action can notice cancellation.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Make overlap possible</strong> Keep one worker for execute() and leave at least 400 ms of callback budget per second.</li>
           <li><strong>Intermediate · Check cancellation more often</strong> Use two workers and match the source code’s nominal 20 Hz execute loop.</li>
@@ -277,12 +278,32 @@ ros2 action send_goal /go_to turtle_interfaces/action/GoToGoal &quot;{x: 2.0, y:
         <p class="command-expect"><strong>What to expect.</strong> The client sends each goal after the preceding result. Press Ctrl-C during movement to exercise the explicit cancel path; watch the server report Canceled.</p>
       </section>
       <section class="command">
-        <h3>Check rejection after the route has stopped</h3>
+        <h3>Terminal 3 · check rejection after the route has stopped</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Check rejection after the route has stopped</span><button type="button" class="copy" data-copy hidden aria-label="Copy Check rejection after the route has stopped">Copy</button></div>
+        <div class="code-bar"><span>Terminal 3 · check rejection after the route has stopped</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · check rejection after the route has stopped">Copy</button></div>
         <pre tabindex="0"><code>ros2 action send_goal /go_to turtle_interfaces/action/GoToGoal &quot;{x: 12.0, y: 2.0}&quot;</code></pre>
       </div>
         <p class="command-expect"><strong>What to expect.</strong> The server rejects the out-of-window coordinate without beginning a new drive.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 2 · restart the server without a pose source</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2 · restart the server without a pose source</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2 · restart the server without a pose source">Copy</button></div>
+        <pre tabindex="0"><code># Stop turtlesim in Terminal 1 and goto_server in Terminal 2 with Ctrl-C.
+# Leave turtlesim stopped, then run this in Terminal 2.
+source ~/ros-course/ros_env.sh
+ros2 run turtle_play goto_server</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> A fresh server starts with no cached pose. Do not restart turtlesim yet.</p>
+      </section>
+      <section class="command">
+        <h3>Terminal 3 · check no-pose rejection</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 3 · check no-pose rejection</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3 · check no-pose rejection">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 action send_goal /go_to turtle_interfaces/action/GoToGoal &quot;{x: 2.0, y: 2.0}&quot;</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> The goal is rejected, and the server reports &quot;Rejected: no pose yet, is turtlesim running?&quot;. This is different from an accepted goal whose pose stream later stops. Stop the server with Ctrl-C when finished.</p>
       </section>
     </section>
     <section id="sources">

@@ -1,8 +1,8 @@
 """Spawns turtle2 and makes it chase a TF2 frame (turtle1 by default)."""
 import math
 
-import rclpy
 from geometry_msgs.msg import Twist
+import rclpy
 from rclpy.node import Node
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener

@@ -179,7 +179,7 @@
       <section class="concept-section" id="concept-2">
         <h3>A workspace starts with its shell</h3>
         <p>ROS commands depend on environment variables in the terminal that runs them. Sourcing a setup file changes that terminal; executing the file as a separate process does not prepare the parent shell. Open a terminal and source this workspace’s ros_env.sh before running any lesson command.</p>
-        <p>The script puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. It also deactivates Conda environments when the Conda shell function is available. The Jazzy packages for Ubuntu 24.04 use Python 3.12. If importing rclpy fails, check which Python your shell is running.</p>
+        <p>The script puts /usr/bin and /bin first on PATH and asks pyenv to use the system Python. It also deactivates Conda environments when the Conda shell function is available. The Jazzy packages for Ubuntu 24.04 use Python 3.12. The checks below should print Python 3.12, the system interpreter path, and the location of rclpy, the ROS Python library. If importing rclpy fails, check which Python your shell is running.</p>
         <div class="code-block">
         <div class="code-bar"><span>In every new terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy In every new terminal">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
@@ -190,10 +190,11 @@ python3 -c &#39;import sys, rclpy; print(sys.executable); print(rclpy.__file__)&
       <section class="concept-section" id="concept-3">
         <h3>Underlay first, overlay second</h3>
         <p>The script first sources /opt/ros/jazzy/setup.bash, the installed ROS underlay. If ros2_ws/install/setup.bash exists, it then sources that workspace overlay, where your own packages are registered. Editing a file under src does not by itself register a new executable or install a launch file.</p>
-        <p>For this lesson, build hello_ros and source the result in the same terminal. The --symlink-install option makes ordinary Python source edits available without copying them on every build. Rebuild after changing setup.py entry points, adding launch files, or changing compiled code.</p>
+        <p>The first-time workspace setup already builds hello_ros. The commands below show how to rebuild just this package and source the result in the same terminal. Wait for a successful build before continuing. The --symlink-install option makes ordinary Python source edits available without copying them on every build. Rebuild after changing setup.py entry points, adding launch files, or changing compiled code.</p>
         <div class="code-block">
         <div class="code-bar"><span>Build and inspect the package</span><button type="button" class="copy" data-copy hidden aria-label="Copy Build and inspect the package">Copy</button></div>
-        <pre tabindex="0"><code>cd ~/ros-course/ros2_ws
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+cd ~/ros-course/ros2_ws
 colcon build --symlink-install --packages-select hello_ros
 source install/setup.bash
 ros2 pkg executables hello_ros</code></pre>
@@ -201,19 +202,21 @@ ros2 pkg executables hello_ros</code></pre>
       </section>
       <section class="concept-section" id="concept-4">
         <h3>A domain separates discovery</h3>
-        <p>ros_env.sh sets ROS_DOMAIN_ID to 42 if the variable is unset or empty. It preserves an existing nonempty value. Two terminals using different domain IDs will not discover each other’s ROS nodes through normal DDS discovery, even on the same computer.</p>
-        <p>Use the same domain for the talker, listener, launch process, and inspection commands. Matching domains are necessary for this exercise, but they do not prove that network interfaces, discovery settings, message types, or QoS are compatible. If a CLI daemon was started with a previous environment, stop it and rerun the inspection command after correcting the environment.</p>
+        <p>ros_env.sh sets ROS_DOMAIN_ID to 42 if the variable is unset or empty. It preserves an existing nonempty value. Two terminals using different domain IDs will not discover each other’s ROS nodes through normal DDS discovery, the mechanism that finds other participants, even on the same computer.</p>
+        <p>Use the same domain for the talker, listener, launch process, and inspection commands. A change to this shell’s domain affects programs you start afterward; stop and restart existing nodes to move them to another domain. Matching domains are necessary here, but message types, network settings, and quality-of-service (QoS) delivery policies must also be compatible.</p>
+        <p>The CLI daemon is a background helper used by inspection commands. Stop it after correcting the environment, then rerun the inspection. An empty ros2 node list is normal at this point if you have not started any nodes.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Align a terminal with the course</span><button type="button" class="copy" data-copy hidden aria-label="Copy Align a terminal with the course">Copy</button></div>
-        <pre tabindex="0"><code>printf &#39;ROS distro: %s; domain: %s\n&#39; &quot;$ROS_DISTRO&quot; &quot;$ROS_DOMAIN_ID&quot;
+        <div class="code-bar"><span>Align this terminal before starting nodes</span><button type="button" class="copy" data-copy hidden aria-label="Copy Align this terminal before starting nodes">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 export ROS_DOMAIN_ID=42
+printf &#39;ROS distro: %s; domain: %s\n&#39; &quot;$ROS_DISTRO&quot; &quot;$ROS_DOMAIN_ID&quot;
 ros2 daemon stop
 ros2 node list</code></pre>
       </div>
       </section>
       <section class="concept-section" id="concept-5">
         <h3>Read the registration path</h3>
-        <p>hello_ros/setup.py registers talker, listener, and shouter as console scripts. package.xml declares runtime dependencies, and the resource marker puts the package in the ament index. ros2 run uses this installed registration; it does not search every Python file in src.</p>
+        <p>hello_ros/setup.py registers talker, listener, and shouter as console scripts: names you can launch from a terminal. package.xml declares runtime dependencies, and the resource marker puts the package in the ament index, ROS’s registry of installed packages. ros2 run uses this registration; it does not search every Python file in src.</p>
         <p>If ros2 pkg executables hello_ros cannot find the package, check that the build succeeded and source the overlay. If it finds the package but an executable is missing, inspect the entry_points list in setup.py and rebuild.</p>
       </section>
     </section>
@@ -221,13 +224,13 @@ ros2 node list</code></pre>
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Which nodes can meet?</h2>
       <p>Assign a domain to three terminals. See which subscriptions can discover the talker in this simplified graph.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Make the first connection</strong> The talker uses the workspace default, 42. Change the listener’s domain so it can receive chatter.</li>
           <li><strong>Intermediate · Join the processing chain</strong> The shouter is already in domain 42. Bring both the talker and listener into that domain so both subscriptions are allowed.</li>
           <li><strong>Advanced · Separate two experiments</strong> Move the talker and listener into a shared domain of at least 70. Keep the shouter in a different domain so it stays isolated.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>listener connection = [listener domain = talker domain]; shouter connection = [shouter domain = talker domain]</p><p>This model checks domain equality only. It assumes the same topic name, String message type, compatible QoS, and working discovery. A 1 means the domain permits the connection; it does not certify a real network connection.</p></details>
+      <details><summary>How the experiment works</summary><p>For each subscription: connection = 1 when its domain equals the talker’s domain, otherwise 0. Allowed subscriptions = listener connection + shouter connection.</p><p>This model checks domain equality only. It assumes the same topic name, String message type, compatible QoS, and working discovery. A 1 means the domain permits the connection; it does not certify a real network connection.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -239,25 +242,25 @@ ros2 node list</code></pre>
 cd ~/ros-course</code></pre>
       </div>
       <section class="command">
-        <h3>Prepare and verify</h3>
+        <h3>Build this package if needed</h3>
         <div class="code-block">
-        <div class="code-bar"><span>Prepare and verify</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare and verify">Copy</button></div>
-        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
-python3 --version
-ros2 pkg executables hello_ros</code></pre>
-      </div>
-        <p class="command-expect"><strong>What to expect.</strong> Python 3.12 and the talker, listener, and shouter executables. If hello_ros is absent, build and source the overlay first.</p>
-      </section>
-      <section class="command">
-        <h3>Build this package</h3>
-        <div class="code-block">
-        <div class="code-bar"><span>Build this package</span><button type="button" class="copy" data-copy hidden aria-label="Copy Build this package">Copy</button></div>
+        <div class="code-bar"><span>Build this package if needed</span><button type="button" class="copy" data-copy hidden aria-label="Copy Build this package if needed">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 cd ~/ros-course/ros2_ws
 colcon build --symlink-install --packages-select hello_ros
 source install/setup.bash</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> A successful hello_ros build. The current terminal can now resolve its installed executables.</p>
+        <p class="command-expect"><strong>What to expect.</strong> A successful hello_ros build. If the first-time setup already built it, you can go straight to verification.</p>
+      </section>
+      <section class="command">
+        <h3>Prepare and verify in a new terminal</h3>
+        <div class="code-block">
+        <div class="code-bar"><span>Prepare and verify in a new terminal</span><button type="button" class="copy" data-copy hidden aria-label="Copy Prepare and verify in a new terminal">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+python3 --version
+ros2 pkg executables hello_ros</code></pre>
+      </div>
+        <p class="command-expect"><strong>What to expect.</strong> Python 3.12 and the talker, listener, and shouter executables. If hello_ros is absent, confirm that the build succeeded and source the environment again.</p>
       </section>
     </section>
     <section id="sources">

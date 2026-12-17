@@ -86,15 +86,25 @@ code { font-family: var(--mono); }
 .practice-stage { margin-top: 1.7rem; }
 .practice-stage h3 { font-size: 1.5rem; }
 .practice-task { font-size: .95rem; }
-.experiment-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1.5rem; margin-top: 1.5rem; }
-.knob { padding-bottom: 1rem; }
-.knob label { display: flex; justify-content: space-between; gap: .7rem; font-size: .87rem; }
-.knob output { font: .8rem/1.6 var(--mono); font-variant-numeric: tabular-nums; }
-.knob input { display: block; width: 100%; min-height: 36px; margin: .3rem 0; accent-color: var(--rust); }
-.knob .fixed-note { color: var(--muted); font-size: .75rem; }
+.experiment-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1.5rem; margin-top: 1.5rem; }
+.knob { padding-bottom: 1.15rem; }
+.knob-head, .knob-value { display: flex; align-items: center; gap: .5rem; }
+.knob-head { justify-content: space-between; font-size: .9rem; }
+.knob-head label { overflow-wrap: anywhere; }
+.knob-value, .knob output { flex: none; font: .8rem/1.6 var(--mono); font-variant-numeric: tabular-nums; }
+.knob input[type="range"] { display: block; width: 100%; min-height: 36px; margin: .15rem 0; accent-color: var(--rust); }
+.knob input[type="number"] { width: 5.3rem; min-height: 40px; padding: .3rem; font: 1rem var(--mono); text-align: right; background: var(--white); color: var(--ink); border: 1px solid var(--muted); border-radius: .25rem; }
+.knob .fixed-note, .knob-note { display: block; color: var(--muted); font-size: .78rem; }
+.knob input[aria-invalid="true"] { border-color: var(--rust); outline: 2px solid var(--rust); }
+.knob:has(input[aria-invalid="true"]) .knob-note { color: var(--rust); font-weight: 600; }
 .practice-plot { min-width: 0; align-self: start; }
 .practice-visuals { min-width: 0; }
 .practice-plot svg, .practice-scene svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); background: var(--paper); }
+.diagram-viewport { overflow-x: auto; }
+.diagram-viewport.enlarged svg { width: max(145%, 36rem); max-width: none; }
+.diagram-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .7rem; }
+.diagram-zoom { min-height: 44px; font: 600 .84rem var(--sans, sans-serif); text-decoration: underline; text-underline-offset: .2rem; padding: 0; background: none; border: 0; color: var(--ink); }
+.diagram-help { color: var(--muted); font-size: .8rem; }
 .practice-plot figcaption, .practice-scene figcaption { margin-top: .65rem; font-size: .78rem; color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75rem; margin-top: 1rem; }
 .metric { border-top: 1px solid var(--line); padding-top: .7rem; }

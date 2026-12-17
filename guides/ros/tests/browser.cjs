@@ -104,6 +104,12 @@ async function overflow(page) {
           const input = lab.locator(`[data-practice-control="${control.key}"]`);
           assert.equal(await input.isEnabled(), level.active.includes(control.key));
           assert.equal(await lab.locator(`label[for="practice-${control.key}"]`).count(), 1);
+          const exact = lab.locator(`[data-practice-value="${control.key}"]`);
+          assert.equal(await exact.count(), level.active.includes(control.key) ? 1 : 0);
+          if (level.active.includes(control.key)) {
+            assert.equal(await exact.inputValue(), await input.inputValue());
+            assert.ok((await exact.getAttribute('aria-label')).includes(control.label));
+          }
         }
         const feedback = lab.locator('.feedback');
         await lab.getByRole('button', {name: 'Check answer', exact: true}).click();
@@ -115,15 +121,29 @@ async function overflow(page) {
         assert.notEqual(await feedback.getAttribute('data-success'), 'true');
         const before = await lab.locator('[data-practice-metric]').allTextContents();
         const sceneBefore = await lab.locator('.practice-scene svg').innerHTML();
-        await setControls(page, fixtures[lesson.id][index], level.active);
+        const solution = fixtures[lesson.id][index];
+        // Use the exact fields for the hardest settings, and test synchronization both ways.
+        if (index === 2) {
+          for (const control of level.active) {
+            await lab.locator(`[data-practice-value="${control}"]`).fill(String(solution[control]));
+          }
+        } else await setControls(page, solution, level.active);
+        for (const control of level.active) {
+          for (const attr of ['control', 'value']) {
+            assert.equal(Number(await lab.locator(`[data-practice-${attr}="${control}"]`).inputValue()), solution[control]);
+          }
+        }
         const after = await lab.locator('[data-practice-metric]').allTextContents();
         assert.notDeepEqual(after, before, `${lesson.id} level ${index}: controls did not update metrics`);
         assert.notEqual(await lab.locator('.practice-scene svg').innerHTML(), sceneBefore, `${lesson.id}: teaching diagram did not update`);
         assert.equal(await lab.locator('.requirements [data-met="false"]').count(), 0);
-        await lab.locator(`input[name="practice-answer"][value="${(level.answer + 1) % 3}"]`).check();
-        await lab.getByRole('button', {name: 'Check answer', exact: true}).click();
-        assert.match(await feedback.textContent(), /Try again/);
-        assert.notEqual(await feedback.getAttribute('data-success'), 'true');
+        for (const [value, option] of level.options.entries()) {
+          if (value === level.answer) continue;
+          await lab.locator(`input[name="practice-answer"][value="${value}"]`).check();
+          await lab.getByRole('button', {name: 'Check answer', exact: true}).click();
+          assert.ok((await feedback.textContent()).includes(option.explanation));
+          assert.notEqual(await feedback.getAttribute('data-success'), 'true');
+        }
         await lab.locator(`input[name="practice-answer"][value="${level.answer}"]`).check();
         await lab.getByRole('button', {name: 'Check answer', exact: true}).click();
         assert.equal(await feedback.getAttribute('data-success'), 'true', `${lesson.id} level ${index + 1}`);
@@ -152,11 +172,12 @@ async function overflow(page) {
       console.log(`PASS ${lesson.id}: three successful challenges, feedback, reset and persistence`);
     }
     assert.equal(completed, 36);
+    await page.goto(new URL('topics.html', base).href);
     await page.goto(new URL('index.html', base).href);
     assert.match(await page.locator('[data-course-progress]').textContent(), /36 \/ 36/);
     assert.equal(await page.locator('[data-lesson-progress]').count(), 12);
     assert.match(await page.locator('[data-resume]').getAttribute('href'), /integration\.html#lesson-practice$/);
-    console.log('PASS course overview: 36 completions and resume link');
+    console.log('PASS course overview: 36 completions, reading another lesson preserves resume');
 
     const recordingSlider = page.locator('#pose-time');
     await recordingSlider.waitFor({state: 'visible'});
@@ -181,10 +202,13 @@ async function overflow(page) {
     await page.goto(new URL('environment.html', base).href);
     await page.locator('input[name="practice-level"][value="0"]').check();
     const keyboardRange = page.locator('[data-practice-control="listener"]');
+    assert.equal(await page.locator('.practice-plot polyline').count(), 0);
+    assert.equal(await page.locator('.practice-plot circle').count(), 102);
     await keyboardRange.focus();
     const oldValue = Number(await keyboardRange.inputValue());
     await page.keyboard.press('ArrowRight');
     assert.equal(Number(await keyboardRange.inputValue()), oldValue + 1);
+    assert.equal((await page.evaluate(key => JSON.parse(localStorage.getItem(key)), key)).last.id, 'environment');
     assert.match(await keyboardRange.getAttribute('aria-valuetext'), /^1/);
     await setControls(page, fixtures.environment[0], ['listener']);
     await page.locator('input[name="practice-answer"][value="0"]').check();
@@ -193,6 +217,44 @@ async function overflow(page) {
     assert.ok(await page.locator('input[name="practice-level"][value="1"]').isChecked());
     assert.equal(await page.locator('.practice-stage h3').evaluate(node => node === document.activeElement), true);
     console.log('PASS keyboard range operation and next-challenge focus');
+
+    await page.goto(new URL('odometry.html', base).href);
+    await page.locator('input[name="practice-level"][value="1"]').check();
+    await page.locator('.practice-sweep summary').click();
+    const speed = page.locator('[data-practice-value="speed"]');
+    const yaw = page.locator('[data-practice-value="yaw"]');
+    await speed.fill('0.4');
+    const arc = page.locator('.practice-scene polyline');
+    const marker = page.locator('.practice-plot circle');
+    const straight = await arc.getAttribute('points');
+    const zero = await marker.getAttribute('cy');
+    await yaw.fill('0.8');
+    assert.notEqual(await arc.getAttribute('points'), straight);
+    assert.notEqual(await marker.getAttribute('cy'), zero);
+    assert.match(await page.locator('[data-practice-metric="left"]').innerText(), /3\.3/);
+    assert.match(await page.locator('[data-practice-metric="right"]').innerText(), /6\.7/);
+    await page.locator('input[name="practice-answer"][value="1"]').check();
+    for (const wrong of ['0.85', '4', '']) {
+      await yaw.fill(wrong);
+      await page.getByRole('button', {name: 'Check answer', exact: true}).click();
+      assert.match(await page.locator('.feedback').innerText(), /highlighted value/);
+      assert.ok(await yaw.evaluate(node => document.activeElement === node && !node.validity.valid));
+    }
+    await setControls(page, {yaw: 0.8}, ['yaw']);
+    assert.equal(await yaw.inputValue(), '0.8');
+    await page.getByRole('button', {name: 'Check answer', exact: true}).click();
+    assert.equal(await page.locator('.feedback').getAttribute('data-success'), 'true');
+    await page.setViewportSize({width: 320, height: 844});
+    for (const name of ['diagram', 'plot']) {
+      await page.getByRole('button', {name: 'Enlarge ' + name}).click();
+      const viewport = page.locator('.diagram-viewport.enlarged');
+      assert.ok(await viewport.evaluate(node => node.scrollWidth > node.clientWidth && node.tabIndex === 0));
+      const mobile = await overflow(page);
+      assert.ok(mobile.root <= mobile.width + 1);
+      await page.getByRole('button', {name: 'Fit ' + name}).click();
+      assert.equal(await viewport.count(), 0);
+    }
+    console.log('PASS wheel and arc geometry, invalid number handling, mobile diagram and plot zoom');
 
     const overviewPages = ['../index.html', '../flow-matching.html', '../rl-vla/index.html', '../g1-sim/index.html', 'index.html'];
     for (const width of [320, 768, 1024]) {
@@ -323,6 +385,7 @@ async function overflow(page) {
     await repair.goto(new URL('environment.html', base).href);
     assert.equal(await repair.locator('#lesson-practice progress').getAttribute('value'), '0');
     assert.match(await repair.locator('.practice-footer').textContent(), /Progress is saved/);
+    await repair.locator('[data-practice-value="listener"]').fill('42');
     const repaired = await repair.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
     assert.equal(repaired.last.id, 'environment');
     await repair.evaluate(key => localStorage.setItem(key, JSON.stringify({completed: {environment: [0, 0, 2, -1, 9, '1'], unknown: [1]}, last: {id: 'unknown', level: 999}})), key);

@@ -186,14 +186,20 @@ def on_pose(self, msg):
       <section class="concept-section" id="concept-2">
         <h3>Turn first, then approach</h3>
         <p>Subtract the current position from the goal to obtain dx and dy. hypot(dx, dy) gives distance; atan2(dy, dx) gives the direction of the goal. Wrap the difference from the current heading with atan2(sin(error), cos(error)) so crossing ±π does not command an almost-full revolution.</p>
-        <p>Angular speed is k_angular times that wrapped error. Forward motion is enabled only when the absolute heading error is less than 0.5 radians, about 28.6 degrees. Then linear speed is the smaller of k_linear × distance and 2.0. Inside the tolerance, the node publishes a zero Twist and logs Arrived once. Increasing a gain changes commands; it does not establish that a sampled control loop is stable.</p>
+        <p>Check the stopping condition first: when distance is below the tolerance, the node publishes a zero Twist and logs Arrived once. Both forward and turning commands are zero, even if a heading error remains. Otherwise, angular speed is k_angular times the wrapped error in radians.</p>
+        <p>Outside the stopping tolerance, forward motion is enabled only when the absolute heading error is less than 0.5 radians, about 28.6 degrees. Then linear speed is the smaller of k_linear × distance and 2.0; otherwise it is zero. Increasing a gain changes commands; it does not establish that a sampled control loop is stable.</p>
         <div class="code-block">
-        <div class="code-bar"><span>The command rule in the local controller</span><button type="button" class="copy" data-copy hidden aria-label="Copy The command rule in the local controller">Copy</button></div>
+        <div class="code-bar"><span>The command rule, with arrival logging omitted</span><button type="button" class="copy" data-copy hidden aria-label="Copy The command rule, with arrival logging omitted">Copy</button></div>
         <pre tabindex="0"><code>heading_error = math.atan2(math.sin(target_heading - self.pose.theta),
                            math.cos(target_heading - self.pose.theta))
+cmd = Twist()  # Both commands start at zero.
+if distance &lt; tolerance:
+    self.pub.publish(cmd)
+    return
 cmd.angular.z = k_angular * heading_error
 if abs(heading_error) &lt; 0.5:
-    cmd.linear.x = min(k_linear * distance, 2.0)</code></pre>
+    cmd.linear.x = min(k_linear * distance, 2.0)
+self.pub.publish(cmd)</code></pre>
       </div>
       </section>
       <section class="concept-section" id="concept-3">
@@ -210,14 +216,14 @@ if abs(heading_error) &lt; 0.5:
     <section class="practice" id="lesson-practice" data-lesson-practice="motion" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Make one steering decision</h2>
-      <p>Adjust the heading error, distance, and angular gain. Watch exactly when the controller permits forward motion.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Adjust the heading error, distance, and angular gain. This lab holds k_linear at 0.5 and the stopping tolerance at 0.1 distance units. The terminal launch below uses k_linear = 1.5, so its forward commands can be faster at the same distance.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Open the steering gate</strong> Turn the heading toward the goal until the turtle can move forward at 1.5 units/s without requesting more than 1.5 rad/s of turning.</li>
           <li><strong>Intermediate · Slow down near the goal</strong> Keep moving toward a goal between 0.2 and 1.0 units away. Make the forward command 0.1–0.5 units/s and the turn no faster than 1.1 rad/s.</li>
-          <li><strong>Advanced · Balance correction and command size</strong> Start with a 15–25° heading error. Choose a gain that leaves at most 5° after one idealized 50 ms step, while turning no faster than 4 rad/s and still moving forward.</li>
+          <li><strong>Advanced · Balance correction and command size</strong> Set the heading-error magnitude to 15–25°. Choose a gain that leaves at most 5° after one idealized 50 ms step, while turning no faster than 4 rad/s and still moving forward.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>ω = kθ × error; v = min(0.5 × distance, 2) only if |error| &lt; 0.5 rad. Fixed-bearing next error = error × (1 − 0.05kθ).</p><p>This is one controller calculation, using the direct node’s k_linear = 0.5 and tolerance = 0.1. The next-error estimate holds the target bearing fixed for 50 ms; a moving turtle changes that bearing. It is not a full turtlesim rollout or a stability test.</p></details>
+      <details><summary>How the experiment works</summary><p>Use the wrapped error in radians. If distance &lt; 0.1, both v = 0 and ω = 0. Otherwise, ω = kθ × error; v = min(0.5 × distance, 2) when |error| &lt; 0.5 rad, and v = 0 otherwise. Next absolute fixed-bearing error = |error − 0.05 × ω| × 180/π degrees. When stopped, the heading error stays unchanged.</p><p>This is one controller calculation, using the direct node’s k_linear = 0.5 and tolerance = 0.1. The next-error estimate holds the target bearing fixed for 50 ms; a moving turtle changes that bearing. It is not a full turtlesim rollout or a stability test.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -233,9 +239,10 @@ cd ~/ros-course</code></pre>
         <div class="code-block">
         <div class="code-bar"><span>Terminal 1 · Start one simulator and controller</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Start one simulator and controller">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+# Stop earlier turtlesim launches and command publishers first.
 ros2 launch turtle_play turtle_goal.launch.py goal_x:=8.0 goal_y:=8.0 k_angular:=4.0</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> A turtlesim window opens. The controller steers toward (8, 8), then publishes zero commands and logs Arrived.</p>
+        <p class="command-expect"><strong>What to expect.</strong> A turtlesim window opens. The controller steers toward (8, 8), then publishes zero commands and logs Arrived. Leave this launch running while you use Terminal 2.</p>
       </section>
       <section class="command">
         <h3>Terminal 2 · Inspect the running loop</h3>
@@ -276,7 +283,7 @@ ros2 run turtlesim turtlesim_node</code></pre>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 run turtle_play circle --ros-args -p speed:=1.0 -p turn_rate:=0.5</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> With only circle commanding the turtle, the nominal radius is speed / turn_rate = 2 turtlesim distance units. There is no goal-position feedback.</p>
+        <p class="command-expect"><strong>What to expect.</strong> With only circle commanding the turtle, the nominal radius is speed / turn_rate = 2 turtlesim distance units. There is no goal-position feedback. Stop circle and turtlesim with Ctrl+C in their respective terminals before the next lesson.</p>
       </section>
     </section>
     <section id="sources">

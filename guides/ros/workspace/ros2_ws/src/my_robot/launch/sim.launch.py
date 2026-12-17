@@ -1,10 +1,12 @@
-"""Puts my_robot in a Gazebo world, connected to ROS, with RViz alongside."""
+"""Run my_robot in Gazebo with ROS bridges and optional Gazebo and RViz windows."""
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import IfElseSubstitution, LaunchConfiguration
 from launch_ros.actions import Node
 
 
@@ -15,14 +17,20 @@ def generate_launch_description():
         robot_description = f.read()
 
     sim_time = {'use_sim_time': True}       # follow Gazebo's clock, not the wall clock
+    gui = LaunchConfiguration('gui')
+    # The server (-s) runs the same physics and ROS bridges without rendering a window.
+    flags = IfElseSubstitution(gui, if_value='-r ', else_value='-r -s ')
 
     return LaunchDescription([
+        DeclareLaunchArgument('gui', default_value='true',
+                              description='Open the Gazebo and RViz windows'),
+
         # Gazebo itself. -r starts it running instead of paused.
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(ros_gz_sim, 'launch', 'gz_sim.launch.py')),
             launch_arguments={
-                'gz_args': '-r ' + os.path.join(share, 'worlds', 'playground.sdf'),
+                'gz_args': [flags, os.path.join(share, 'worlds', 'playground.sdf')],
                 'on_exit_shutdown': 'true',
             }.items()),
 
@@ -43,6 +51,7 @@ def generate_launch_description():
                  '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
              ]),
 
-        Node(package='rviz2', executable='rviz2', parameters=[sim_time],
+        Node(package='rviz2', executable='rviz2', condition=IfCondition(gui),
+             parameters=[sim_time],
              arguments=['-d', os.path.join(share, 'rviz', 'robot.rviz')]),
     ])

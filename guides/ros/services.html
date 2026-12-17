@@ -173,21 +173,31 @@
 
       <section class="concept-section" id="concept-1">
         <p>The chatter topic keeps sending messages while the talker runs. The reset service runs only when a client asks. Each service call has a request and a response; this example uses std_srvs/srv/Trigger, whose request has no fields and whose response contains success and message.</p>
-        <p>The talker creates the service as ~/reset. The tilde is private-name expansion: with the node named talker in the root namespace, the fully qualified service is /talker/reset. Renaming or namespacing the node changes that expanded service path.</p>
+        <p>Stop the previous lesson’s launch with Ctrl+C before starting this example. In terminal 1, start one talker and leave it running. It provides the reset service as well as publishing greetings.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Inspect an active talker</span><button type="button" class="copy" data-copy hidden aria-label="Copy Inspect an active talker">Copy</button></div>
+        <div class="code-bar"><span>Terminal 1: start the service server</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1: start the service server">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 run hello_ros talker</code></pre>
+      </div>
+      </section>
+      <section class="concept-section" id="concept-2">
+        <h3>Discover the service name and type</h3>
+        <p>Open terminal 2 while the talker runs. The talker creates the service as ~/reset. Here the tilde is a ROS private name: with the node named talker in the root namespace, it expands to /talker/reset. Renaming or namespacing the node changes that service path.</p>
+        <p>ros2 service type should report std_srvs/srv/Trigger. In the interface definition, the --- separator divides the request above from the response below. There are no request fields; the response has bool success and string message.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2: inspect the active service</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2: inspect the active service">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 service list -t
 ros2 service type /talker/reset
 ros2 interface show std_srvs/srv/Trigger</code></pre>
       </div>
       </section>
-      <section class="concept-section" id="concept-2">
+      <section class="concept-section" id="concept-3">
         <h3>Read the callback’s contract</h3>
         <p>on_reset saves the current counter, sets it to zero, then returns success=True with a message such as count reset from 12 to 0. It does not destroy the publisher, cancel the timer, or restart the process.</p>
-        <p>tick publishes the current counter and then increments it. Therefore the first tick after a reset publishes hello 0, after which the in-memory counter is already 1. The returned old count is not necessarily the number in the last displayed message; the counter records the next number to publish.</p>
+        <p>tick publishes the current counter and then increments it. Therefore the first tick after a reset publishes hello 0, after which the in-memory counter is already 1. The returned old count is not necessarily the number in the last displayed message; the counter records the next number to publish. The following Python excerpt is for reading, not a shell command.</p>
         <div class="code-block">
-        <div class="code-bar"><span>From Talker.on_reset</span><button type="button" class="copy" data-copy hidden aria-label="Copy From Talker.on_reset">Copy</button></div>
+        <div class="code-bar"><span>Python excerpt: the reset steps in Talker.on_reset</span><button type="button" class="copy" data-copy hidden aria-label="Copy Python excerpt: the reset steps in Talker.on_reset">Copy</button></div>
         <pre tabindex="0"><code>old = self.count
 self.count = 0
 response.success = True
@@ -195,22 +205,17 @@ response.message = f&#39;count reset from {old} to 0&#39;
 return response</code></pre>
       </div>
       </section>
-      <section class="concept-section" id="concept-3">
+      <section class="concept-section" id="concept-4">
         <h3>Call it from a second terminal</h3>
-        <p>Keep the talker running in terminal 1. In terminal 2, source the same environment and call the service with an empty request. Watch the talker’s log to see the acknowledgement followed by a new hello 0.</p>
-        <p>The exact old count depends on when the service callback runs relative to timer callbacks. If the CLI waits for the service, confirm that the talker is still running, both terminals share a domain, and the node has not been renamed. Stop a waiting CLI with Ctrl+C.</p>
+        <p>Keep the talker running in terminal 1. In terminal 2, call the service with &#39;{}&#39;, an empty request. The CLI prints a response with success=True and the old count. In terminal 1, look for the reset log entry followed by a new hello 0 from a later timer callback.</p>
+        <p>The exact old count depends on when the reset runs relative to timer callbacks. Receiving the service response does not tell you whether the next greeting has already appeared in another terminal. If the CLI waits for the service, confirm that the talker is still running, both terminals share a domain, and the node has not been renamed. Stop a waiting CLI with Ctrl+C.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Call the reset service</span><button type="button" class="copy" data-copy hidden aria-label="Copy Call the reset service">Copy</button></div>
-        <pre tabindex="0"><code># Terminal 1
-source ~/ros-course/ros_env.sh
-ros2 run hello_ros talker
-
-# Terminal 2
-source ~/ros-course/ros_env.sh
+        <div class="code-bar"><span>Terminal 2: request one reset</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2: request one reset">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 service call /talker/reset std_srvs/srv/Trigger &#39;{}&#39;</code></pre>
       </div>
       </section>
-      <section class="concept-section" id="concept-4">
+      <section class="concept-section" id="concept-5">
         <h3>Choose a short service operation</h3>
         <p>Reset is a suitable service operation because it is short and returns a result immediately. This node’s simple event loop also runs its timer callbacks, so blocking work inside the service callback would delay other work.</p>
         <p>For a long robot movement that needs progress and cancellation, use an action rather than keeping this short service callback busy. Later lessons follow the workspace’s GoToGoal action through feedback and cancellation.</p>
@@ -219,14 +224,14 @@ ros2 service call /talker/reset std_srvs/srv/Trigger &#39;{}&#39;</code></pre>
     <section class="practice" id="lesson-practice" data-lesson-practice="services" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Trace a counter reset</h2>
-      <p>Schedule one reset in an ideal timer run. Compare the count returned by the service, the final stored count, and the last greeting’s number.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Schedule one reset in an ideal timer run. Compare the returned count, final stored count, and last greeting. When reset and tick share a time, this model runs reset first; a tick at the observation end is included.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
-          <li><strong>Beginner · Reset between greetings</strong> At 2 Hz over six seconds, choose a reset time that returns an old count of 6 and leaves the final stored count at 6.</li>
+          <li><strong>Beginner · Reset before the next greeting</strong> At 2 Hz over six seconds, choose a reset time that returns an old count of 6 and leaves the final stored count at 6. A reset on a tick happens first in this model.</li>
           <li><strong>Intermediate · Read the response precisely</strong> Increase the rate to 4 Hz. Reset so the service reports 11, then observe through six seconds and finish with a stored count of 13.</li>
           <li><strong>Advanced · Separate acknowledgement from execution</strong> Arrange for the reset to report 19, with exactly one tick afterward. End with stored count 1 and a last greeting of hello 0.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>tick: publish count, then count += 1; reset: return old count, then count = 0. A tick at the observation end is included.</p><p>An ideal event trace starting with count = 0. The first tick occurs after one full period. A reset exactly on a tick runs just before that tick in this model. Actual ROS callback ordering and scheduling need not match this chosen tie-break rule.</p></details>
+      <details><summary>How the experiment works</summary><p>Timer ticks occur at 1 / rate, 2 / rate, and so on, in seconds. Tick: publish count, then add 1. Reset: save the old count, set count to 0, then report the old count in the response. Include a tick at the observation end; process a simultaneous reset first.</p><p>An ideal event trace starting with count = 0. The first tick occurs after one full period: 0.5 s at 2 Hz. A reset exactly on a tick runs just before that tick in this model. Actual ROS callback ordering and scheduling need not match this chosen rule. If reset is outside the observation window, no response has occurred; Count before reset / end then shows the count at the window’s end.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>

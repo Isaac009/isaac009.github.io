@@ -192,7 +192,7 @@
       <section class="concept-section" id="concept-3">
         <h3>Translate body motion into wheel motion</h3>
         <p>fake_base subscribes to /cmd_vel and updates at 30 Hz. It integrates the requested body velocity, updates left and right wheel angles, publishes JointState with the exact URDF joint names, and broadcasts odom → base_link. If no command arrives for more than one second, it clears its stored Twist.</p>
-        <p>For radius r and separation b, the left wheel rate is (v − ωb/2)/r and the right is (v + ωb/2)/r. A positive yaw rate makes the right wheel faster. The constants in fake_base.py must match the URDF: r = 0.08 m and b = 0.34 m. The browser sliders explore hypothetical geometry; they do not edit either file.</p>
+        <p>Let v be forward speed in m/s and ω be yaw rate in rad/s. For radius r and separation b in metres, the left wheel rate is (v − ωb/2)/r and the right is (v + ωb/2)/r, both in rad/s. Positive yaw turns the body left: the outside right wheel travels farther and turns faster. The constants in fake_base.py must match the URDF: r = 0.08 m and b = 0.34 m. The browser sliders explore hypothetical geometry; they do not edit either file.</p>
         <div class="code-block">
         <div class="code-bar"><span>Wheel increments in fake_base.py</span><button type="button" class="copy" data-copy hidden aria-label="Copy Wheel increments in fake_base.py">Copy</button></div>
         <pre tabindex="0"><code>self.left += (v - w * WHEEL_SEPARATION / 2) / WHEEL_RADIUS * PERIOD
@@ -208,14 +208,14 @@ self.right += (v + w * WHEEL_SEPARATION / 2) / WHEEL_RADIUS * PERIOD</code></pre
     <section class="practice" id="lesson-practice" data-lesson-practice="description" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Turn a body command into two wheel rates</h2>
-      <p>Start with this robot’s 0.08 m wheels and 0.34 m wheel separation. Compare straight motion, turning, and a hypothetical smaller wheel.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Start with this robot’s 0.08 m wheels and 0.34 m wheel separation. Compare straight motion, turning, and a hypothetical smaller wheel. The arrows show wheel direction; compare the two rates to see why the outside wheel travels farther in a turn. This is a kinematic calculation, not a physics simulation.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Match two wheels for straight travel</strong> Choose a forward speed that makes both 0.08 m wheels turn at 5 rad/s.</li>
           <li><strong>Intermediate · Make a left turn without reversing a wheel</strong> Create at least a 4 rad/s difference between right and left wheels. Keep both wheel rates nonnegative and at or below 5 rad/s.</li>
           <li><strong>Advanced · Fit a smaller wheel within a rate budget</strong> Use 0.04 m wheels, drive at least 0.3 m/s, and turn left at least 0.5 rad/s while keeping both wheel-rate magnitudes within 10 rad/s.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>Left wheel = (v − 0.17ω) / r; right wheel = (v + 0.17ω) / r. Body travel per 30 Hz update = v / 30.</p><p>These are ideal no-slip differential-drive equations, as used by fake_base. The separation stays at the URDF’s 0.34 m. Radius changes are hypothetical and do not edit the robot files. The 10 rad/s challenge budget is a teaching constraint, not a measured motor limit.</p></details>
+      <details><summary>How the experiment works</summary><p>For forward speed v in m/s, yaw rate ω in rad/s, and radius r in metres: left wheel rate = (v − 0.17ω) / r; right wheel rate = (v + 0.17ω) / r, both in rad/s. Body travel per 30 Hz update = 1000 × v / 30 mm.</p><p>These are ideal no-slip differential-drive equations, as used by fake_base. The separation stays at the URDF’s 0.34 m. Radius changes are hypothetical and do not edit the robot files. The 10 rad/s challenge budget is a teaching constraint, not a measured motor limit.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -233,7 +233,7 @@ cd ~/ros-course</code></pre>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 launch my_robot display.launch.py</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> RViz opens with a blue body, two dark wheels, a red laser, and TF axes. The fixed frame is odom; fake_base is running.</p>
+        <p class="command-expect"><strong>What to expect.</strong> RViz opens with a blue body, two dark wheels, a red laser, and TF axes. The fixed frame is odom; fake_base is running. Leave this launch open while using Terminals 2 and 3. This display uses kinematics, with no physics engine running.</p>
       </section>
       <section class="command">
         <h3>Terminal 2 · Publish a gentle turning command continuously</h3>
@@ -243,7 +243,7 @@ ros2 launch my_robot display.launch.py</code></pre>
 ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist \
   &quot;{linear: {x: 0.2}, angular: {z: 0.5}}&quot;</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The displayed body curves left. For the local geometry, wheel rates are about 1.44 rad/s left and 3.56 rad/s right. Ctrl+C stops publishing; fake_base clears the command after about one second.</p>
+        <p class="command-expect"><strong>What to expect.</strong> The displayed body curves left. For the local geometry, wheel rates are about 1.44 rad/s left and 3.56 rad/s right. Leave this publisher running during the Terminal 3 inspection. Ctrl+C stops publishing; fake_base clears the command after about one second.</p>
       </section>
       <section class="command">
         <h3>Terminal 3 · Inspect the wheel states and base transform</h3>
@@ -253,20 +253,20 @@ ros2 topic pub --rate 10 /cmd_vel geometry_msgs/msg/Twist \
 ros2 topic echo /joint_states --once
 ros2 run tf2_ros tf2_echo odom base_link</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> JointState names are left_wheel_joint and right_wheel_joint, with angles in radians. The base transform changes while the velocity publisher is active.</p>
+        <p class="command-expect"><strong>What to expect.</strong> JointState names are left_wheel_joint and right_wheel_joint, with angles in radians. The base transform changes while the velocity publisher is active. tf2_echo runs continuously; press Ctrl+C here when finished, then stop the publisher in Terminal 2 and the launch in Terminal 1.</p>
       </section>
       <section class="command">
-        <h3>After editing the description or launch file</h3>
+        <h3>Terminal 1 · Rebuild after stopping the display launch</h3>
         <div class="code-block">
-        <div class="code-bar"><span>After editing the description or launch file</span><button type="button" class="copy" data-copy hidden aria-label="Copy After editing the description or launch file">Copy</button></div>
+        <div class="code-bar"><span>Terminal 1 · Rebuild after stopping the display launch</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1 · Rebuild after stopping the display launch">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+# Stop the old display launch with Ctrl+C before running this block.
 cd ~/ros-course/ros2_ws
 colcon build --symlink-install --packages-select my_robot
 source install/setup.bash
-# Close the old display launch before restarting it.
 ros2 launch my_robot display.launch.py</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The restarted robot_state_publisher receives the current installed URDF. A running node does not automatically reload the edited file.</p>
+        <p class="command-expect"><strong>What to expect.</strong> After editing the URDF or launch file, rebuild and restart so robot_state_publisher receives the current installed description. A running node does not automatically reload the edited file.</p>
       </section>
     </section>
     <section id="sources">

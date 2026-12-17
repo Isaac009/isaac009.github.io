@@ -196,26 +196,26 @@ distance = math.hypot(x, y)</code></pre>
       </section>
       <section class="concept-section" id="concept-3">
         <h3>Follow an offset without rewriting the controller</h3>
-        <p>follow.launch.py starts turtlesim, goto_server, both broadcasters, the tail transform, and follower. follower requests the /spawn service to create turtle2 at (2, 2). Running the launch with target:=tail changes only the frame to chase. The waypoint action client can move turtle1 while turtle2 follows the chosen frame.</p>
+        <p>follow.launch.py starts turtlesim, goto_server, both broadcasters, the tail transform, and follower. follower requests the /spawn service to create turtle2 at (2, 2). Running the launch with target:=tail changes only the frame to chase. The waypoints executable sends goals to goto_server to move turtle1 while turtle2 follows. You can use this ready-made client here; lesson 9 explains its action requests.</p>
         <p>You can also change /follower’s target parameter while running; the timer reads it on each iteration. This is why a useful frame tree reduces controller complexity: the same lookup composes the moving world transforms and the static tail offset.</p>
       </section>
       <section class="concept-section" id="concept-4">
         <h3>Treat missing transforms as information</h3>
         <p>The follower catches TransformException and logs a throttled Waiting message. A brief warning at startup is normal while turtle2 spawns and the buffer fills. Persistent warnings require checking frame names, broadcasters, /turtle2/pose, and timestamps—not increasing control gains.</p>
-        <p>Use one follow launch at a time. Another turtlesim or another publisher for the same child frame can make the graph ambiguous. An old broadcaster using wall time and a listener using simulated time can also make a connected-looking tree unusable at the requested time. Inspect the frame direction with tf2_echo before interpreting its numbers.</p>
+        <p>Use one follow launch at a time. Another turtlesim or another publisher for the same child frame can make the graph ambiguous. An old broadcaster using wall time and a listener using simulated time can also make a connected-looking tree unusable at the requested time. Inspect the frame direction with tf2_echo before interpreting its numbers. When finished, stop the waypoint client if it is still running, then stop the launch with Ctrl+C.</p>
       </section>
     </section>
     <section class="practice" id="lesson-practice" data-lesson-practice="transforms" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">See the target in the follower frame</h2>
-      <p>The follower is at world (2, 2). turtle1 is at (2 + world Δx, 3), facing +90°. Rotate the follower and attach an offset along turtle1’s own x axis.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>The follower stays at world (2, 2). World Δx moves turtle1 horizontally to (2 + world Δx, 3); turtle1 always faces +90°. Turn the follower and set the target’s offset along turtle1’s own x axis. Offset 0 places the target at turtle1; offset −1 places it at tail, one unit behind.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Rotate the observer</strong> Rotate the follower so that the unchanged target appears 1 unit ahead and 2 units to its right.</li>
-          <li><strong>Intermediate · Find a target straight ahead</strong> Keep the follower facing +90°. Move turtle1 horizontally in world until it appears exactly 1 unit ahead with no left/right error.</li>
-          <li><strong>Advanced · Compose a moving frame and a fixed offset</strong> Attach tail exactly 1 unit behind turtle1. Place and orient the follower so tail is 1 unit straight ahead, although turtle1 itself remains 1 unit above it in world.</li>
+          <li><strong>Intermediate · Find a target straight ahead</strong> Set the follower heading to +90°. Move turtle1 horizontally with World Δx until it appears exactly 1 unit ahead with no left/right error.</li>
+          <li><strong>Advanced · Compose a moving frame and a fixed offset</strong> Attach tail exactly 1 unit behind turtle1. Move turtle1 with World Δx so it is 1 world unit to the right of the fixed follower, then turn the follower until tail is 1 unit straight ahead.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>world Δy = 1 + tail offset; follower x = cos(θ)Δx + sin(θ)Δy; follower y = −sin(θ)Δx + cos(θ)Δy.</p><p>This is exact planar coordinate arithmetic for a single snapshot. It omits timestamps, interpolation, discovery, and motion. “World Δx” positions turtle1 relative to the follower; the tail offset rotates with turtle1, whose heading is fixed at +90° here.</p></details>
+      <details><summary>How the experiment works</summary><p>Convert the follower heading to radians: θ = heading × π/180. World Δy = 1 + tail offset; target x in the follower frame = cos(θ)Δx + sin(θ)Δy; target y in the follower frame = −sin(θ)Δx + cos(θ)Δy. Positive x is ahead; positive y is left.</p><p>This is exact planar coordinate arithmetic for a single snapshot. It omits timestamps, interpolation, discovery, and motion. “World Δx” positions turtle1 relative to the follower; the tail offset rotates with turtle1, whose heading is fixed at +90° here.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>
@@ -234,7 +234,7 @@ cd ~/ros-course</code></pre>
 # Stop previous turtlesim launches first.
 ros2 launch turtle_play follow.launch.py target:=tail</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> Two turtles appear. turtle2 pursues the frame one unit behind turtle1; brief startup transform warnings may precede motion.</p>
+        <p class="command-expect"><strong>What to expect.</strong> Two turtles appear. turtle2 pursues the frame one unit behind turtle1; brief startup transform warnings may precede motion. Leave the launch running during the remaining steps.</p>
       </section>
       <section class="command">
         <h3>Terminal 2 · Inspect the relative transform</h3>
@@ -252,7 +252,7 @@ ros2 run tf2_ros tf2_echo turtle2 tail</code></pre>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 run turtle_play waypoints</code></pre>
       </div>
-        <p class="command-expect"><strong>What to expect.</strong> The action client sends successive goals to the server already started by the launch; turtle2 follows the moving tail frame.</p>
+        <p class="command-expect"><strong>What to expect.</strong> After stopping tf2_echo with Ctrl+C, run this client in the same terminal. It sends successive goals to the server already started by the launch; turtle2 follows the moving tail frame. Let the client run while you inspect the system in Terminal 3.</p>
       </section>
       <section class="command">
         <h3>Terminal 3 · Change the frame being chased</h3>

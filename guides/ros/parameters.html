@@ -172,59 +172,59 @@
       <h2>A parameter belongs to a node</h2>
 
       <section class="concept-section" id="concept-1">
-        <p>The talker declares rate_hz with a floating-point default of 2.0 and creates a timer with period 1.0 / rate. Setting rate_hz to 5.0 requests a 0.2-second period. Use a floating-point value such as 5.0 so the parameter type matches its declaration.</p>
+        <p>The talker declares rate_hz with a floating-point default of 2.0. Hertz (Hz) means events per second; the period is the time between events. The timer period in seconds is 1.0 / rate, so 5.0 Hz requests one callback every 0.2 seconds, or 200 ms. Use a floating-point value such as 5.0 so the parameter type matches its declaration.</p>
         <p>The listener does not have a rate_hz parameter: it reacts to arriving messages. Shouter declares a different parameter, suffix, which it reads in its subscription callback. Parameters configure a node; they are not a global dictionary shared by all nodes.</p>
-        <div class="code-block">
-        <div class="code-bar"><span>Run while the talker is active</span><button type="button" class="copy" data-copy hidden aria-label="Copy Run while the talker is active">Copy</button></div>
-        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
-ros2 param list /talker
-ros2 param get /talker rate_hz
-ros2 param set /talker rate_hz 5.0</code></pre>
-      </div>
       </section>
       <section class="concept-section" id="concept-2">
-        <h3>The update has to reach the behavior</h3>
-        <p>Talker.on_params cancels and recreates its timer when a new rate_hz value is positive. The stored parameter value and the timer’s effective rate agree in this normal path. A timer schedules callbacks; it does not promise an exact wall-clock rate under all CPU loads.</p>
-        <p>The current implementation has an instructive validation gap: it returns successful=True even for a nonpositive update, while leaving the existing timer untouched. The CLI can therefore report a successful change that did not change the timer. Do not use zero as a stop command. At startup, zero would also make 1.0 / rate fail. The browser lab reproduces the live-update branch so you can investigate without changing the running node.</p>
-      </section>
-      <section class="concept-section" id="concept-3">
         <h3>One launch argument feeds one node parameter</h3>
         <p>talk_listen.launch.py declares a launch argument named rate_hz and passes its resolved value to the talker’s parameter dictionary. The launch file starts four nodes: talker, listener, shouter, and another listener named shout_listener whose chatter subscription is remapped to shout.</p>
-        <p>Stop manually started versions with Ctrl+C before launching the complete graph. Otherwise duplicate node names or additional publishers can make inspection confusing. The launch argument sets the starting value; a later ros2 param set is a separate live operation.</p>
+        <p>Stop the previous lesson’s processes with Ctrl+C in each terminal before launching this complete graph in terminal 1. Otherwise duplicate node names or additional publishers can make inspection confusing. Leave this launch running. The rate_hz:=5.0 launch argument sets the starting value; a later ros2 param set is a separate live operation.</p>
         <div class="code-block">
         <div class="code-bar"><span>Terminal 1: launch all four nodes</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 1: launch all four nodes">Copy</button></div>
         <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 launch hello_ros talk_listen.launch.py rate_hz:=5.0</code></pre>
       </div>
       </section>
+      <section class="concept-section" id="concept-3">
+        <h3>Inspect a parameter, then change it</h3>
+        <p>Open terminal 2 after the launch is running. List the nodes and the talker’s parameters, then read rate_hz: it should be 5.0. Setting it to 10.0 requests a 0.1-second timer period. The CLI should report a successful change.</p>
+        <p>Talker.on_params cancels and recreates its timer when a new rate_hz value is positive. The stored parameter value and the timer’s effective rate agree in this normal path. If the CLI cannot find /talker, check that terminal 1 is still running and that both terminals share a domain.</p>
+        <div class="code-block">
+        <div class="code-bar"><span>Terminal 2: inspect and update the running talker</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 2: inspect and update the running talker">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
+ros2 node list
+ros2 param list /talker
+ros2 param get /talker rate_hz
+ros2 param set /talker rate_hz 10.0</code></pre>
+      </div>
+      </section>
       <section class="concept-section" id="concept-4">
         <h3>Verify the effect</h3>
-        <p>In a second prepared terminal, inspect the graph and request a positive floating-point rate. In a third, watch ros2 topic hz /chatter for several seconds. The measured arrival rate should move toward the requested rate, though transient scheduling and the observation window affect the estimate.</p>
+        <p>Open terminal 3 and watch ros2 topic hz /chatter for several seconds. After the update, the observed arrival rate should be near 10 Hz. The timer requests a period; it does not guarantee exact timing. Scheduling and the monitor’s observation window affect the estimate. Press Ctrl+C in terminal 3 to stop this monitor; the graph in terminal 1 keeps running.</p>
         <p>The launch file is installed through setup.py’s data_files glob. After adding or changing installed launch assets, rebuild hello_ros and source the workspace overlay.</p>
         <div class="code-block">
-        <div class="code-bar"><span>Measure a live update</span><button type="button" class="copy" data-copy hidden aria-label="Copy Measure a live update">Copy</button></div>
-        <pre tabindex="0"><code># Terminal 2
-source ~/ros-course/ros_env.sh
-ros2 node list
-ros2 param set /talker rate_hz 10.0
-
-# Terminal 3
-source ~/ros-course/ros_env.sh
+        <div class="code-bar"><span>Terminal 3: measure the resulting arrival rate</span><button type="button" class="copy" data-copy hidden aria-label="Copy Terminal 3: measure the resulting arrival rate">Copy</button></div>
+        <pre tabindex="0"><code>source ~/ros-course/ros_env.sh
 ros2 topic hz /chatter</code></pre>
       </div>
+      </section>
+      <section class="concept-section" id="concept-5">
+        <h3>A successful update can still hide a bug</h3>
+        <p>The current implementation returns successful=True even for a nonpositive rate update, while leaving the existing timer untouched. The CLI can therefore report success and store a new parameter value without changing the timer. Do not use zero as a stop command: use Ctrl+C in terminal 1 when you finish. At startup, zero would also make 1.0 / rate fail.</p>
+        <p>The browser lab reproduces this live-update validation gap so you can explore zero and negative requests without changing a running node. Keep real terminal updates positive. In a corrected implementation, the parameter callback would reject nonpositive values with an unsuccessful result and a clear reason.</p>
       </section>
     </section>
     <section class="practice" id="lesson-practice" data-lesson-practice="parameters" aria-labelledby="practice-title">
       <p class="eyebrow">Interactive lab</p>
       <h2 id="practice-title">Does the requested rate take effect?</h2>
       <p>Follow the actual on_params branch: positive values rebuild the timer; nonpositive live updates leave the old timer running.</p>
-      <p>Enable JavaScript to adjust the controls, see the live plot and check your answers. You can still try the challenges using the commands below.</p>
+      <p>Enable JavaScript to adjust the controls and check your answers. You can still read the tasks and formulas here and run the separate ROS examples below.</p>
       <ol>
           <li><strong>Beginner · Convert hertz to a period</strong> Set a positive rate that gives one callback every 250 ms.</li>
           <li><strong>Intermediate · Plan an observation window</strong> Use a 100 ms timer period and choose a window containing exactly 30 ideal timer ticks.</li>
           <li><strong>Advanced · Expose the validation gap</strong> Request exactly 0 Hz while the previous timer was at least 5 Hz. Choose a window that still produces at least 10 ideal ticks, and observe the mismatch.</li>
       </ol>
-      <details><summary>How the experiment works</summary><p>effective rate = requested rate if requested &gt; 0, otherwise previous rate; period = 1000 / effective rate; ticks = floor(effective rate × observation seconds)</p><p>Models a live parameter update in this workspace’s current talker.py, not startup. Assumes a floating-point parameter and ideal periodic callbacks with no scheduling delay. A production callback should reject invalid values explicitly.</p></details>
+      <details><summary>How the experiment works</summary><p>effective rate (Hz) = requested rate if requested &gt; 0, otherwise previous rate; period (ms) = 1000 / effective rate; ticks = floor(effective rate × observation seconds). Mismatch = 1 when the stored request differs from the effective rate, otherwise 0.</p><p>Models a live parameter update in this workspace’s current talker.py, not startup. Each control change calculates a fresh scenario using the displayed Previous timer rate; it does not remember earlier slider positions. Assumes a floating-point parameter and ideal periodic callbacks with no scheduling delay. floor rounds down to a whole number of ticks. A production callback should reject invalid values explicitly.</p></details>
     </section>
     <section id="workspace">
       <p class="eyebrow chapter-label">Apply it</p>

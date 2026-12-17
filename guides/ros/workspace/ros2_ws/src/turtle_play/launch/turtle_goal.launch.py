@@ -30,7 +30,8 @@ def generate_launch_description():
                 {         # 2. then these override it
                     'goal_x': ParameterValue(LaunchConfiguration('goal_x'), value_type=float),
                     'goal_y': ParameterValue(LaunchConfiguration('goal_y'), value_type=float),
-                    'k_angular': ParameterValue(LaunchConfiguration('k_angular'), value_type=float),
+                    'k_angular': ParameterValue(
+                        LaunchConfiguration('k_angular'), value_type=float),
                 },
             ],
         ),

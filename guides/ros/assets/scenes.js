@@ -174,13 +174,50 @@
       s.text(430, 165, `Spare: ${number(r.spare, 0)} ms/s`, {'text-anchor': 'end', 'font-size': 12, fill: r.spare < 0 ? C.accent : C.ink});
       s.note('Capacity budget only · no real callbacks are running');
     },
-    odometry(s, v, r) {
+    odometry(s, v, r, levelIndex) {
+      if (levelIndex < 2) {
+        s.line(235, 40, 235, 181);
+        s.center(45, 58, 'Left wheel', {fill: C.muted, 'font-size': 12});
+        s.center(181, 58, 'Right wheel', {fill: C.muted, 'font-size': 12});
+        s.center(45, 83, number(r.left), {'font-size': 19, 'font-weight': 600});
+        s.center(181, 83, number(r.right), {'font-size': 19, 'font-weight': 600});
+        s.center(45, 101, 'rad/s', {'font-size': 12, fill: C.muted});
+        s.center(181, 101, 'rad/s', {'font-size': 12, fill: C.muted});
+        s.box(101, 94, 24, 38, {fill: C.soft});
+        s.add('polygon', {points: '105,94 121,94 113,84', fill: C.ink});
+        for (const [x, rate] of [[85, r.left], [129, r.right]]) {
+          s.box(x, 94, 12, 38, {fill: C.ink, stroke: C.ink});
+          if (Math.abs(rate) > 1e-8) {
+            s.arrow(x + 6, 113, x + 6, 113 - Math.sign(rate) * (12 + Math.min(24, Math.abs(rate) * 2)), C.accent);
+          }
+        }
+        s.center(113, 155, `Right − left: ${number(r.gap)} rad/s`, {'font-size': 12});
+        s.center(113, 177, 'Arrows show wheel direction', {'font-size': 11, fill: C.muted});
+
+        s.center(335, 47, 'Ideal path over 1 second', {'font-size': 12, 'font-weight': 600});
+        const origin = {x: 335, y: 119};
+        const scale = 46; // pixels per metre; fixed across all control settings
+        const path = Array.from({length: 41}, (_, index) => {
+          const time = index / 40;
+          const forward = Math.abs(v.yaw) < 1e-8 ? v.speed * time : v.speed * Math.sin(v.yaw * time) / v.yaw;
+          const left = Math.abs(v.yaw) < 1e-8 ? 0 : v.speed * (1 - Math.cos(v.yaw * time)) / v.yaw;
+          return [origin.x - left * scale, origin.y - forward * scale];
+        });
+        s.line(origin.x, 69, origin.x, 169, {'stroke-dasharray': '3 3'});
+        s.add('polyline', {points: path.map(point => point.join(',')).join(' '), fill: 'none', stroke: C.accent, 'stroke-width': 3});
+        s.circle(origin.x, origin.y, 4, {fill: C.ink});
+        const end = path[path.length - 1];
+        s.arrow(end[0], end[1], end[0] - Math.sin(v.yaw) * 18, end[1] - Math.cos(v.yaw) * 18, C.accent);
+        s.center(335, 180, 'Dot: start · arrow: final heading', {'font-size': 11, fill: C.muted});
+        s.note('0.08 m wheels · 0.34 m separation · ideal constant command');
+        return;
+      }
       s.text(20, 58, 'Fixed step', {'font-weight': 600}); s.text(20, 79, '33.33 ms', {fill: C.muted});
       s.box(160, 48, 260 / 3, 25, {fill: C.line, stroke: 'none'});
       s.text(20, 111, 'Elapsed step', {'font-weight': 600}); s.text(20, 132, `${v.interval} ms`, {fill: C.muted});
       s.box(160, 101, 260 * v.interval / 100, 25, {fill: C.accent, stroke: 'none'});
       s.center(225, 164, `${number(r.stepError)} mm`, {'font-size': 24, 'font-weight': 600});
-      s.center(225, 183, 'Difference in one straight displacement update', {'font-size': 12});
+      s.center(225, 183, 'Difference in one path-length increment', {'font-size': 12});
       s.note(`Same speed ${number(v.speed)} m/s · interval assumption only`);
     },
     simulation(s, v, r) {
@@ -205,7 +242,7 @@
   };
 
   globalThis.ROSGuideScene = {
-    render(svg, lesson, values, results) {
+    render(svg, lesson, values, results, levelIndex = 2) {
       svg.replaceChildren();
       svg.setAttribute('viewBox', '0 0 450 210');
       svg.setAttribute('role', 'img');
@@ -217,7 +254,7 @@
       s.box(0, 0, 450, 210, {rx: 0, fill: C.paper, stroke: 'none'});
       s.text(16, 23, 'TEACHING MODEL', {'font-size': 11, 'font-weight': 600, fill: C.muted});
       const draw = scenes[lesson.id];
-      if (draw) draw(s, values, results);
+      if (draw) draw(s, values, results, levelIndex);
       else s.center(225, 110, 'Adjust the controls to explore the model.');
     }
   };

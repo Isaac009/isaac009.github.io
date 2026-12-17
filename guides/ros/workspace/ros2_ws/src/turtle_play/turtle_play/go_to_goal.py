@@ -1,9 +1,9 @@
 """Steers turtle1 to a goal position using its pose as feedback (closed loop)."""
 import math
 
+from geometry_msgs.msg import Twist
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
 from turtlesim.msg import Pose
 
 
@@ -12,10 +12,8 @@ class GoToGoal(Node):
         super().__init__('go_to_goal')
         self.declare_parameter('goal_x', 8.0)
         self.declare_parameter('goal_y', 8.0)
-        self.declare_parameter('tolerance', 0.1)   # "close enough", in metres
-
-        self.declare_parameter('k_linear', 0.5)   # "close enough", in metres
-
+        self.declare_parameter('tolerance', 0.1)   # stop within 0.1 turtlesim units
+        self.declare_parameter('k_linear', 0.5)   # speed per unit of distance
         self.declare_parameter('k_angular', 20.0)
 
         self.pose = None        # latest pose; None until the first message arrives
