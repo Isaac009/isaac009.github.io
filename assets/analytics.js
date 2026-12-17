@@ -1,7 +1,7 @@
 // One Umami Cloud website for the portfolio, CV and five field guides.
 (() => {
   'use strict';
-  const websiteId = '';
+  const websiteId = 'd7bb9583-98e3-40cb-9fd3-83af70762ef5';
   const domain = 'isaac009.github.io';
   if (!websiteId || location.origin !== 'https://' + domain || window.trackChallenge) return;
   if (navigator.globalPrivacyControl || ['1', 'yes'].includes(navigator.doNotTrack || window.doNotTrack)) return;
